@@ -11,10 +11,6 @@
           <h1 class="text-3xl font-extrabold text-primary md:text-4xl">{{ pageTitle }}</h1>
         </div>
       </div>
-      <button class="btn btn-ghost w-fit" type="button" (click)="signOut()">
-        <lucide-angular [img]="LogOut" class="h-4 w-4"></lucide-angular>
-        Sair
-      </button>
     </div>
     @if (errorMessage) {
       <div class="alert alert-error">{{ errorMessage }}</div>

@@ -173,6 +173,12 @@ export const routes: Routes = [
     title: 'Recebimentos | Área Gestora Mega Equipamentos',
   },
   {
+    path: 'gestor/perfil',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-perfil/gestor-perfil').then(m => m.GestorPerfilPage),
+    title: 'Meu Perfil | Área Gestora Mega Equipamentos',
+  },
+  {
     path: 'gestor/financeiro',
     canActivate: [gestorAuthGuard],
     loadComponent: () => import('./pages/gestor-financeiro/gestor-financeiro').then(m => m.GestorFinanceiroPage),

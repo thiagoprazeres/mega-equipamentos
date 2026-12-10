@@ -4,7 +4,7 @@ import { Header } from "./components/header/header";
 import { Footer } from "./components/footer/footer";
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { WhatsAppButton } from './components/whats-app-button/whats-app-button';
-import { ExternalLink, LucideAngularModule, PanelLeftOpen, ShieldCheck } from 'lucide-angular';
+import { ExternalLink, LucideAngularModule, PanelLeftOpen, ShieldCheck, UserRound } from 'lucide-angular';
 import { filter } from 'rxjs';
 import { GestorNavComponent } from './components/gestor-nav/gestor-nav';
 
@@ -21,6 +21,7 @@ export class App {
   protected readonly ExternalLink = ExternalLink;
   protected readonly PanelLeftOpen = PanelLeftOpen;
   protected readonly ShieldCheck = ShieldCheck;
+  protected readonly UserRound = UserRound;
 
   constructor(private readonly router: Router) {
     this.updateLayoutForUrl(this.router.url);
