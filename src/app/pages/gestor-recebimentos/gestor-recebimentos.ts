@@ -134,6 +134,18 @@ export class GestorRecebimentosPage implements OnInit {
     this.receiptDialogOpen = true;
   }
 
+  protected isReceiptPixPayment(): boolean {
+    return this.receiptPaymentMethod === 'pix';
+  }
+
+  protected changeReceiptPaymentMethod(value: RentalPaymentMethod) {
+    this.receiptPaymentMethod = value;
+
+    if (!this.isReceiptPixPayment()) {
+      this.receiptEndToEndId = '';
+    }
+  }
+
   protected closeReceiptDialog() {
     if (this.confirming) {
       return;
@@ -155,8 +167,9 @@ export class GestorRecebimentosPage implements OnInit {
     this.successMessage = '';
 
     try {
+      const isPixPayment = this.isReceiptPixPayment();
       const updated = await this.invoicePixChargeService.confirmCharge(charge.id, {
-        endToEndId: this.receiptEndToEndId.trim(),
+        endToEndId: isPixPayment ? this.receiptEndToEndId.trim() : '',
         paymentMethod: this.receiptPaymentMethod,
         paidAmountCents: parseCurrencyToCents(this.receiptPaidAmount),
         paidAt: this.receiptPaidAt,

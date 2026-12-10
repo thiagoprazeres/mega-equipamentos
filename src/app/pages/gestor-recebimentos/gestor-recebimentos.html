@@ -179,30 +179,32 @@
 
     <div class="mt-6 grid gap-4 md:grid-cols-2">
       <label class="flex flex-col gap-1.5 md:col-span-2">
-        <span class="text-sm font-semibold text-base-content/80">EndToEndId <span class="font-normal text-base-content/50">(opcional)</span></span>
-        <input
-          class="input input-bordered w-full font-mono"
-          placeholder="E0036030520260603123456789012345"
-          [value]="receiptEndToEndId"
-          (input)="receiptEndToEndId = $any($event.target).value"
-        />
-        <span class="text-xs text-base-content/50">
-          Preencha apenas quando a baixa for por PIX e você quiser conciliar pelo identificador bancário.
-        </span>
-      </label>
-
-      <label class="flex flex-col gap-1.5 md:col-span-2">
         <span class="text-sm font-semibold text-base-content/80">Forma de pagamento</span>
         <select
           class="select select-bordered w-full"
           [value]="receiptPaymentMethod"
-          (change)="receiptPaymentMethod = $any($event.target).value"
+          (change)="changeReceiptPaymentMethod($any($event.target).value)"
         >
           @for (option of paymentMethodOptions; track option.value) {
             <option [value]="option.value">{{ option.label }}</option>
           }
         </select>
       </label>
+
+      @if (isReceiptPixPayment()) {
+        <label class="flex flex-col gap-1.5 md:col-span-2">
+          <span class="text-sm font-semibold text-base-content/80">EndToEndId <span class="font-normal text-base-content/50">(opcional)</span></span>
+          <input
+            class="input input-bordered w-full font-mono"
+            placeholder="E0036030520260603123456789012345"
+            [value]="receiptEndToEndId"
+            (input)="receiptEndToEndId = $any($event.target).value"
+          />
+          <span class="text-xs text-base-content/50">
+            Preencha quando quiser conciliar o PIX pelo identificador bancário.
+          </span>
+        </label>
+      }
 
       <label class="flex flex-col gap-1.5">
         <span class="text-sm font-semibold text-base-content/80">Valor recebido</span>
@@ -245,10 +247,16 @@
       <div class="rounded-box border border-warning/30 bg-warning/10 p-4 text-sm md:col-span-2">
         <div class="flex gap-2">
           <lucide-angular [img]="ShieldAlert" class="mt-0.5 h-4 w-4 shrink-0 text-warning"></lucide-angular>
-          <p>
-            Com EndToEndId, a confirmação cruza identificador, valor, horário, reuso e banco emissor. Sem EndToEndId,
-            a baixa é registrada manualmente pela forma de pagamento selecionada.
-          </p>
+          @if (isReceiptPixPayment()) {
+            <p>
+              Com EndToEndId, a confirmação cruza identificador, valor, horário, reuso e banco emissor. Sem EndToEndId,
+              a baixa PIX é registrada manualmente.
+            </p>
+          } @else {
+            <p>
+              Baixa manual registrada pela forma de pagamento selecionada. O EndToEndId é usado apenas para PIX.
+            </p>
+          }
         </div>
       </div>
     </div>
