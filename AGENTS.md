@@ -3,6 +3,7 @@
 ## Development
 
 - Use Node 24 LTS (`.nvmrc`) and install from the lockfile with `npm ci`.
+- Run app commands in `apps/site` or `apps/gestor`, or use `npm --prefix apps/<app>` from the root. Each app has its own lockfile.
 - Run `npm run build` and `npm test -- --watch=false --browsers=ChromeHeadless` before shipping.
 - Use `npm run dev:netlify` when testing routes that depend on Netlify Functions.
 

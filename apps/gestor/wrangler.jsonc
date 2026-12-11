@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "mega-gestor-rental",
+  "pages_build_output_dir": "./dist/mega-gestor-rental/browser",
+  "compatibility_date": "2026-12-11",
+  "compatibility_flags": ["nodejs_compat"],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "84ce4ecb51c842a3ae30c9bab49d2221" }]
+}

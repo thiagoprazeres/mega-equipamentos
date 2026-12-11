@@ -1,0 +1,47 @@
+<section class="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-8">
+  <header class="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-3xl font-extrabold text-primary">Dashboard</h1>
+    <div class="flex flex-wrap gap-2">
+      <a routerLink="/equipamentos" class="btn btn-sm">Estoque</a>
+      <a routerLink="/contratos" class="btn btn-sm">Contratos</a>
+      <a routerLink="/financeiro" class="btn btn-sm btn-primary">Financeiro</a>
+    </div>
+  </header>
+  @if (loading()) {
+    <p role="status" class="flex items-center gap-2"><span class="loading loading-spinner loading-sm"></span> Carregando indicadores</p>
+  } @else if (error()) {
+    <div class="flex flex-wrap items-center gap-3" role="alert">
+      <p>Não foi possível carregar os indicadores.</p>
+      <button type="button" class="btn btn-sm btn-outline" (click)="load()">Tentar novamente</button>
+    </div>
+  } @else {
+    <dl class="grid gap-3 border-y border-base-300 py-4 sm:grid-cols-3">
+      @for (card of cards(); track card.label) {
+        <div class="min-w-0 px-3 py-2">
+          <dt class="flex items-center gap-2 text-sm font-medium">
+            <svg [lucideIcon]="card.icon" class="h-5 w-5 shrink-0" [class]="card.color"></svg>
+            {{ card.label }}
+          </dt>
+          <dd class="mt-2 break-words text-xl font-bold tabular-nums sm:text-2xl">{{ money(card.value) }}</dd>
+          <dd class="mt-1 text-sm text-base-content/70">{{ card.period }}</dd>
+        </div>
+      }
+    </dl>
+    <section class="mt-6 min-w-0">
+      <h2 class="text-lg font-bold">Movimentação financeira</h2>
+      <p class="mb-3 text-sm text-base-content/70">Lançamentos confirmados · últimos 6 meses</p>
+      <div #plot class="h-72 w-full min-w-0" aria-hidden="true"></div>
+      <details class="mt-3 border-y border-base-300 py-2">
+        <summary class="w-fit cursor-pointer text-sm font-semibold">Ver valores por mês</summary>
+        <table class="table table-sm mt-2">
+          <thead><tr><th scope="col">Mês</th><th scope="col">Entradas</th><th scope="col">Saídas</th></tr></thead>
+          <tbody>
+            @for (month of months(); track month.key) {
+              <tr><th scope="row">{{ monthLabel(month.key) }}</th><td>{{ money(month.income) }}</td><td>{{ money(month.expense) }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </details>
+    </section>
+  }
+</section>

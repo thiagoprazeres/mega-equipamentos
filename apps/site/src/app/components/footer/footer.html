@@ -1,0 +1,132 @@
+<footer class="bg-secondary text-secondary-content">
+  <div class="container mx-auto px-4 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+    <div class="space-y-3">
+      <a routerLink="/" class="inline-flex items-center gap-2">
+        <img src="logo-mega-equipamentos-40px.png" alt="Mega Equipamentos" width="200" height="40" loading="lazy" class="h-10 w-auto" />
+      </a>
+      <p class="opacity-90 text-sm max-w-xs">
+        Equipamentos de confiança para obras sem dor de cabeça.
+      </p>
+    </div>
+
+    <div>
+      <h3 class="font-semibold mb-3">Links Rápidos</h3>
+      <ul class="space-y-2 opacity-90">
+        <li><a routerLink="/" class="link link-hover">Home</a></li>
+        <li><a routerLink="/quem-somos" class="link link-hover">Quem Somos</a></li>
+        <li><a routerLink="/equipamentos" class="link link-hover">Equipamentos</a></li>
+        <li><a routerLink="/como-alugar" class="link link-hover">Como Alugar</a></li>
+        <!-- <li><a routerLink="/blog" class="link link-hover">Blog</a></li> -->
+        <li><a routerLink="/contato" class="link link-hover">Contato</a></li>
+      </ul>
+    </div>
+
+    <div>
+      <h3 class="font-semibold mb-3">Contato</h3>
+      <ul class="space-y-2 opacity-90 text-sm">
+        <li class="flex items-center gap-2">
+          <svg [lucideIcon]="PhoneCall" class="w-4 h-4"></svg>
+          <span
+            >WhatsApp:
+            <a
+              href="https://api.whatsapp.com/send/?phone=5581985555943"
+              target="_blank"
+              rel="noopener"
+              class="link"
+              >(81) 98555-5943</a
+            ></span
+          >
+        </li>
+        <li class="flex items-center gap-2">
+          <svg [lucideIcon]="Mail" class="w-4 h-4"></svg>
+          <a href="mailto:megaequipamentospe@gmail.com" class="link"
+            >megaequipamentospe@gmail.com</a
+          >
+        </li>
+        <li class="flex items-center gap-2">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="lucide lucide-instagram-icon lucide-instagram"
+          >
+            <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+            <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+          </svg>
+          <a href="https://www.instagram.com/mega_equip" target="_blank" rel="noopener" class="link"
+            >@mega_equip</a
+          >
+        </li>
+        <li>
+          <a
+            href="https://maps.app.goo.gl/Yo51jNdqGJeMpqEu9"
+            target="_blank"
+            rel="noopener"
+            class="flex items-center gap-2 link"
+          >
+            <svg [lucideIcon]="MapPin" class="w-4 h-4"></svg>
+            <span>Av. Zé Tatú, 11B - Jardim Boa Vista, Caruaru - PE, 55038-220</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <div>
+      <h3 class="font-semibold mb-3">Área de Atendimento</h3>
+      <p class="opacity-90 text-sm">
+        Caruaru, Toritama, Santa Cruz do Capibaribe, Bezerros, Belo Jardim, Gravatá, Garanhuns,
+        Bonito, Agrestina, São Caitano e região.
+      </p>
+      <div class="mt-4 space-y-2 opacity-90 text-sm">
+        <div class="flex items-center gap-2">
+          <svg [lucideIcon]="Building2" class="w-4 h-4"></svg>
+          <span
+            >MEGA EQUIPAMENTOS LTDA<br />
+            CNPJ/PIX: 58.471.366/0001-29
+          </span>
+        </div>
+        <div class="flex items-center gap-2">
+          <svg [lucideIcon]="Clock" class="w-4 h-4"></svg>
+          <span>Seg a Sex: 08h às 17h</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-[#EFBE00] text-[#00316f]">
+    <div
+      class="container mx-auto px-4 py-4 flex flex-col md:flex-row items-center justify-between gap-2 text-xs"
+    >
+      <p>© {{ year }} <b>Mega Equipamentos</b>. Todos os direitos reservados.</p>
+      <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 md:justify-end">
+        <a href="https://gestor.megaequip.com.br/" class="link inline-flex items-center gap-1">
+          <svg [lucideIcon]="LockKeyhole" class="h-3.5 w-3.5"></svg>
+          Área restrita
+        </a>
+        <p>
+          Desenvolvido pela
+          <a
+            href="https://cafeina.dev.br"
+            target="_blank"
+            rel="noopener"
+            class="link"
+            >Cafeína Dev</a
+          >
+        </p>
+        <button type="button" class="link" (click)="toggleAdvertising()">
+          {{ advertisingEnabled() ? 'Desativar cookies de publicidade' : 'Permitir cookies de publicidade' }}
+        </button>
+        <span class="text-[0.65rem] font-medium" aria-label="Versão do site">
+          v{{ appVersion }}
+        </span>
+      </div>
+    </div>
+  </div>
+</footer>

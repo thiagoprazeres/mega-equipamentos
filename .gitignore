@@ -8,6 +8,12 @@
 
 # Node
 /node_modules
+apps/*/node_modules/
+apps/*/dist/
+apps/*/.angular/
+apps/*/out-tsc/
+apps/*/coverage/
+apps/*/netlify/runtime-secrets/
 npm-debug.log
 yarn-error.log
 

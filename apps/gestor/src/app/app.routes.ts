@@ -1,0 +1,187 @@
+import { inject } from '@angular/core';
+import { Router, type Routes, type UrlMatcher } from '@angular/router';
+
+import { gestorAuthGuard } from './services/gestor-auth.guard';
+
+const legacyGestorPath: UrlMatcher = (segments) =>
+  segments[0]?.path === 'gestor' ? { consumed: segments } : null;
+
+export const routes: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/dashboard/dashboard').then(m => m.DashboardPage),
+    title: 'Dashboard | Mega Gestor Rental',
+  },
+  { path: 'area-restrita', pathMatch: 'full', redirectTo: 'login' },
+  { path: 'login', loadComponent: () => import('./pages/gestor-login/gestor-login').then(m => m.GestorLoginPage), title: 'Entrar | Mega Gestor Rental' },
+  {
+    matcher: legacyGestorPath,
+    redirectTo: ({ url, queryParams, fragment }) => {
+      const target = url.slice(1).map((segment) => segment.path);
+      if (target[0] === 'produtos') target[0] = 'equipamentos';
+      return inject(Router).createUrlTree(['/', ...target], {
+        queryParams,
+        fragment: fragment ?? undefined,
+      });
+    },
+  },
+  {
+    path: 'equipamentos',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-equipamentos/gestor-equipamentos').then(m => m.GestorEquipamentosPage),
+    title: 'Estoque | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'equipamentos/novo',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-equipamento-form/gestor-equipamento-form').then(m => m.GestorEquipamentoFormPage),
+    title: 'Novo Equipamento | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'equipamentos/:id/editar',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-equipamento-form/gestor-equipamento-form').then(m => m.GestorEquipamentoFormPage),
+    title: 'Editar Equipamento | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'equipamentos/:id',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-equipamento-detalhe/gestor-equipamento-detalhe').then(m => m.GestorEquipamentoDetalhePage),
+    title: 'Detalhes do Equipamento | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'clientes',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-clientes/gestor-clientes').then(m => m.GestorClientesPage),
+    title: 'Clientes | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'leads',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-leads/gestor-leads').then(m => m.GestorLeadsPage),
+    title: 'Leads | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'leads/novo',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-lead-form/gestor-lead-form').then(m => m.GestorLeadFormPage),
+    title: 'Novo Lead | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'leads/:id/editar',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-lead-form/gestor-lead-form').then(m => m.GestorLeadFormPage),
+    title: 'Editar Lead | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'leads/:id',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-lead-detalhe/gestor-lead-detalhe').then(m => m.GestorLeadDetalhePage),
+    title: 'Detalhes do Lead | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'clientes/:id',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-cliente-detalhe/gestor-cliente-detalhe').then(m => m.GestorClienteDetalhePage),
+    title: 'Detalhes do Cliente | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'usuarios',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-usuarios/gestor-usuarios').then(m => m.GestorUsuariosPage),
+    title: 'Usuários | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'usuarios/novo',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-usuario-form/gestor-usuario-form').then(m => m.GestorUsuarioFormPage),
+    title: 'Novo Usuário | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'usuarios/:id/editar',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-usuario-form/gestor-usuario-form').then(m => m.GestorUsuarioFormPage),
+    title: 'Editar Usuário | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'usuarios/:id',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-usuario-detalhe/gestor-usuario-detalhe').then(m => m.GestorUsuarioDetalhePage),
+    title: 'Detalhes do Usuário | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'orcamentos',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-orcamentos/gestor-orcamentos').then(m => m.GestorOrcamentosPage),
+    title: 'Orçamentos | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'orcamentos/novo',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-orcamento-form/gestor-orcamento-form').then(m => m.GestorOrcamentoFormPage),
+    title: 'Novo Orçamento | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'orcamentos/:id/editar',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-orcamento-form/gestor-orcamento-form').then(m => m.GestorOrcamentoFormPage),
+    title: 'Editar Orçamento | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'orcamentos/:id',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-orcamento-detalhe/gestor-orcamento-detalhe').then(m => m.GestorOrcamentoDetalhePage),
+    title: 'Detalhes do Orçamento | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'contratos',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-contratos/gestor-contratos').then(m => m.GestorContratosPage),
+    title: 'Contratos | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'contratos/novo',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-contrato-form/gestor-contrato-form').then(m => m.GestorContratoFormPage),
+    title: 'Novo Contrato | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'contratos/:id/editar',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-contrato-form/gestor-contrato-form').then(m => m.GestorContratoFormPage),
+    title: 'Editar Contrato | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'contratos/:id',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-contrato-detalhe/gestor-contrato-detalhe').then(m => m.GestorContratoDetalhePage),
+    title: 'Detalhes do Contrato | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'recebimentos',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-recebimentos/gestor-recebimentos').then(m => m.GestorRecebimentosPage),
+    title: 'Recebimentos | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'perfil',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-perfil/gestor-perfil').then(m => m.GestorPerfilPage),
+    title: 'Meu Perfil | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'financeiro',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-financeiro/gestor-financeiro').then(m => m.GestorFinanceiroPage),
+    title: 'Financeiro | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'empresa',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-empresa/gestor-empresa').then(m => m.GestorEmpresaPage),
+    title: 'Dados da Empresa | Área Gestora Mega Equipamentos',
+  },
+  { path: '**', redirectTo: '/' },
+];

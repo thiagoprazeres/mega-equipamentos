@@ -5,6 +5,8 @@
     {
       "type": "npm",
       "script": "start",
+      "path": "apps/site",
+      "label": "npm: start",
       "isBackground": true,
       "problemMatcher": {
         "owner": "typescript",
@@ -23,6 +25,8 @@
     {
       "type": "npm",
       "script": "test",
+      "path": "apps/site",
+      "label": "npm: test",
       "isBackground": true,
       "problemMatcher": {
         "owner": "typescript",

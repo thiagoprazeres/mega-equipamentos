@@ -1,66 +1,43 @@
 # Mega Equipamentos
 
-Site público de locação de equipamentos em Caruaru e região e **Mega Gestor Rental**, a área interna da operação. O gestor reúne estoque, clientes, leads, orçamentos, contratos, recebimentos, financeiro e emissão de PDFs.
-
-- [Site público](https://megaequip.com.br/)
-- [Área restrita](https://megaequip.com.br/area-restrita) (acesso por Google, para usuários autorizados)
-
-## Desenvolvimento local
-
-Use Node 24 LTS (24.15 ou superior na linha 24) e npm.
-
-```bash
-nvm use
-npm ci
-cp .env.example .env
-npm run dev:netlify
-```
-
-- [localhost:8888](http://localhost:8888/) executa o site com as Netlify Functions.
-- `npm start` serve apenas o Angular em [localhost:4200](http://localhost:4200/); não substitui o ambiente integrado para fluxos do gestor.
-- Configure `DATABASE_URL` para a API do gestor, `SUPABASE_URL` e `SUPABASE_ANON_KEY` para o projeto Supabase e, quando necessário, `SUPABASE_SERVICE_ROLE_KEY` apenas no servidor. `GEMINI_API_KEY` habilita o consultor virtual.
-- Use um ambiente de teste para validar fluxos que gravam no banco. Não versione o `.env` nem credenciais.
-
-## Arquitetura
+Monorepo do [site público](https://megaequip.com.br/) e do [Mega Gestor Rental](https://gestor.megaequip.com.br/). São dois aplicativos Angular com instalações e publicações independentes.
 
 | Caminho | Responsabilidade |
 | --- | --- |
-| `src/app` | Angular, catálogo público e Mega Gestor Rental |
-| `netlify/functions` | API autenticada do gestor e integrações |
-| `src/server/db` | Schema Drizzle e conexão Postgres |
-| `supabase/migrations` | Histórico de migrações SQL |
-| `scripts/images` | Preparação de imagens com Sharp e edição opcional com OpenAI |
+| `apps/site` | Vitrine, catálogo público, consultor virtual e Netlify Functions |
+| `apps/gestor` | Dashboard, operação e financeiro, com API autenticada em Cloudflare Pages Functions |
+| `packages/catalogo` | Tipos e utilitários de preço compartilhados, sem dependências de servidor |
+| `supabase` | Histórico único das migrações SQL e snapshots do Drizzle |
 
-O site combina pré-renderização e SSR. As rotas protegidas são renderizadas no navegador e usam Supabase Auth; as fotos são armazenadas no Supabase Storage. A API do gestor acessa o banco via Drizzle, sem expor a conexão ao navegador.
+## Desenvolvimento
 
-## Build e testes
+Use Node 24 LTS: `nvm use` na raiz.
 
-```bash
-npm run build
-npm test -- --watch=false --browsers=ChromeHeadless
+```sh
+npm --prefix apps/site ci
+npm --prefix apps/gestor ci
 ```
 
-O build de produção fica em `dist/mega-equipamentos/`. Os testes headless exigem Chrome ou Chromium; defina `CHROME_BIN` quando ele não estiver no caminho padrão.
+- Site: copie `apps/site/.env.example` para `apps/site/.env` e execute `npm --prefix apps/site run dev:netlify` ([localhost:8888](http://localhost:8888/)). O catálogo usa leitura pública do Supabase e tem fallback local; `GEMINI_API_KEY` habilita o consultor.
+- Gestor: copie `apps/gestor/.dev.vars.example` para `apps/gestor/.dev.vars` e execute `npm --prefix apps/gestor start` ([localhost:8788](http://localhost:8788/)). Use credenciais de teste apenas no servidor.
+- Gere alterações de schema com `npm --prefix apps/gestor run db:generate`. Revise o SQL, acrescente políticas e triggers em `supabase/migrations` e aplique pelo Supabase CLI quando autorizado. Deploys não executam migrações.
 
-Para auditar a home pública com Lighthouse, indique o perfil e guarde o relatório fora do repositório:
+## Verificação
 
-```bash
-npx lighthouse https://megaequip.com.br/ --output=html --output-path=/tmp/mega-lighthouse-mobile.html
-npx lighthouse https://megaequip.com.br/ --preset=desktop --output=html --output-path=/tmp/mega-lighthouse-desktop.html
+```sh
+npm --prefix apps/site run build
+npm --prefix apps/site test -- --watch=false --browsers=ChromeHeadless
+npm --prefix apps/gestor run typecheck
+npm --prefix apps/gestor run build
+npm --prefix apps/gestor test -- --watch=false --browsers=ChromeHeadless
 ```
 
-As tags do Google Tag Manager só carregam após o visitante habilitar cookies de publicidade no rodapé. O feed do Instagram é acessado pelo link na home, sem carregar scripts de terceiros na página.
-
-## Imagens e banco
-
-- `npm run images:catalog -- --mode=all --dry-run`: simula a padronização de equipamentos.
-- `npm run images:categories -- --mode=all --dry-run`: simula a criação das capas das categorias.
-- `npm run images:institutional -- --mode=all --dry-run`: simula o tratamento das fotos institucionais.
-- `npm run images:home`: regenera as miniaturas e variantes da home depois de atualizar as imagens de origem.
-- `npm run db:generate`: gera SQL a partir do schema Drizzle. Revise o SQL e complemente as políticas e triggers necessários antes de aplicar migrações com a Supabase CLI.
+Defina `CHROME_BIN` se o Chrome ou Chromium não estiver no caminho padrão. Ao medir Lighthouse, use um build otimizado e registre rota, dispositivo e ambiente.
 
 ## Publicação
 
-A Netlify publica a partir da `main`, conforme `netlify.toml`. Atualize a versão e o lockfile, valide o build e os testes e marque o commit com `vX.Y.Z`. O rodapé lê a versão de `package.json`.
+- **Site:** a Netlify publica a partir da `main`, com base `apps/site` definida em `netlify.toml`. Mudanças exclusivas de `apps/gestor` não disparam um novo build do site.
+- **Gestor:** execute `npm --prefix apps/gestor run deploy` para publicar no projeto Cloudflare Pages `mega-gestor-rental` via Wrangler. O binding Hyperdrive usa o mesmo Supabase, sem expor a conexão ao navegador.
+- Antes de publicar alterações nos redirecionamentos da Netlify, valide o login Google e a geração de PIX no subdomínio seguindo o [checklist do Gestor](apps/gestor/README.md).
 
 Desenvolvido pela [Cafeína Dev](https://cafeina.dev.br).
