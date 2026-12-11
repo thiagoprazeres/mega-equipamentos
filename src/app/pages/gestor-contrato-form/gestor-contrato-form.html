@@ -1,0 +1,363 @@
+<section class="min-h-[80vh] bg-base-200 px-3 py-8">
+  <div class="mx-auto max-w-6xl space-y-6">
+    <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <div class="space-y-3">
+        <a class="btn btn-ghost w-fit" routerLink="/gestor/contratos">
+          <svg [lucideIcon]="ArrowLeft" class="h-4 w-4"></svg>
+          Contratos
+        </a>
+        <div>
+          <p class="text-sm uppercase tracking-[0.2em] text-primary/70">Área gestora</p>
+          <h1 class="text-3xl font-extrabold text-primary md:text-4xl">{{ pageTitle }}</h1>
+        </div>
+      </div>
+    </div>
+    @if (errorMessage) {
+      <div class="alert alert-error">{{ errorMessage }}</div>
+    }
+
+    @if (successMessage) {
+      <div class="alert alert-success">{{ successMessage }}</div>
+    }
+
+    @if (loading) {
+      <div class="flex justify-center py-16">
+        <span class="loading loading-spinner loading-lg text-primary"></span>
+      </div>
+    } @else if (loadFailed) {
+      <div class="rounded-box border border-base-300 bg-base-100 p-6">
+        <a class="btn btn-primary" routerLink="/gestor/contratos">Voltar para contratos</a>
+      </div>
+    } @else {
+      <form class="space-y-6" [formGroup]="form" (submit)="saveContract()">
+        <section class="rounded-box border border-base-300 bg-base-100 p-5">
+          <h2 class="text-xl font-bold text-primary">Dados comerciais</h2>
+
+          <div class="mt-4 grid gap-4 md:grid-cols-2">
+            <label class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold text-base-content/80">Cliente</span>
+              <input
+                class="input input-bordered w-full"
+                type="search"
+                placeholder="Buscar por código, nome, CPF/CNPJ, contato ou cidade"
+                [value]="customerQuery"
+                (input)="customerQuery = $any($event.target).value"
+              />
+              <select class="select select-bordered w-full" formControlName="customerId" (change)="changeCustomer()">
+                <option [ngValue]="0">Selecione um cliente</option>
+                @for (customer of filteredCustomerOptions(); track customer.id) {
+                  <option [ngValue]="customer.id">{{ customerOptionLabel(customer) }}</option>
+                }
+              </select>
+              <span class="text-xs text-base-content/60">{{ selectedCustomerSummary() }}</span>
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold text-base-content/80">Vendedor</span>
+              <select class="select select-bordered w-full" formControlName="sellerId">
+                <option [ngValue]="0">Selecione um vendedor</option>
+                @for (seller of sellers; track seller.id) {
+                  <option [ngValue]="seller.id">{{ seller.nome }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold text-base-content/80">Status</span>
+              <select class="select select-bordered w-full" formControlName="status">
+                @for (option of statusOptions; track option.value) {
+                  <option [ngValue]="option.value">{{ option.label }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold text-base-content/80">Tabela de preço</span>
+              <select
+                class="select select-bordered w-full"
+                formControlName="billingPeriod"
+                (change)="changeContractBillingPeriod()"
+              >
+                @for (option of periodOptions; track option.value) {
+                  <option [ngValue]="option.value">{{ option.label }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold text-base-content/80">Qtd. de períodos</span>
+              <input
+                class="input input-bordered w-full"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                step="1"
+                formControlName="rentalPeriodCount"
+                (input)="changeContractRentalPeriodCount()"
+                (change)="changeContractRentalPeriodCount()"
+              />
+              <span class="text-xs text-base-content/60">{{ rentalDurationLabel() }}</span>
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold text-base-content/80">Data de início</span>
+              <input
+                class="input input-bordered w-full"
+                type="date"
+                formControlName="startDate"
+                (input)="syncEndDateFromRentalPeriod(); syncDueDateFromStartIfEmpty()"
+                (change)="syncEndDateFromRentalPeriod(); syncDueDateFromStartIfEmpty()"
+              />
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold text-base-content/80">Término previsto</span>
+              <input
+                class="input input-bordered w-full"
+                type="date"
+                formControlName="endDate"
+                (input)="markEndDateTouched()"
+              />
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs text-base-content/60">
+                  Calculado pela data de início + quantidade de períodos. Ajuste manualmente quando cair em fim de semana.
+                </span>
+                <button class="btn btn-ghost btn-xs" type="button" (click)="useAutomaticEndDate()">
+                  Recalcular
+                </button>
+              </div>
+            </label>
+          </div>
+        </section>
+
+        <section class="rounded-box border border-base-300 bg-base-100 p-5">
+          <h2 class="text-xl font-bold text-primary">Controle financeiro e operacional</h2>
+          <p class="mt-1 text-sm text-base-content/60">
+            Use CR para contrato renovado, SR para sem renovação e SR/C para sem renovação/coletado.
+          </p>
+
+          <div class="mt-4 grid gap-4 md:grid-cols-3">
+            <label class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold text-base-content/80">Data de vencimento</span>
+              <input class="input input-bordered w-full" type="date" formControlName="dueDate" />
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold text-base-content/80">Data de pagamento</span>
+              <input class="input input-bordered w-full" type="date" formControlName="paymentDate" />
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold text-base-content/80">Forma de pagamento</span>
+              <select class="select select-bordered w-full" formControlName="paymentMethod">
+                @for (option of paymentMethodOptions; track option.value) {
+                  <option [ngValue]="option.value">{{ option.label }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold text-base-content/80">Status financeiro</span>
+              <select class="select select-bordered w-full" formControlName="financialStatus">
+                @for (option of financialStatusOptions; track option.value) {
+                  <option [ngValue]="option.value">{{ option.label }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-1.5 md:col-span-2">
+              <span class="text-sm font-semibold text-base-content/80">Código operacional</span>
+              <select class="select select-bordered w-full" formControlName="operationalCode">
+                @for (option of operationalCodeOptions; track option.value) {
+                  <option [ngValue]="option.value">{{ option.label }} - {{ option.description }}</option>
+                }
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section class="rounded-box border border-base-300 bg-base-100 p-5">
+          <h2 class="text-xl font-bold text-primary">Equipamentos</h2>
+
+          <div class="mt-3 grid gap-3 md:grid-cols-[minmax(0,1fr)_8rem_auto] md:items-end" [formGroup]="itemForm">
+            <label class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold text-base-content/80">Equipamento</span>
+              <input
+                class="input input-bordered w-full"
+                type="search"
+                formControlName="equipmentQuery"
+                placeholder="Filtrar por código interno, categoria ou nome"
+              />
+              <select class="select select-bordered w-full" formControlName="equipmentId">
+                <option [ngValue]="0">Selecione</option>
+                @for (equipment of filteredEquipmentOptions(); track equipment.id) {
+                  <option [ngValue]="equipment.id">{{ equipmentOptionLabel(equipment) }}</option>
+                }
+              </select>
+              <span class="text-xs text-base-content/60">
+                {{ selectedEquipmentStockLabel() }} | {{ selectedEquipmentPriceLabel() }} por período
+              </span>
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold text-base-content/80">Qtd.</span>
+              <input
+                class="input input-bordered w-full"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                step="1"
+                formControlName="quantity"
+              />
+            </label>
+
+            <button class="btn btn-primary" type="button" (click)="addItem()">
+              <svg [lucideIcon]="Plus" class="h-4 w-4"></svg>
+              Adicionar
+            </button>
+          </div>
+
+          <div class="mt-4 overflow-x-auto">
+            <table class="table table-sm">
+              <thead>
+                <tr>
+                  <th>Equipamento</th>
+                  <th>Qtd.</th>
+                  <th>Unit./período</th>
+                  <th>Total</th>
+                  <th class="text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of contractItems; track $index) {
+                  <tr>
+                    <td>{{ item.equipmentName }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ formatMoney(item.unitPriceCents) }}</td>
+                    <td>{{ formatMoney(item.totalPriceCents) }}</td>
+                    <td>
+                      <div class="flex justify-end">
+                        <button class="btn btn-square btn-ghost btn-sm" type="button" (click)="removeItem($index)">
+                          <svg [lucideIcon]="Trash2" class="h-4 w-4"></svg>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5" class="py-5 text-center text-base-content/60">
+                      Nenhum equipamento adicionado.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="rounded-box border border-base-300 bg-base-100 p-5">
+          <h2 class="text-xl font-bold text-primary">Entrega, valores, observações e condições</h2>
+
+          <div class="mt-4 grid gap-4 md:grid-cols-2">
+            <label class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold text-base-content/80">Local de entrega/uso</span>
+              <input
+                class="input input-bordered w-full"
+                formControlName="deliveryAddress"
+                (input)="markDeliveryAddressTouched()"
+              />
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold text-base-content/80">Endereço da obra</span>
+              <input
+                class="input input-bordered w-full"
+                formControlName="worksiteAddress"
+                (input)="markWorksiteAddressTouched()"
+              />
+            </label>
+          </div>
+
+          <div class="mt-4 grid gap-4 md:grid-cols-3">
+            <label class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold text-base-content/80">Valor do frete</span>
+              <input
+                class="input input-bordered w-full"
+                inputmode="decimal"
+                formControlName="shipping"
+                [maskito]="currencyMask"
+              />
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold text-base-content/80">Desconto</span>
+              <input
+                class="input input-bordered w-full"
+                inputmode="decimal"
+                formControlName="discount"
+                [maskito]="currencyMask"
+              />
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold text-base-content/80">Acréscimo</span>
+              <input
+                class="input input-bordered w-full"
+                inputmode="decimal"
+                formControlName="surcharge"
+                [maskito]="currencyMask"
+              />
+            </label>
+          </div>
+
+          <div class="mt-5 grid gap-3 text-right md:grid-cols-5">
+            <div>
+              <p class="text-sm text-base-content/60">Subtotal</p>
+              <p class="text-lg font-bold">{{ formatMoney(contractSubtotal()) }}</p>
+            </div>
+            <div>
+              <p class="text-sm text-base-content/60">Frete</p>
+              <p class="text-lg font-bold">{{ formatMoney(contractShipping()) }}</p>
+            </div>
+            <div>
+              <p class="text-sm text-base-content/60">Desconto</p>
+              <p class="text-lg font-bold">- {{ formatMoney(contractDiscount()) }}</p>
+            </div>
+            <div>
+              <p class="text-sm text-base-content/60">Acréscimo</p>
+              <p class="text-lg font-bold">{{ formatMoney(contractSurcharge()) }}</p>
+            </div>
+            <div>
+              <p class="text-sm text-base-content/60">Total</p>
+              <p class="text-2xl font-extrabold text-primary">{{ formatMoney(contractTotal()) }}</p>
+            </div>
+          </div>
+
+          <div class="mt-5 grid gap-4 md:grid-cols-2">
+            <label class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold text-base-content/80">Observações</span>
+              <textarea class="textarea textarea-bordered h-28 w-full" formControlName="notes"></textarea>
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold text-base-content/80">Condições do contrato</span>
+              <textarea class="textarea textarea-bordered h-28 w-full" formControlName="terms"></textarea>
+            </label>
+          </div>
+        </section>
+
+        <div class="flex flex-wrap justify-end gap-2">
+          <a class="btn btn-ghost" routerLink="/gestor/contratos">Cancelar</a>
+          <button class="btn btn-primary" type="submit" [disabled]="saving">
+            @if (saving) {
+              <span class="loading loading-spinner loading-sm"></span>
+            } @else {
+              <svg [lucideIcon]="Save" class="h-4 w-4"></svg>
+            }
+            Salvar
+          </button>
+        </div>
+      </form>
+    }
+  </div>
+</section>

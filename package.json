@@ -1,0 +1,84 @@
+{
+  "name": "mega-gestor-rental",
+  "version": "0.2.80",
+  "scripts": {
+    "start": "npm run build && wrangler pages dev",
+    "build": "ng build",
+    "typecheck": "tsc -p tsconfig.worker.json",
+    "test": "ng test",
+    "deploy": "npm run build && npm run typecheck && wrangler pages deploy --project-name mega-gestor-rental --branch main",
+    "db:generate": "drizzle-kit generate",
+    "db:studio": "drizzle-kit studio"
+  },
+  "prettier": {
+    "printWidth": 100,
+    "singleQuote": true,
+    "overrides": [
+      {
+        "files": "*.html",
+        "options": {
+          "parser": "angular"
+        }
+      }
+    ]
+  },
+  "private": true,
+  "dependencies": {
+    "@angular/common": "22.3.3",
+    "@angular/compiler": "22.3.3",
+    "@angular/core": "22.3.3",
+    "@angular/forms": "22.3.3",
+    "@angular/platform-browser": "22.3.3",
+    "@angular/router": "22.3.3",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@lucide/angular": "^1.90.0",
+    "@maskito/angular": "^5.7.0",
+    "@maskito/core": "^5.7.0",
+    "@maskito/kit": "^5.7.0",
+    "@supabase/supabase-js": "^2.120.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@thiagoprazeres/parse-e2eid": "^1.0.1",
+    "@thiagoprazeres/pix-static-brcode": "^1.1.0",
+    "daisyui": "^5.8.3",
+    "dotenv": "^18.0.10",
+    "drizzle-orm": "^0.45.4",
+    "ispb-banks": "^2.1.0",
+    "jspdf": "^4.2.1",
+    "origem-core": "github:thiagoprazeres/origem-core#d9e047bf1eb568cead29a38078739ad806f0de0e",
+    "postcss": "^8.5.35",
+    "postgres": "^4.3.0",
+    "qrcode": "^1.5.4",
+    "rxjs": "~7.8.2",
+    "tailwindcss": "^4.3.5",
+    "tslib": "^2.9.1",
+    "zone.js": "~0.16.4"
+  },
+  "devDependencies": {
+    "@angular/build": "22.3.1",
+    "@angular/cli": "22.3.1",
+    "@angular/compiler-cli": "22.3.3",
+    "@cloudflare/workers-types": "^5.20261209.1",
+    "@types/jasmine": "~6.0.0",
+    "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
+    "baseline-browser-mapping": "^2.11.44",
+    "drizzle-kit": "^0.31.11",
+    "jasmine-core": "~6.2.0",
+    "karma": "~6.4.4",
+    "karma-chrome-launcher": "~3.2.0",
+    "karma-coverage": "~2.2.1",
+    "karma-jasmine": "~5.1.0",
+    "karma-jasmine-html-reporter": "~2.3.0",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "wrangler": "^4.173.1"
+  },
+  "overrides": {
+    "dompurify": "^3.5.1",
+    "@angular/core": "$@angular/core",
+    "@angular/common": "$@angular/common",
+    "@angular/forms": "$@angular/forms",
+    "@angular/router": "$@angular/router",
+    "@angular/platform-browser": "$@angular/platform-browser"
+  }
+}

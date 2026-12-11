@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "noPropertyAccessFromIndexSignature": false,
+    "types": ["node", "@cloudflare/workers-types"],
+    "lib": ["ES2022"]
+  },
+  "include": ["functions/**/*.ts", "src/server/**/*.ts", "worker-configuration.d.ts"]
+}

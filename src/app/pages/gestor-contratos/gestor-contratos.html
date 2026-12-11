@@ -1,0 +1,589 @@
+<section class="min-h-[80vh] bg-base-200 px-3 py-8">
+  <div class="mx-auto max-w-[96rem] space-y-6">
+    <header class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div>
+        <p class="text-sm uppercase tracking-[0.2em] text-primary/70">Área gestora</p>
+        <h1 class="text-3xl font-extrabold text-primary md:text-4xl">Gestão de Contratos</h1>
+        <p class="mt-2 max-w-3xl text-sm text-base-content/65">
+          Controle contratos, cobranças, renovações, vencimentos e coleta com visão operacional e financeira.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button class="btn btn-outline" type="button" [disabled]="loading" (click)="exportCsv()">
+          <svg [lucideIcon]="Download" class="h-4 w-4"></svg>
+          Exportar
+        </button>
+        <a class="btn btn-primary" routerLink="/gestor/contratos/novo">
+          <svg [lucideIcon]="Plus" class="h-4 w-4"></svg>
+          Novo contrato
+        </a>
+      </div>
+    </header>
+
+    @if (errorMessage) {
+      <div class="alert alert-error">{{ errorMessage }}</div>
+    }
+
+    @if (successMessage) {
+      <div class="alert alert-success">{{ successMessage }}</div>
+    }
+
+    <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <button class="rounded-box border border-base-300 bg-base-100 p-4 text-left shadow-sm" type="button" (click)="setSmartFilter('active')">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <p class="text-sm text-base-content/60">Contratos ativos</p>
+            <p class="mt-1 text-3xl font-extrabold text-success">{{ indicators().active }}</p>
+          </div>
+          <div class="grid h-12 w-12 place-items-center rounded-full bg-success/10 text-success">
+            <svg [lucideIcon]="FileCheck" class="h-6 w-6"></svg>
+          </div>
+        </div>
+      </button>
+
+      <button class="rounded-box border border-base-300 bg-base-100 p-4 text-left shadow-sm" type="button" (click)="setSmartFilter('due-soon')">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <p class="text-sm text-base-content/60">Contratos a vencer</p>
+            <p class="mt-1 text-3xl font-extrabold text-warning">{{ indicators().dueSoon }}</p>
+          </div>
+          <div class="grid h-12 w-12 place-items-center rounded-full bg-warning/10 text-warning">
+            <svg [lucideIcon]="Clock3" class="h-6 w-6"></svg>
+          </div>
+        </div>
+      </button>
+
+      <button class="rounded-box border border-base-300 bg-base-100 p-4 text-left shadow-sm" type="button" (click)="setSmartFilter('overdue')">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <p class="text-sm text-base-content/60">Contratos vencidos</p>
+            <p class="mt-1 text-3xl font-extrabold text-error">{{ indicators().overdue }}</p>
+          </div>
+          <div class="grid h-12 w-12 place-items-center rounded-full bg-error/10 text-error">
+            <svg [lucideIcon]="AlertTriangle" class="h-6 w-6"></svg>
+          </div>
+        </div>
+      </button>
+
+      <button class="rounded-box border border-base-300 bg-base-100 p-4 text-left shadow-sm" type="button" (click)="setSmartFilter('awaiting-collection')">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <p class="text-sm text-base-content/60">Aguardando coleta</p>
+            <p class="mt-1 text-3xl font-extrabold text-info">{{ indicators().awaitingCollection }}</p>
+          </div>
+          <div class="grid h-12 w-12 place-items-center rounded-full bg-info/10 text-info">
+            <svg [lucideIcon]="Truck" class="h-6 w-6"></svg>
+          </div>
+        </div>
+      </button>
+    </section>
+
+    <section class="grid gap-3 xl:grid-cols-[1fr_1fr_1.3fr]">
+      <button class="rounded-box border border-base-300 bg-base-100 p-4 text-left shadow-sm" type="button" (click)="setSmartFilter('renewed')">
+        <div class="flex items-center gap-3">
+          <div class="grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary">
+            <svg [lucideIcon]="RotateCcw" class="h-5 w-5"></svg>
+          </div>
+          <div>
+            <p class="text-sm text-base-content/60">Contratos renovados</p>
+            <p class="text-2xl font-extrabold">{{ indicators().renewed }}</p>
+          </div>
+        </div>
+      </button>
+
+      <button class="rounded-box border border-base-300 bg-base-100 p-4 text-left shadow-sm" type="button" (click)="setSmartFilter('finalized')">
+        <div class="flex items-center gap-3">
+          <div class="grid h-10 w-10 place-items-center rounded-full bg-base-300 text-base-content/70">
+            <svg [lucideIcon]="Flag" class="h-5 w-5"></svg>
+          </div>
+          <div>
+            <p class="text-sm text-base-content/60">Contratos finalizados</p>
+            <p class="text-2xl font-extrabold">{{ indicators().finalized }}</p>
+          </div>
+        </div>
+      </button>
+
+      <div class="rounded-box border border-base-300 bg-base-100 p-4 shadow-sm">
+        <div class="flex items-start gap-3">
+          <div class="grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary">
+            <svg [lucideIcon]="WalletCards" class="h-5 w-5"></svg>
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm text-base-content/60">Recebido no mês / a receber</p>
+            <p class="text-lg font-extrabold">
+              {{ formatMoney(indicators().receivedThisMonthCents) }}
+              <span class="text-base-content/35">/</span>
+              {{ formatMoney(indicators().receivableCents) }}
+            </p>
+            <p class="mt-1 truncate text-xs text-base-content/60">
+              Maiores saldos:
+              @for (customer of indicators().topOpenCustomers; track customer.name) {
+                {{ customer.name }} {{ formatMoney(customer.totalCents) }}@if (!$last) {<span>, </span>}
+              } @empty {
+                nenhum saldo aberto
+              }
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    @if (contractAlerts().length) {
+      <section class="grid gap-2 lg:grid-cols-5">
+        @for (alert of contractAlerts(); track alert.label) {
+          <button
+            class="rounded-box border p-3 text-left"
+            type="button"
+            [ngClass]="alertClass(alert.kind)"
+          >
+            <p class="text-sm font-bold">{{ alert.label }}: {{ alert.count }}</p>
+            <p class="mt-1 text-xs opacity-75">{{ alert.description }}</p>
+          </button>
+        }
+      </section>
+    }
+
+    <section class="rounded-box border border-base-300 bg-base-100 p-4 shadow-sm">
+      <div class="grid gap-3 xl:grid-cols-[minmax(18rem,1fr)_repeat(4,minmax(10rem,12rem))]">
+        <label class="input input-bordered flex items-center gap-2">
+          <svg [lucideIcon]="Search" class="h-4 w-4 opacity-60"></svg>
+          <input
+            class="grow"
+            type="search"
+            placeholder="Buscar por contrato, cliente, CPF/CNPJ, categoria ou equipamento"
+            [value]="query"
+            (input)="query = $any($event.target).value"
+          />
+        </label>
+
+        <select class="select select-bordered w-full" [value]="selectedCategory" (change)="selectedCategory = $any($event.target).value">
+          <option value="all">Todas as categorias</option>
+          @for (category of categoryOptions(); track category) {
+            <option [value]="category">{{ category }}</option>
+          }
+        </select>
+
+        <select class="select select-bordered w-full" [value]="selectedPeriod" (change)="setPeriod($any($event.target).value)">
+          <option value="all">Todos os períodos</option>
+          @for (option of periodOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+
+        <select class="select select-bordered w-full" [value]="selectedFinancialStatus" (change)="setFinancialStatus($any($event.target).value)">
+          <option value="all">Status financeiro</option>
+          @for (option of financialStatusOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+
+        <select class="select select-bordered w-full" [value]="selectedStatus" (change)="setStatus($any($event.target).value)">
+          <option value="all">Status da locação</option>
+          @for (option of statusOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+
+      </div>
+
+      <div class="mt-4 grid gap-3 xl:grid-cols-[auto_repeat(3,minmax(10rem,12rem))_auto_auto] xl:items-end">
+        <div class="flex items-center gap-2 pb-1 text-sm font-semibold text-base-content/70">
+          <svg [lucideIcon]="CalendarRange" class="h-4 w-4 text-primary"></svg>
+          Período
+        </div>
+
+        <label class="flex flex-col gap-1">
+          <span class="text-xs font-semibold uppercase tracking-wide text-base-content/60">De</span>
+          <input class="input input-bordered w-full" type="date" [value]="draftDateFrom" (input)="draftDateFrom = $any($event.target).value" />
+        </label>
+
+        <label class="flex flex-col gap-1">
+          <span class="text-xs font-semibold uppercase tracking-wide text-base-content/60">Até</span>
+          <input class="input input-bordered w-full" type="date" [value]="draftDateTo" (input)="draftDateTo = $any($event.target).value" />
+        </label>
+
+        <label class="flex flex-col gap-1">
+          <span class="text-xs font-semibold uppercase tracking-wide text-base-content/60">Filtrar por</span>
+          <select class="select select-bordered w-full" [value]="draftDateMode" (change)="draftDateMode = $any($event.target).value">
+            @for (option of dateModeOptions; track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        </label>
+
+        <button class="btn btn-primary" type="button" [disabled]="loading" (click)="applyDateRange()">Consultar</button>
+
+        @if (hasDateRange()) {
+          <button class="btn btn-ghost" type="button" [disabled]="loading" (click)="clearDateRange()">
+            <svg [lucideIcon]="X" class="h-4 w-4"></svg>
+            Limpar
+          </button>
+        }
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center gap-2">
+        @for (option of smartFilterOptions; track option.value) {
+          <button
+            class="btn btn-sm"
+            type="button"
+            [class.btn-primary]="selectedSmartFilter === option.value"
+            [class.btn-outline]="selectedSmartFilter !== option.value"
+            (click)="setSmartFilter(option.value)"
+          >
+            {{ option.label }}
+          </button>
+        }
+        @if (hasColumnFilters()) {
+          <button class="btn btn-sm btn-ghost" type="button" (click)="clearColumnFilters()">
+            <svg [lucideIcon]="Filter" class="h-4 w-4"></svg>
+            Limpar filtros por coluna
+          </button>
+        }
+      </div>
+    </section>
+
+    <div class="flex flex-col gap-1 text-sm text-base-content/60 md:flex-row md:items-center md:justify-between">
+      <p>{{ filteredContractsCount() }} de {{ contracts.length }} contrato(s)</p>
+      <p>Consulta: {{ dateRangeLabel() }}</p>
+    </div>
+
+    @if (loading) {
+      <div class="flex justify-center py-16">
+        <span class="loading loading-spinner loading-lg text-primary"></span>
+      </div>
+    } @else {
+      <section class="rounded-box border border-base-300 bg-base-100 shadow-sm">
+        <div class="flex items-center justify-between gap-3 border-b border-base-300 px-4 py-3">
+          <div>
+            <p class="font-bold">Planilha operacional de contratos</p>
+            <p class="text-xs text-base-content/60">Use filtros por coluna para localizar contratos rapidamente.</p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="table table-zebra table-sm min-w-[84rem]">
+            <thead>
+              <tr>
+                <th class="w-40">
+                  <button class="font-bold" type="button" (click)="setSort('category')">Categoria {{ sortIndicator('category') }}</button>
+                </th>
+                <th class="w-32">
+                  <button class="font-bold" type="button" (click)="setSort('number')">Nº contrato {{ sortIndicator('number') }}</button>
+                </th>
+                <th class="w-64">
+                  <button class="font-bold" type="button" (click)="setSort('customer')">Cliente {{ sortIndicator('customer') }}</button>
+                </th>
+                <th class="w-36">
+                  <button class="font-bold" type="button" (click)="setSort('period')">Período {{ sortIndicator('period') }}</button>
+                </th>
+                <th class="w-32">
+                  <button class="font-bold" type="button" (click)="setSort('total')">Valor {{ sortIndicator('total') }}</button>
+                </th>
+                <th class="w-32">
+                  <button class="font-bold" type="button" (click)="setSort('startDate')">Início {{ sortIndicator('startDate') }}</button>
+                </th>
+                <th class="w-32">
+                  <button class="font-bold" type="button" (click)="setSort('endDate')">Fim {{ sortIndicator('endDate') }}</button>
+                </th>
+                <th class="w-32">
+                  <button class="font-bold" type="button" (click)="setSort('paymentDate')">Pagamento {{ sortIndicator('paymentDate') }}</button>
+                </th>
+                <th class="w-40">
+                  <button class="font-bold" type="button" (click)="setSort('financialStatus')">Status financeiro {{ sortIndicator('financialStatus') }}</button>
+                </th>
+                <th class="w-40">
+                  <button class="font-bold" type="button" (click)="setSort('rentalStatus')">Status locação {{ sortIndicator('rentalStatus') }}</button>
+                </th>
+                <th class="w-28">
+                  <button class="font-bold" type="button" (click)="setSort('operationalCode')">Cód. {{ sortIndicator('operationalCode') }}</button>
+                </th>
+                <th class="w-32 text-right">Ações</th>
+              </tr>
+              <tr>
+                <th><input class="input input-xs input-bordered w-full" placeholder="Filtrar" [value]="columnFilters.category" (input)="setColumnFilter('category', $any($event.target).value)" /></th>
+                <th><input class="input input-xs input-bordered w-full" placeholder="Filtrar" [value]="columnFilters.contract" (input)="setColumnFilter('contract', $any($event.target).value)" /></th>
+                <th><input class="input input-xs input-bordered w-full" placeholder="Filtrar" [value]="columnFilters.customer" (input)="setColumnFilter('customer', $any($event.target).value)" /></th>
+                <th><input class="input input-xs input-bordered w-full" placeholder="Filtrar" [value]="columnFilters.period" (input)="setColumnFilter('period', $any($event.target).value)" /></th>
+                <th><input class="input input-xs input-bordered w-full" placeholder="Filtrar" [value]="columnFilters.value" (input)="setColumnFilter('value', $any($event.target).value)" /></th>
+                <th><input class="input input-xs input-bordered w-full" placeholder="Filtrar" [value]="columnFilters.startDate" (input)="setColumnFilter('startDate', $any($event.target).value)" /></th>
+                <th><input class="input input-xs input-bordered w-full" placeholder="Filtrar" [value]="columnFilters.endDate" (input)="setColumnFilter('endDate', $any($event.target).value)" /></th>
+                <th><input class="input input-xs input-bordered w-full" placeholder="Filtrar" [value]="columnFilters.paymentDate" (input)="setColumnFilter('paymentDate', $any($event.target).value)" /></th>
+                <th><input class="input input-xs input-bordered w-full" placeholder="Filtrar" [value]="columnFilters.financialStatus" (input)="setColumnFilter('financialStatus', $any($event.target).value)" /></th>
+                <th><input class="input input-xs input-bordered w-full" placeholder="Filtrar" [value]="columnFilters.rentalStatus" (input)="setColumnFilter('rentalStatus', $any($event.target).value)" /></th>
+                <th><input class="input input-xs input-bordered w-full" placeholder="Filtrar" [value]="columnFilters.operationalCode" (input)="setColumnFilter('operationalCode', $any($event.target).value)" /></th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (contract of filteredContracts(); track contract.id) {
+                <tr>
+                  <td class="font-medium">{{ contractCategoryLabel(contract) }}</td>
+                  <td>
+                    <a class="font-bold text-primary hover:underline" [routerLink]="['/gestor/contratos', contract.id]">
+                      {{ contract.contractNumber }}
+                    </a>
+                    <p class="text-[0.7rem] text-base-content/50">{{ contract.items.length }} item(ns)</p>
+                  </td>
+                  <td>
+                    <p class="max-w-60 truncate font-semibold">{{ contract.customerName }}</p>
+                    <p class="text-[0.7rem] text-base-content/55">{{ contract.customerDocument || contract.customerPhone || 'Sem contato' }}</p>
+                  </td>
+                  <td>
+                    <p class="font-semibold">{{ rentalDurationLabel(contract) }}</p>
+                    <p class="text-[0.7rem] text-base-content/55">{{ periodLabel(contract.billingPeriod) }}</p>
+                  </td>
+                  <td class="whitespace-nowrap font-semibold">{{ formatMoney(contract.totalCents) }}</td>
+                  <td>{{ formatDate(contract.startDate) }}</td>
+                  <td>{{ formatDate(contract.endDate) }}</td>
+                  <td>{{ formatDate(contract.paymentDate) }}</td>
+                  <td>
+                    <span
+                      class="badge badge-sm"
+                      [class.badge-success]="effectiveFinancialStatus(contract) === 'paid'"
+                      [class.badge-error]="effectiveFinancialStatus(contract) === 'overdue'"
+                      [class.badge-warning]="effectiveFinancialStatus(contract) === 'pending' || effectiveFinancialStatus(contract) === 'partial'"
+                    >
+                      {{ financialStatusLabel(effectiveFinancialStatus(contract)) }}
+                    </span>
+                  </td>
+                  <td>
+                    <span
+                      class="badge badge-sm"
+                      [class.badge-success]="contract.status === 'active'"
+                      [class.badge-error]="contract.status === 'cancelled'"
+                    >
+                      {{ statusLabel(contract.status) }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="badge badge-outline badge-sm" [title]="operationalCodeDescription(contract.operationalCode)">
+                      {{ contract.operationalCode }}
+                    </span>
+                  </td>
+                  <td class="text-right">
+                    <details class="dropdown dropdown-end">
+                      <summary class="btn btn-sm btn-outline list-none">
+                        <svg [lucideIcon]="MoreVertical" class="h-4 w-4"></svg>
+                        Ações
+                      </summary>
+                      <ul class="menu dropdown-content z-20 mt-2 w-72 rounded-box border border-base-300 bg-base-100 p-2 text-left shadow-xl">
+                        <li>
+                          <a [routerLink]="['/gestor/contratos', contract.id]">
+                            <svg [lucideIcon]="Eye" class="h-4 w-4"></svg>
+                            Visualizar
+                          </a>
+                        </li>
+                        <li>
+                          <a [routerLink]="['/gestor/contratos', contract.id, 'editar']">
+                            <svg [lucideIcon]="Pencil" class="h-4 w-4"></svg>
+                            Editar
+                          </a>
+                        </li>
+                        @if (contract.status !== 'cancelled') {
+                          <li class="menu-title">Status</li>
+                          <li>
+                            <button class="text-error" type="button" [disabled]="updatingContractStatusId === contract.id" (click)="cancelContract(contract)">
+                              @if (updatingContractStatusId === contract.id) {
+                                <span class="loading loading-spinner loading-xs"></span>
+                              } @else {
+                                <svg [lucideIcon]="X" class="h-4 w-4"></svg>
+                              }
+                              Cancelar contrato
+                            </button>
+                          </li>
+                        }
+                        <li class="menu-title">Código operacional</li>
+                        <li>
+                          <span class="text-xs leading-relaxed text-base-content/70">
+                            {{ contract.operationalCode }} - {{ operationalCodeDescription(contract.operationalCode) }}
+                          </span>
+                        </li>
+                        <li class="menu-title">PDFs</li>
+                        <li>
+                          <button type="button" (click)="exportQuote(contract)">
+                            @if (exportingQuoteId === contract.id) {
+                              <span class="loading loading-spinner loading-xs"></span>
+                            } @else {
+                              <svg [lucideIcon]="ClipboardList" class="h-4 w-4"></svg>
+                            }
+                            Orçamento
+                          </button>
+                        </li>
+                        <li>
+                          <button type="button" (click)="openInvoiceDialog(contract)">
+                            @if (exportingInvoiceId === contract.id) {
+                              <span class="loading loading-spinner loading-xs"></span>
+                            } @else {
+                              <svg [lucideIcon]="ReceiptText" class="h-4 w-4"></svg>
+                            }
+                            Fatura
+                          </button>
+                        </li>
+                        <li>
+                          <button type="button" (click)="exportDeliveryReceipt(contract)">
+                            @if (exportingDeliveryReceiptId === contract.id) {
+                              <span class="loading loading-spinner loading-xs"></span>
+                            } @else {
+                              <svg [lucideIcon]="FileCheck" class="h-4 w-4"></svg>
+                            }
+                            Comprovante de entrega
+                          </button>
+                        </li>
+                        <li>
+                          <button type="button" (click)="exportReturnReceipt(contract)">
+                            @if (exportingReturnReceiptId === contract.id) {
+                              <span class="loading loading-spinner loading-xs"></span>
+                            } @else {
+                              <svg [lucideIcon]="RotateCcw" class="h-4 w-4"></svg>
+                            }
+                            Comprovante de devolução
+                          </button>
+                        </li>
+                        <li>
+                          <button type="button" (click)="exportPdf(contract)">
+                            @if (exportingContractId === contract.id) {
+                              <span class="loading loading-spinner loading-xs"></span>
+                            } @else {
+                              <svg [lucideIcon]="Download" class="h-4 w-4"></svg>
+                            }
+                            Contrato de locação
+                          </button>
+                        </li>
+                      </ul>
+                    </details>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="13" class="py-10 text-center text-base-content/60">
+                    Nenhum contrato encontrado.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  </div>
+</section>
+
+<dialog class="modal" [open]="invoiceDialogOpen">
+  <div class="modal-box max-w-2xl">
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <p class="text-sm uppercase tracking-[0.2em] text-primary/70">Fatura</p>
+        <h2 class="text-2xl font-extrabold text-primary">
+          {{ invoiceContract ? 'FAT-' + invoiceContract.contractNumber : 'Gerar fatura' }}
+        </h2>
+        @if (invoiceContract) {
+          <p class="mt-1 text-sm text-base-content/60">
+            {{ invoiceContract.customerName }} | {{ formatMoney(invoiceContract.totalCents) }}
+          </p>
+        }
+      </div>
+      <button
+        class="btn btn-square btn-ghost"
+        type="button"
+        [disabled]="!!exportingInvoiceId"
+        (click)="closeInvoiceDialog()"
+      >
+        <svg [lucideIcon]="X" class="h-5 w-5"></svg>
+      </button>
+    </div>
+
+    <div class="mt-6 grid gap-4">
+      @if (invoiceError) {
+        <p role="alert" class="alert alert-error text-sm">{{ invoiceError }}</p>
+      }
+      @if (!invoicePixCharge && !exportingInvoiceId && canGenerateInvoicePix()) {
+        <p class="text-sm text-base-content/70">Nenhum QR Code disponível para esta fatura.</p>
+      }
+      <label class="flex flex-col gap-1.5">
+        <span class="text-sm font-semibold text-base-content/80">Data de vencimento</span>
+        <input
+          class="input input-bordered w-full"
+          type="date"
+          [value]="invoiceDueDate"
+          [disabled]="!!exportingInvoiceId || !!invoicePixCharge"
+          (input)="updateInvoiceDueDate($any($event.target).value)"
+        />
+      </label>
+
+      <label class="flex flex-col gap-1.5">
+        <span class="text-sm font-semibold text-base-content/80">Informações adicionais</span>
+        <textarea
+          class="textarea textarea-bordered h-36 w-full"
+          placeholder="Ex.: pagamento via PIX, condições combinadas, observações da cobrança..."
+          [value]="invoiceAdditionalInfo"
+          [disabled]="!!exportingInvoiceId"
+          (input)="updateInvoiceAdditionalInfo($any($event.target).value)"
+        ></textarea>
+      </label>
+
+      @if (invoicePixCharge) {
+        <div class="rounded-box border border-primary/20 bg-primary/5 p-4">
+          <div class="grid gap-4 md:grid-cols-[auto_minmax(0,1fr)] md:items-center">
+            @if (invoicePixCharge.qrCodeDataUrl) {
+              <img
+                class="h-36 w-36 rounded-box border border-base-300 bg-white p-2"
+                [src]="invoicePixCharge.qrCodeDataUrl"
+                alt="QR Code PIX"
+              />
+            } @else {
+              <div class="grid h-36 w-36 place-items-center rounded-box border border-base-300 bg-base-100 text-primary">
+                <svg [lucideIcon]="QrCode" class="h-10 w-10"></svg>
+              </div>
+            }
+            <div class="min-w-0 space-y-2">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wide text-base-content/50">TXID</p>
+                <p class="truncate font-mono text-sm">{{ invoicePixCharge.txid }}</p>
+              </div>
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wide text-base-content/50">PIX copia e cola</p>
+                <p class="line-clamp-3 break-all font-mono text-xs text-base-content/70">
+                  {{ invoicePixCharge.brcode }}
+                </p>
+              </div>
+              <button class="btn btn-sm btn-outline" type="button" (click)="copyInvoicePix()">
+                <svg [lucideIcon]="Clipboard" class="h-4 w-4"></svg>
+                Copiar PIX
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="modal-action">
+      <button class="btn btn-ghost" type="button" [disabled]="!!exportingInvoiceId" (click)="closeInvoiceDialog()">
+        Cancelar
+      </button>
+      <button
+        class="btn btn-outline"
+        type="button"
+        [disabled]="!canGenerateInvoicePix() || !invoiceDueDate || !!exportingInvoiceId || !!invoicePixCharge"
+        (click)="generateInvoicePixCharge()"
+      >
+        @if (exportingInvoiceId && !invoicePixCharge) {
+          <span class="loading loading-spinner loading-sm"></span>
+        } @else {
+          <svg [lucideIcon]="QrCode" class="h-4 w-4"></svg>
+        }
+        {{ invoicePixCharge ? 'Cobrança PIX emitida' : 'Gerar cobrança PIX' }}
+      </button>
+      <button class="btn btn-primary" type="button" [disabled]="!invoiceDueDate || !!exportingInvoiceId" (click)="exportInvoice()">
+        @if (exportingInvoiceId) {
+          <span class="loading loading-spinner loading-sm"></span>
+        } @else {
+          <svg [lucideIcon]="ReceiptText" class="h-4 w-4"></svg>
+        }
+        Gerar fatura PDF
+      </button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button type="button" [disabled]="!!exportingInvoiceId" (click)="closeInvoiceDialog()">Fechar</button>
+  </form>
+</dialog>
