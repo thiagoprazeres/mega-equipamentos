@@ -13,6 +13,10 @@ await Promise.all([
     .resize(480, 720, { fit: 'cover', position: 'centre' })
     .webp({ quality: 70 })
     .toFile(join(images, 'fachada-mobile.webp')),
+  sharp(join(images, 'fachada.webp'))
+    .resize({ width: 1440, withoutEnlargement: true })
+    .webp({ quality: 65 })
+    .toFile(join(images, 'fachada-desktop.webp')),
   sharp('public/logo-mega-equipamentos-branca-96px.png')
     .webp({ quality: 85 })
     .toFile('public/logo-mega-equipamentos-branca-96px.webp'),

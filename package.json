@@ -1,6 +1,6 @@
 {
   "name": "mega-equipamentos",
-  "version": "0.2.78",
+  "version": "0.2.79",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -56,7 +56,7 @@
     "ispb-banks": "^2.1.0",
     "jspdf": "^4.2.1",
     "origem-core": "github:thiagoprazeres/origem-core#d9e047bf1eb568cead29a38078739ad806f0de0e",
-    "postcss": "^8.5.34",
+    "postcss": "^8.5.35",
     "postgres": "^4.3.0",
     "qrcode": "^1.5.4",
     "rxjs": "~7.8.2",
