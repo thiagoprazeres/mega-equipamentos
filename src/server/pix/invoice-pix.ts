@@ -7,6 +7,7 @@ import {
 } from '@thiagoprazeres/pix-static-brcode';
 import { getInstitution } from 'ispb-banks';
 import QRCode from 'qrcode';
+import { PNG } from 'pngjs';
 
 export type PixRiskBand = 'low' | 'medium' | 'high' | 'critical';
 export type PixRiskVerdict = 'approved' | 'review' | 'rejected';
@@ -72,11 +73,26 @@ export async function buildInvoicePixCharge(input: {
 }
 
 export async function buildQrCodeDataUrl(brcode: string): Promise<string> {
-  return QRCode.toDataURL(brcode, {
-    errorCorrectionLevel: 'M',
-    margin: 4,
-    width: 280,
-  });
+  const { modules } = QRCode.create(brcode, { errorCorrectionLevel: 'M' });
+  const margin = 4;
+  const scale = Math.max(1, Math.floor(280 / (modules.size + 2 * margin)));
+  const width = (modules.size + 2 * margin) * scale;
+  const png = new PNG({ width, height: width });
+  png.data.fill(255);
+
+  for (let row = 0; row < modules.size; row++) {
+    for (let col = 0; col < modules.size; col++) {
+      if (!modules.get(row, col)) continue;
+      for (let y = (row + margin) * scale; y < (row + margin + 1) * scale; y++) {
+        for (let x = (col + margin) * scale; x < (col + margin + 1) * scale; x++) {
+          const offset = (y * width + x) * 4;
+          png.data.fill(0, offset, offset + 3);
+        }
+      }
+    }
+  }
+
+  return 'data:image/png;base64,' + PNG.sync.write(png).toString('base64');
 }
 
 export function parsePixReceiptEndToEndId(value: string): ParsedPixEndToEndId {
