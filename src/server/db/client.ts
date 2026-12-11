@@ -4,8 +4,12 @@ import postgres from 'postgres';
 import { runtimeConfig } from '../runtime-config';
 import * as schema from './schema';
 
-function openDb(url: string) {
-  const client = postgres(url, { prepare: false, max: 2, ssl: 'require', connect_timeout: 10 });
+function openDb(url: string, throughHyperdrive: boolean) {
+  const client = postgres(url, {
+    max: 2,
+    connect_timeout: 10,
+    ...(throughHyperdrive ? { fetch_types: false } : { prepare: false, ssl: 'require' as const }),
+  });
   return { client, db: drizzle(client, { schema }) };
 }
 
@@ -14,9 +18,11 @@ const databaseScope = new AsyncLocalStorage<{ connection?: ReturnType<typeof ope
 export function getDb() {
   const scope = databaseScope.getStore();
   if (!scope) throw new Error('Database called outside a request.');
-  const url = runtimeConfig.getStore()?.DATABASE_URL?.trim();
+  const config = runtimeConfig.getStore();
+  const binding = config?.HYPERDRIVE;
+  const url = binding?.connectionString ?? config?.DATABASE_URL?.trim();
   if (!url) throw new Error('DATABASE_URL is not configured.');
-  scope.connection ??= openDb(url);
+  scope.connection ??= openDb(url, Boolean(binding));
   return scope.connection.db;
 }
 

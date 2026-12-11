@@ -4,6 +4,7 @@ interface RuntimeConfig {
   SUPABASE_URL?: string;
   SUPABASE_ANON_KEY?: string;
   DATABASE_URL?: string;
+  HYPERDRIVE?: { connectionString: string };
 }
 
 export const runtimeConfig = new AsyncLocalStorage<RuntimeConfig>();
