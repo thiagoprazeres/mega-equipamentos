@@ -6,6 +6,7 @@ import {
   LucideClipboardList as ClipboardList,
   LucideFileText as FileText,
   LucideHandCoins as HandCoins,
+  LucideLayoutDashboard as LayoutDashboard,
   LucidePackage as Package,
   LucideUserRound as UserRound,
   LucideUsersRound as UsersRound,
@@ -49,7 +50,8 @@ interface GestorNavItem {
               [attr.aria-label]="item.label"
               [attr.data-tip]="item.label"
               [routerLink]="item.route"
-              [routerLinkActiveOptions]="{ exact: false }"
+              [routerLinkActiveOptions]="{ exact: item.route === '/' }"
+              ariaCurrentWhenActive="page"
             >
               <svg [lucideIcon]="item.icon" class="h-5 w-5 shrink-0"></svg>
               <span class="truncate is-drawer-close:hidden">{{ item.label }}</span>
@@ -62,7 +64,8 @@ interface GestorNavItem {
 })
 export class GestorNavComponent {
   protected readonly navItems: GestorNavItem[] = [
-    { label: 'Estoque', route: '/gestor/equipamentos', icon: Package },
+    { label: 'Dashboard', route: '/', icon: LayoutDashboard },
+    { label: 'Estoque', route: '/equipamentos', icon: Package },
     { label: 'Clientes', route: '/gestor/clientes', icon: UsersRound },
     { label: 'Leads', route: '/gestor/leads', icon: UserRound },
     { label: 'Orçamentos', route: '/gestor/orcamentos', icon: ClipboardList },

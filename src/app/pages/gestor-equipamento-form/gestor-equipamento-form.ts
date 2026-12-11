@@ -375,7 +375,7 @@ export class GestorEquipamentoFormPage implements OnInit, OnDestroy {
 
       await this.catalogService.saveEquipment(payload);
       this.successMessage = 'Equipamento salvo com sucesso.';
-      void this.router.navigateByUrl('/gestor/equipamentos');
+      void this.router.navigateByUrl('/equipamentos');
     } catch (error) {
       this.errorMessage =
         error instanceof Error && error.message

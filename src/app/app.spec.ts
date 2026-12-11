@@ -20,7 +20,9 @@ describe('App', () => {
           { path: '', component: EmptyRouteComponent },
           { path: 'login', component: EmptyRouteComponent },
           routes.find((route) => route.path === 'gestor/login')!,
-          { path: 'gestor/equipamentos', component: EmptyRouteComponent },
+          routes.find((route) => route.path === 'gestor/equipamentos/:id/editar')!,
+          { path: 'equipamentos', component: EmptyRouteComponent },
+          { path: 'equipamentos/:id/editar', component: EmptyRouteComponent },
         ]),
       ],
     }).compileComponents();
@@ -36,7 +38,7 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     const router = TestBed.inject(Router);
 
-    await router.navigateByUrl('/gestor/equipamentos');
+    await router.navigateByUrl('/equipamentos');
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
@@ -64,5 +66,11 @@ describe('App', () => {
     const router = TestBed.inject(Router);
     await router.navigateByUrl('/gestor/login?code=test-code');
     expect(router.url).toBe('/login?code=test-code');
+  });
+
+  it('should preserve the equipment id when redirecting an old edit link', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/gestor/equipamentos/25/editar');
+    expect(router.url).toBe('/equipamentos/25/editar');
   });
 });

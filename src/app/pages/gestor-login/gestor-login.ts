@@ -48,7 +48,7 @@ export class GestorLoginPage implements OnInit {
         : await withTimeout(this.authService.handleOAuthRedirect(), 3500);
 
       if (session) {
-        void this.router.navigateByUrl('/gestor/equipamentos');
+        void this.router.navigateByUrl('/', { replaceUrl: true });
         return;
       }
 

@@ -5,9 +5,15 @@ import { Router, Routes } from '@angular/router';
 import { gestorAuthGuard } from './services/gestor-auth.guard';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'gestor/equipamentos' },
+  {
+    path: '',
+    pathMatch: 'full',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/dashboard/dashboard').then(m => m.DashboardPage),
+    title: 'Dashboard | Mega Gestor Rental',
+  },
   { path: 'area-restrita', pathMatch: 'full', redirectTo: 'login' },
-  { path: 'gestor', redirectTo: '/gestor/equipamentos', pathMatch: 'full' },
+  { path: 'gestor', redirectTo: '/', pathMatch: 'full' },
   { path: 'login', loadComponent: () => import('./pages/gestor-login/gestor-login').then(m => m.GestorLoginPage), title: 'Entrar | Mega Gestor Rental' },
   {
     path: 'gestor/login',
@@ -15,27 +21,31 @@ export const routes: Routes = [
     redirectTo: ({ queryParams, fragment }) =>
       inject(Router).createUrlTree(['/login'], { queryParams, fragment: fragment ?? undefined }),
   },
-  { path: 'gestor/produtos', redirectTo: '/gestor/equipamentos', pathMatch: 'full' },
+  { path: 'gestor/produtos', redirectTo: '/equipamentos', pathMatch: 'full' },
+  { path: 'gestor/equipamentos', redirectTo: '/equipamentos', pathMatch: 'full' },
+  { path: 'gestor/equipamentos/novo', redirectTo: '/equipamentos/novo', pathMatch: 'full' },
+  { path: 'gestor/equipamentos/:id/editar', redirectTo: '/equipamentos/:id/editar', pathMatch: 'full' },
+  { path: 'gestor/equipamentos/:id', redirectTo: '/equipamentos/:id', pathMatch: 'full' },
   {
-    path: 'gestor/equipamentos',
+    path: 'equipamentos',
     canActivate: [gestorAuthGuard],
     loadComponent: () => import('./pages/gestor-equipamentos/gestor-equipamentos').then(m => m.GestorEquipamentosPage),
     title: 'Estoque | Área Gestora Mega Equipamentos',
   },
   {
-    path: 'gestor/equipamentos/novo',
+    path: 'equipamentos/novo',
     canActivate: [gestorAuthGuard],
     loadComponent: () => import('./pages/gestor-equipamento-form/gestor-equipamento-form').then(m => m.GestorEquipamentoFormPage),
     title: 'Novo Equipamento | Área Gestora Mega Equipamentos',
   },
   {
-    path: 'gestor/equipamentos/:id/editar',
+    path: 'equipamentos/:id/editar',
     canActivate: [gestorAuthGuard],
     loadComponent: () => import('./pages/gestor-equipamento-form/gestor-equipamento-form').then(m => m.GestorEquipamentoFormPage),
     title: 'Editar Equipamento | Área Gestora Mega Equipamentos',
   },
   {
-    path: 'gestor/equipamentos/:id',
+    path: 'equipamentos/:id',
     canActivate: [gestorAuthGuard],
     loadComponent: () => import('./pages/gestor-equipamento-detalhe/gestor-equipamento-detalhe').then(m => m.GestorEquipamentoDetalhePage),
     title: 'Detalhes do Equipamento | Área Gestora Mega Equipamentos',
@@ -172,5 +182,5 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/gestor-empresa/gestor-empresa').then(m => m.GestorEmpresaPage),
     title: 'Dados da Empresa | Área Gestora Mega Equipamentos',
   },
-  { path: '**', redirectTo: 'gestor/equipamentos' },
+  { path: '**', redirectTo: '/' },
 ];

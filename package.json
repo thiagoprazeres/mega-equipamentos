@@ -42,6 +42,7 @@
     "daisyui": "^5.8.3",
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",
+    "echarts": "^6.1.0",
     "ispb-banks": "^2.1.0",
     "jspdf": "^4.2.1",
     "origem-core": "github:thiagoprazeres/origem-core#d9e047bf1eb568cead29a38078739ad806f0de0e",

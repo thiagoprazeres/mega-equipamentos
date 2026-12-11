@@ -2,7 +2,7 @@
   <div class="mx-auto max-w-6xl space-y-6">
     <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
       <div class="space-y-3">
-        <a class="btn btn-ghost w-fit" routerLink="/gestor/equipamentos">
+        <a class="btn btn-ghost w-fit" routerLink="/equipamentos">
           <svg [lucideIcon]="ArrowLeft" class="h-4 w-4"></svg>
           Estoque
         </a>
@@ -29,7 +29,7 @@
       </div>
     } @else if (loadFailed) {
       <div class="rounded-box border border-base-300 bg-base-100 p-6">
-        <a class="btn btn-primary" routerLink="/gestor/equipamentos">Voltar para estoque</a>
+        <a class="btn btn-primary" routerLink="/equipamentos">Voltar para estoque</a>
       </div>
     } @else {
       <form class="space-y-6 rounded-box border border-base-300 bg-base-100 p-5" [formGroup]="form" (submit)="saveEquipment()">
@@ -270,7 +270,7 @@
         </section>
 
         <div class="flex flex-wrap justify-end gap-2">
-          <a class="btn btn-ghost" routerLink="/gestor/equipamentos">Cancelar</a>
+          <a class="btn btn-ghost" routerLink="/equipamentos">Cancelar</a>
           <button class="btn btn-primary" type="submit" [disabled]="saving || uploadingImage">
             @if (saving) {
               <span class="loading loading-spinner loading-sm"></span>
