@@ -64,6 +64,7 @@ export class AuthService {
 
   async signInWithGoogle(): Promise<void> {
     const client = await this.supabase.requireClient();
+    // Keep the already allowlisted OAuth callback; the router forwards its query to /login.
     const redirectTo =
       typeof window === 'undefined' ? undefined : `${window.location.origin}/gestor/login`;
     const { error } = await client.auth.signInWithOAuth({

@@ -26,7 +26,7 @@ npm run deploy
 
 - Projeto Pages: `mega-gestor-rental`. Subdomínio: `gestor.megaequip.com.br`.
 - DNS: CNAME do subdomínio para `mega-gestor-rental.pages.dev`, mantendo o DNS do domínio raiz na Netlify.
-- Supabase Auth: adicione `https://gestor.megaequip.com.br/gestor/login` à lista de URLs de redirecionamento sem remover as URLs atuais nem trocar a Site URL. O Google continua chamando o callback do mesmo projeto Supabase.
+- A tela de entrada fica em `/login`. Mantenha `https://gestor.megaequip.com.br/gestor/login` na lista de redirecionamentos do Supabase: o Angular encaminha o callback OAuth para `/login` preservando os parâmetros. O Google continua usando o mesmo projeto Supabase.
 - Configure `DATABASE_URL` como secret no Pages usando a conexão do Supabase atual. As migrações já aplicadas são compartilhadas; nenhuma é executada automaticamente pelo novo Gestor.
 
 ## Checklist para trocar o link público

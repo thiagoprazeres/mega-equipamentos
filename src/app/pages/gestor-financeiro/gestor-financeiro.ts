@@ -550,7 +550,7 @@ export class GestorFinanceiroPage implements OnInit {
 
   protected async signOut() {
     await this.authService.signOut();
-    await this.router.navigate(['/gestor/login']);
+    await this.router.navigate(['/login']);
   }
 
   private confirmedEntries(): FinancialEntry[] {

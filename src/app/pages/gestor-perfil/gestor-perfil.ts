@@ -53,7 +53,7 @@ export class GestorPerfilPage implements OnInit {
       this.session = session;
 
       if (!session) {
-        void this.router.navigateByUrl('/gestor/login');
+        void this.router.navigateByUrl('/login');
         return;
       }
 
@@ -123,7 +123,7 @@ export class GestorPerfilPage implements OnInit {
 
     try {
       await this.authService.signOut();
-      void this.router.navigateByUrl('/gestor/login');
+      void this.router.navigateByUrl('/login');
     } catch (error) {
       this.errorMessage =
         error instanceof Error && error.message ? error.message : 'Não foi possível sair do sistema.';

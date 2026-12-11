@@ -32,7 +32,7 @@ export class App {
 
   private updateLayoutForUrl(url: string): void {
     const path = url.split(/[?#]/)[0];
-    const isLoginRoute = path === '/area-restrita' || path === '/gestor/login';
+    const isLoginRoute = path === '/login';
 
     this.isAuthPage.set(isLoginRoute);
   }

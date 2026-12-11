@@ -265,7 +265,7 @@ export class GestorRecebimentosPage implements OnInit {
 
   protected async signOut() {
     await this.authService.signOut();
-    await this.router.navigate(['/gestor/login']);
+    await this.router.navigate(['/login']);
   }
 
   private async loadPageData() {

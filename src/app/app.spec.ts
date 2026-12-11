@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 
 import { App } from './app';
+import { routes } from './app.routes';
 
 @Component({
   standalone: true,
@@ -17,7 +18,8 @@ describe('App', () => {
       providers: [
         provideRouter([
           { path: '', component: EmptyRouteComponent },
-          { path: 'area-restrita', component: EmptyRouteComponent },
+          { path: 'login', component: EmptyRouteComponent },
+          routes.find((route) => route.path === 'gestor/login')!,
           { path: 'gestor/equipamentos', component: EmptyRouteComponent },
         ]),
       ],
@@ -49,12 +51,18 @@ describe('App', () => {
 
   it('should render the login route without either shell', async () => {
     const fixture = TestBed.createComponent(App);
-    await TestBed.inject(Router).navigateByUrl('/area-restrita');
+    await TestBed.inject(Router).navigateByUrl('/login');
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('app-header')).toBeNull();
     expect(compiled.querySelector('app-footer')).toBeNull();
     expect(compiled.querySelector('[data-testid="restricted-drawer"]')).toBeNull();
+  });
+
+  it('should preserve the OAuth query on the old login route', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/gestor/login?code=test-code');
+    expect(router.url).toBe('/login?code=test-code');
   });
 });

@@ -425,7 +425,7 @@ export class GestorOrcamentoFormPage implements OnInit {
 
   protected async signOut() {
     await this.authService.signOut();
-    void this.router.navigateByUrl('/gestor/login');
+    void this.router.navigateByUrl('/login');
   }
 
   private async loadPageData() {

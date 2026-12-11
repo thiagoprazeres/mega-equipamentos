@@ -1,13 +1,20 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 
 
 import { gestorAuthGuard } from './services/gestor-auth.guard';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'gestor/equipamentos' },
-  { path: 'area-restrita', loadComponent: () => import('./pages/gestor-login/gestor-login').then(m => m.GestorLoginPage), title: 'Área Restrita | Mega Equipamentos' },
+  { path: 'area-restrita', pathMatch: 'full', redirectTo: 'login' },
   { path: 'gestor', redirectTo: '/gestor/equipamentos', pathMatch: 'full' },
-  { path: 'gestor/login', loadComponent: () => import('./pages/gestor-login/gestor-login').then(m => m.GestorLoginPage), title: 'Entrar | Área Gestora Mega Equipamentos' },
+  { path: 'login', loadComponent: () => import('./pages/gestor-login/gestor-login').then(m => m.GestorLoginPage), title: 'Entrar | Mega Gestor Rental' },
+  {
+    path: 'gestor/login',
+    pathMatch: 'full',
+    redirectTo: ({ queryParams, fragment }) =>
+      inject(Router).createUrlTree(['/login'], { queryParams, fragment: fragment ?? undefined }),
+  },
   { path: 'gestor/produtos', redirectTo: '/gestor/equipamentos', pathMatch: 'full' },
   {
     path: 'gestor/equipamentos',

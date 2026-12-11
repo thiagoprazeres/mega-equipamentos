@@ -15,5 +15,5 @@ export const gestorAuthGuard: CanActivateFn = async () => {
   const authService = inject(AuthService);
   const session = await authService.getAdminSession();
 
-  return session ? true : router.parseUrl('/gestor/login');
+  return session ? true : router.parseUrl('/login');
 };
