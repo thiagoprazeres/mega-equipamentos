@@ -2,7 +2,7 @@
   <div class="container mx-auto px-4 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
     <div class="space-y-3">
       <a routerLink="/" class="inline-flex items-center gap-2">
-        <img src="logo-mega-equipamentos-40px.png" alt="Mega Equipamentos" class="h-10 w-auto" />
+        <img src="logo-mega-equipamentos-40px.png" alt="Mega Equipamentos" width="200" height="40" loading="lazy" class="h-10 w-auto" />
       </a>
       <p class="opacity-90 text-sm max-w-xs">
         Equipamentos de confiança para obras sem dor de cabeça.
@@ -25,7 +25,7 @@
       <h3 class="font-semibold mb-3">Contato</h3>
       <ul class="space-y-2 opacity-90 text-sm">
         <li class="flex items-center gap-2">
-          <lucide-angular [img]="PhoneCall" class="w-4 h-4"></lucide-angular>
+          <svg [lucideIcon]="PhoneCall" class="w-4 h-4"></svg>
           <span
             >WhatsApp:
             <a
@@ -38,7 +38,7 @@
           >
         </li>
         <li class="flex items-center gap-2">
-          <lucide-angular [img]="Mail" class="w-4 h-4"></lucide-angular>
+          <svg [lucideIcon]="Mail" class="w-4 h-4"></svg>
           <a href="mailto:megaequipamentospe@gmail.com" class="link"
             >megaequipamentospe@gmail.com</a
           >
@@ -64,15 +64,17 @@
             >@mega_equip</a
           >
         </li>
-        <a
-          href="https://maps.app.goo.gl/Yo51jNdqGJeMpqEu9"
-          target="_blank"
-          rel="noopener"
-          class="flex items-center gap-2 link"
-        >
-          <lucide-angular [img]="MapPin" class="w-4 h-4"></lucide-angular>
-          <span>Av. Zé Tatú, 11B - Jardim Boa Vista, Caruaru - PE, 55038-220</span>
-        </a>
+        <li>
+          <a
+            href="https://maps.app.goo.gl/Yo51jNdqGJeMpqEu9"
+            target="_blank"
+            rel="noopener"
+            class="flex items-center gap-2 link"
+          >
+            <svg [lucideIcon]="MapPin" class="w-4 h-4"></svg>
+            <span>Av. Zé Tatú, 11B - Jardim Boa Vista, Caruaru - PE, 55038-220</span>
+          </a>
+        </li>
       </ul>
     </div>
 
@@ -84,41 +86,44 @@
       </p>
       <div class="mt-4 space-y-2 opacity-90 text-sm">
         <div class="flex items-center gap-2">
-          <lucide-angular [img]="Building2" class="w-4 h-4"></lucide-angular>
+          <svg [lucideIcon]="Building2" class="w-4 h-4"></svg>
           <span
             >MEGA EQUIPAMENTOS LTDA<br />
             CNPJ/PIX: 58.471.366/0001-29
           </span>
         </div>
         <div class="flex items-center gap-2">
-          <lucide-angular [img]="Clock" class="w-4 h-4"></lucide-angular>
+          <svg [lucideIcon]="Clock" class="w-4 h-4"></svg>
           <span>Seg a Sex: 08h às 17h</span>
         </div>
       </div>
     </div>
   </div>
 
-  <div class="bg-[#EFBE00]">
+  <div class="bg-[#EFBE00] text-[#00316f]">
     <div
-      class="container mx-auto px-4 py-4 flex flex-col md:flex-row items-center justify-between gap-2 text-xs opacity-90"
+      class="container mx-auto px-4 py-4 flex flex-col md:flex-row items-center justify-between gap-2 text-xs"
     >
       <p>© {{ year }} <b>Mega Equipamentos</b>. Todos os direitos reservados.</p>
       <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 md:justify-end">
         <a routerLink="/area-restrita" class="link inline-flex items-center gap-1">
-          <lucide-angular [img]="LockKeyhole" class="h-3.5 w-3.5"></lucide-angular>
+          <svg [lucideIcon]="LockKeyhole" class="h-3.5 w-3.5"></svg>
           Área restrita
         </a>
         <p>
           Desenvolvido pela
           <a
-            href="https://www.instagram.com/cafeina_dev"
+            href="https://cafeina.dev.br"
             target="_blank"
             rel="noopener"
             class="link"
             >Cafeína Dev</a
           >
         </p>
-        <span class="text-[0.65rem] font-medium opacity-50" aria-label="Versão do site">
+        <button type="button" class="link" (click)="toggleAdvertising()">
+          {{ advertisingEnabled() ? 'Desativar cookies de publicidade' : 'Permitir cookies de publicidade' }}
+        </button>
+        <span class="text-[0.65rem] font-medium" aria-label="Versão do site">
           v{{ appVersion }}
         </span>
       </div>

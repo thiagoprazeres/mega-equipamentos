@@ -45,7 +45,7 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     const router = TestBed.inject(Router);
 
-    await router.navigateByUrl('/area-restrita');
+    await router.navigateByUrl('/gestor/equipamentos');
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
@@ -56,5 +56,16 @@ describe('App', () => {
     expect(compiled.querySelector('[data-testid="restricted-footer"]')).not.toBeNull();
     expect(compiled.querySelector('[data-testid="restricted-drawer"]')).not.toBeNull();
     expect(compiled.querySelector('app-gestor-nav')).not.toBeNull();
+  });
+
+  it('should render the login route without either shell', async () => {
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/area-restrita');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('app-header')).toBeNull();
+    expect(compiled.querySelector('app-footer')).toBeNull();
+    expect(compiled.querySelector('[data-testid="restricted-drawer"]')).toBeNull();
   });
 });

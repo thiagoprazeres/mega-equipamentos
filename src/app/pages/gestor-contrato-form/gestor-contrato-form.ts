@@ -6,13 +6,13 @@ import { MaskitoDirective } from '@maskito/angular';
 import { type MaskitoOptions, type MaskitoElement, maskitoUpdateElement } from '@maskito/core';
 import { maskitoEventHandler } from '@maskito/kit';
 import {
-  ArrowLeft,
-  LogOut,
-  Plus,
-  Save,
-  Trash2,
-  LucideAngularModule,
-} from 'lucide-angular';
+  LucideArrowLeft as ArrowLeft,
+  LucideLogOut as LogOut,
+  LucidePlus as Plus,
+  LucideSave as Save,
+  LucideTrash2 as Trash2,
+  LucideDynamicIcon,
+} from "@lucide/angular";
 
 import type { Customer } from '../../interfaces/customer';
 import type { Equipamento } from '../../interfaces/equipamento';
@@ -97,7 +97,7 @@ function normalizeCurrencyCentsInput(element: MaskitoElement): void {
     CommonModule,
     ReactiveFormsModule,
     RouterLink,
-    LucideAngularModule,
+    LucideDynamicIcon,
     MaskitoDirective,
   ],
   templateUrl: './gestor-contrato-form.html',

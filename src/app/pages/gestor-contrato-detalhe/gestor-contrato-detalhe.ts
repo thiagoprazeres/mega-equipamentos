@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { ArrowLeft, FileText, LucideAngularModule } from 'lucide-angular';
+import { LucideArrowLeft as ArrowLeft, LucideFileText as FileText, LucideDynamicIcon } from "@lucide/angular";
 
 import type {
   RentalBillingPeriod,
@@ -54,7 +54,7 @@ const OPERATIONAL_CODE_LABELS: Record<RentalOperationalCode, string> = {
 @Component({
   selector: 'app-gestor-contrato-detalhe',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideAngularModule],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon],
   templateUrl: './gestor-contrato-detalhe.html',
 })
 export class GestorContratoDetalhePage implements OnInit {

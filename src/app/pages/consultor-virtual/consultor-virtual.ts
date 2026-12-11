@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { afterNextRender, Component, ElementRef, ViewChild, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { LucideAngularModule, MessageCircleMore, SendHorizontal, Sparkles } from 'lucide-angular';
+import { LucideDynamicIcon, LucideMessageCircleMore as MessageCircleMore, LucideSendHorizontal as SendHorizontal, LucideSparkles as Sparkles } from "@lucide/angular";
 
 import {
   buildConsultorAnswerSegments,
@@ -36,7 +36,7 @@ interface ChatTurn {
 @Component({
   selector: 'app-consultor-virtual',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, LucideAngularModule],
+  imports: [CommonModule, FormsModule, RouterLink, LucideDynamicIcon],
   templateUrl: './consultor-virtual.html',
   styleUrl: './consultor-virtual.css',
 })

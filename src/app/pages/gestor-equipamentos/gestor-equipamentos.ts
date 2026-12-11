@@ -2,15 +2,15 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
-  Archive,
-  Eye,
-  LogOut,
-  Pencil,
-  Plus,
-  RotateCcw,
-  Search,
-  LucideAngularModule,
-} from 'lucide-angular';
+  LucideArchive as Archive,
+  LucideEye as Eye,
+  LucideLogOut as LogOut,
+  LucidePencil as Pencil,
+  LucidePlus as Plus,
+  LucideRotateCcw as RotateCcw,
+  LucideSearch as Search,
+  LucideDynamicIcon,
+} from "@lucide/angular";
 
 import type { CatalogStatus, Equipamento } from '../../interfaces/equipamento';
 import type { EquipamentoCategoria } from '../../interfaces/equipamento-categoria';
@@ -38,7 +38,7 @@ type EquipmentSortKey =
 @Component({
   selector: 'app-gestor-equipamentos',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideAngularModule],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon],
   templateUrl: './gestor-equipamentos.html',
 })
 export class GestorEquipamentosPage implements OnInit {

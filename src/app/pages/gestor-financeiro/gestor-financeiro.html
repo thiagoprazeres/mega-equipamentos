@@ -7,15 +7,15 @@
       </div>
       <div class="flex flex-wrap gap-2">
         <button class="btn btn-outline" type="button" (click)="openCreateModal('income')">
-          <lucide-angular [img]="HandCoins" class="h-4 w-4"></lucide-angular>
+          <svg [lucideIcon]="HandCoins" class="h-4 w-4"></svg>
           Novo recebimento
         </button>
         <button class="btn btn-primary" type="button" (click)="openCreateModal('expense')">
-          <lucide-angular [img]="Plus" class="h-4 w-4"></lucide-angular>
+          <svg [lucideIcon]="Plus" class="h-4 w-4"></svg>
           Nova despesa
         </button>
         <button class="btn btn-ghost" type="button" (click)="setViewMode('categories')">
-          <lucide-angular [img]="Tags" class="h-4 w-4"></lucide-angular>
+          <svg [lucideIcon]="Tags" class="h-4 w-4"></svg>
           Categorias
         </button>
       </div>
@@ -78,7 +78,7 @@
     @if (viewMode === 'entries') {
     <section class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
       <label class="input input-bordered flex items-center gap-2">
-        <lucide-angular [img]="Search" class="h-4 w-4 opacity-60"></lucide-angular>
+        <svg [lucideIcon]="Search" class="h-4 w-4 opacity-60"></svg>
         <input
           class="grow"
           type="search"
@@ -108,7 +108,7 @@
           />
         </label>
         <button class="btn btn-primary" type="button" (click)="applyDateRange()">
-          <lucide-angular [img]="CalendarRange" class="h-4 w-4"></lucide-angular>
+          <svg [lucideIcon]="CalendarRange" class="h-4 w-4"></svg>
           Consultar
         </button>
         <button class="btn btn-ghost" type="button" (click)="clearDateRange()">Limpar</button>
@@ -234,7 +234,7 @@
                           aria-label="Editar lançamento"
                           (click)="openEditModal(entry)"
                         >
-                          <lucide-angular [img]="Pencil" class="h-4 w-4"></lucide-angular>
+                          <svg [lucideIcon]="Pencil" class="h-4 w-4"></svg>
                         </button>
                         @if (entry.status !== 'confirmed') {
                           <button
@@ -244,7 +244,7 @@
                             aria-label="Confirmar lançamento"
                             (click)="confirmManualEntry(entry)"
                           >
-                            <lucide-angular [img]="CheckCircle2" class="h-4 w-4"></lucide-angular>
+                            <svg [lucideIcon]="CheckCircle2" class="h-4 w-4"></svg>
                           </button>
                         }
                         @if (entry.status !== 'cancelled') {
@@ -255,12 +255,12 @@
                             aria-label="Cancelar lançamento"
                             (click)="cancelManualEntry(entry)"
                           >
-                            <lucide-angular [img]="X" class="h-4 w-4"></lucide-angular>
+                            <svg [lucideIcon]="X" class="h-4 w-4"></svg>
                           </button>
                         }
                       } @else {
                         <a class="btn btn-sm btn-outline" routerLink="/gestor/recebimentos">
-                          <lucide-angular [img]="HandCoins" class="h-4 w-4"></lucide-angular>
+                          <svg [lucideIcon]="HandCoins" class="h-4 w-4"></svg>
                           Recebimento
                         </a>
                       }
@@ -282,7 +282,7 @@
     } @else {
       <section class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
         <label class="input input-bordered flex items-center gap-2">
-          <lucide-angular [img]="Search" class="h-4 w-4 opacity-60"></lucide-angular>
+          <svg [lucideIcon]="Search" class="h-4 w-4 opacity-60"></svg>
           <input
             class="grow"
             type="search"
@@ -294,11 +294,11 @@
 
         <div class="flex flex-wrap gap-2">
           <button class="btn btn-outline" type="button" (click)="openCreateCategoryModal('income')">
-            <lucide-angular [img]="Plus" class="h-4 w-4"></lucide-angular>
+            <svg [lucideIcon]="Plus" class="h-4 w-4"></svg>
             Categoria de recebimento
           </button>
           <button class="btn btn-primary" type="button" (click)="openCreateCategoryModal('expense')">
-            <lucide-angular [img]="Plus" class="h-4 w-4"></lucide-angular>
+            <svg [lucideIcon]="Plus" class="h-4 w-4"></svg>
             Categoria de despesa
           </button>
         </div>
@@ -359,7 +359,7 @@
                         aria-label="Editar categoria"
                         (click)="openEditCategoryModal(category)"
                       >
-                        <lucide-angular [img]="Pencil" class="h-4 w-4"></lucide-angular>
+                        <svg [lucideIcon]="Pencil" class="h-4 w-4"></svg>
                       </button>
                       @if (category.status === 'active') {
                         <button
@@ -369,7 +369,7 @@
                           aria-label="Arquivar categoria"
                           (click)="updateCategoryStatus(category, 'archived')"
                         >
-                          <lucide-angular [img]="Archive" class="h-4 w-4"></lucide-angular>
+                          <svg [lucideIcon]="Archive" class="h-4 w-4"></svg>
                         </button>
                       } @else {
                         <button
@@ -379,7 +379,7 @@
                           aria-label="Restaurar categoria"
                           (click)="updateCategoryStatus(category, 'active')"
                         >
-                          <lucide-angular [img]="RotateCcw" class="h-4 w-4"></lucide-angular>
+                          <svg [lucideIcon]="RotateCcw" class="h-4 w-4"></svg>
                         </button>
                       }
                       <button
@@ -389,7 +389,7 @@
                         aria-label="Excluir categoria"
                         (click)="deleteCategory(category)"
                       >
-                        <lucide-angular [img]="Trash2" class="h-4 w-4"></lucide-angular>
+                        <svg [lucideIcon]="Trash2" class="h-4 w-4"></svg>
                       </button>
                     </div>
                   </td>
@@ -419,7 +419,7 @@
         </h2>
       </div>
       <button class="btn btn-square btn-ghost" type="button" [disabled]="saving" (click)="closeModal()">
-        <lucide-angular [img]="X" class="h-5 w-5"></lucide-angular>
+        <svg [lucideIcon]="X" class="h-5 w-5"></svg>
       </button>
     </div>
 
@@ -519,7 +519,7 @@
         @if (saving) {
           <span class="loading loading-spinner loading-sm"></span>
         } @else {
-          <lucide-angular [img]="Banknote" class="h-4 w-4"></lucide-angular>
+          <svg [lucideIcon]="Banknote" class="h-4 w-4"></svg>
         }
         Salvar lançamento
       </button>
@@ -540,7 +540,7 @@
         </h2>
       </div>
       <button class="btn btn-square btn-ghost" type="button" [disabled]="categorySaving" (click)="closeCategoryModal()">
-        <lucide-angular [img]="X" class="h-5 w-5"></lucide-angular>
+        <svg [lucideIcon]="X" class="h-5 w-5"></svg>
       </button>
     </div>
 
@@ -602,7 +602,7 @@
         @if (categorySaving) {
           <span class="loading loading-spinner loading-sm"></span>
         } @else {
-          <lucide-angular [img]="Tags" class="h-4 w-4"></lucide-angular>
+          <svg [lucideIcon]="Tags" class="h-4 w-4"></svg>
         }
         Salvar categoria
       </button>

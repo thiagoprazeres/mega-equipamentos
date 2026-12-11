@@ -3,19 +3,19 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import {
-  Archive,
-  Eye,
-  LogOut,
-  Pencil,
-  Plus,
-  ReceiptText,
-  RotateCcw,
-  Save,
-  Search,
-  UserRound,
-  X,
-  LucideAngularModule,
-} from 'lucide-angular';
+  LucideArchive as Archive,
+  LucideEye as Eye,
+  LucideLogOut as LogOut,
+  LucidePencil as Pencil,
+  LucidePlus as Plus,
+  LucideReceiptText as ReceiptText,
+  LucideRotateCcw as RotateCcw,
+  LucideSave as Save,
+  LucideSearch as Search,
+  LucideUserRound as UserRound,
+  LucideX as X,
+  LucideDynamicIcon,
+} from "@lucide/angular";
 
 import type { CatalogStatus } from '../../interfaces/equipamento';
 import type { EquipamentoCategoria } from '../../interfaces/equipamento-categoria';
@@ -41,7 +41,7 @@ type LeadSortKey = 'createdAt' | 'code' | 'name' | 'origin' | 'interest' | 'cont
     CommonModule,
     ReactiveFormsModule,
     RouterLink,
-    LucideAngularModule,
+    LucideDynamicIcon,
   ],
   templateUrl: './gestor-leads.html',
 })

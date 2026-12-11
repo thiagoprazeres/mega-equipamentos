@@ -4,7 +4,7 @@ import { Header } from "./components/header/header";
 import { Footer } from "./components/footer/footer";
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { WhatsAppButton } from './components/whats-app-button/whats-app-button';
-import { ExternalLink, LucideAngularModule, PanelLeftOpen, ShieldCheck, UserRound } from 'lucide-angular';
+import { LucideExternalLink as ExternalLink, LucideDynamicIcon, LucidePanelLeftOpen as PanelLeftOpen, LucideShieldCheck as ShieldCheck, LucideUserRound as UserRound } from "@lucide/angular";
 import { filter } from 'rxjs';
 import { GestorNavComponent } from './components/gestor-nav/gestor-nav';
 
@@ -12,7 +12,7 @@ import { GestorNavComponent } from './components/gestor-nav/gestor-nav';
   selector: 'app-root',
   templateUrl: './app.html',
   styleUrl: './app.css',
-  imports: [Header, Footer, GestorNavComponent, RouterLink, RouterOutlet, WhatsAppButton, LucideAngularModule]
+  imports: [Header, Footer, GestorNavComponent, RouterLink, RouterOutlet, WhatsAppButton, LucideDynamicIcon]
 })
 export class App {
   protected readonly title = signal('mega-equipamentos');

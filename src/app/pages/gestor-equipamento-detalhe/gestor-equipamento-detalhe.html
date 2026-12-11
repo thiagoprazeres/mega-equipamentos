@@ -1,7 +1,7 @@
 <section class="min-h-[80vh] bg-base-200 px-3 py-8">
   <div class="mx-auto max-w-6xl space-y-6">
     <a class="btn btn-ghost w-fit" routerLink="/gestor/equipamentos">
-      <lucide-angular [img]="ArrowLeft" class="h-4 w-4"></lucide-angular>
+      <svg [lucideIcon]="ArrowLeft" class="h-4 w-4"></svg>
       Estoque
     </a>
 
@@ -18,7 +18,7 @@
             <img class="h-24 w-24 rounded-box object-cover" [src]="equipment.avatar" [alt]="equipment.nome" />
           } @else {
             <div class="grid h-24 w-24 place-items-center rounded-box bg-primary/10 text-primary">
-              <lucide-angular [img]="Package" class="h-9 w-9"></lucide-angular>
+              <svg [lucideIcon]="Package" class="h-9 w-9"></svg>
             </div>
           }
           <div>

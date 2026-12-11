@@ -2,31 +2,31 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
-  AlertTriangle,
-  CalendarRange,
-  CheckCircle2,
-  Clipboard,
-  ClipboardList,
-  Clock3,
-  Download,
-  Eye,
-  FileCheck,
-  FileText,
-  Filter,
-  Flag,
-  LogOut,
-  MoreVertical,
-  Pencil,
-  Plus,
-  ReceiptText,
-  QrCode,
-  RotateCcw,
-  Search,
-  Truck,
-  WalletCards,
-  X,
-  LucideAngularModule,
-} from 'lucide-angular';
+  LucideAlertTriangle as AlertTriangle,
+  LucideCalendarRange as CalendarRange,
+  LucideCheckCircle2 as CheckCircle2,
+  LucideClipboard as Clipboard,
+  LucideClipboardList as ClipboardList,
+  LucideClock3 as Clock3,
+  LucideDownload as Download,
+  LucideEye as Eye,
+  LucideFileCheck as FileCheck,
+  LucideFileText as FileText,
+  LucideFilter as Filter,
+  LucideFlag as Flag,
+  LucideLogOut as LogOut,
+  LucideMoreVertical as MoreVertical,
+  LucidePencil as Pencil,
+  LucidePlus as Plus,
+  LucideReceiptText as ReceiptText,
+  LucideQrCode as QrCode,
+  LucideRotateCcw as RotateCcw,
+  LucideSearch as Search,
+  LucideTruck as Truck,
+  LucideWalletCards as WalletCards,
+  LucideX as X,
+  LucideDynamicIcon,
+} from "@lucide/angular";
 
 import type { CompanyProfile } from '../../interfaces/company-profile';
 import type {
@@ -114,7 +114,7 @@ interface ContractAlert {
 @Component({
   selector: 'app-gestor-contratos',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideAngularModule],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon],
   templateUrl: './gestor-contratos.html',
 })
 export class GestorContratosPage implements OnInit {

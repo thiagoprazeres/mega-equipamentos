@@ -1,7 +1,6 @@
 import { afterNextRender, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { LucideAngularModule } from 'lucide-angular';
 import { equipamentosData } from '../../data/equipamentos-data';
 import { Equipamento } from '../../interfaces/equipamento';
 import { EquipamentoCategoria } from '../../interfaces/equipamento-categoria';
@@ -12,7 +11,7 @@ import { formatCurrencyCents, hasAnyRentalPrice, RENTAL_PRICE_FIELDS } from '../
 @Component({
   selector: 'app-equipamento',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideAngularModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './equipamento.html',
   styleUrl: './equipamento.css',
 })

@@ -17,7 +17,7 @@
 
     <section class="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
       <label class="input input-bordered flex items-center gap-2">
-        <lucide-angular [img]="Search" class="h-4 w-4 opacity-60"></lucide-angular>
+        <svg [lucideIcon]="Search" class="h-4 w-4 opacity-60"></svg>
         <input
           class="grow"
           type="search"
@@ -70,7 +70,7 @@
                   <td>
                     <div class="flex min-w-56 items-center gap-3">
                       <div class="grid h-11 w-11 place-items-center rounded-box bg-primary/10 text-primary">
-                        <lucide-angular [img]="QrCode" class="h-5 w-5"></lucide-angular>
+                        <svg [lucideIcon]="QrCode" class="h-5 w-5"></svg>
                       </div>
                       <div>
                         <p class="font-bold text-primary">{{ charge.invoiceNumber }}</p>
@@ -125,14 +125,14 @@
                         aria-label="Copiar PIX copia e cola"
                         (click)="copyPix(charge)"
                       >
-                        <lucide-angular [img]="Clipboard" class="h-4 w-4"></lucide-angular>
+                        <svg [lucideIcon]="Clipboard" class="h-4 w-4"></svg>
                       </button>
                       <button
                         class="btn btn-sm btn-outline"
                         type="button"
                         (click)="openReceiptDialog(charge)"
                       >
-                        <lucide-angular [img]="CheckCircle2" class="h-4 w-4"></lucide-angular>
+                        <svg [lucideIcon]="CheckCircle2" class="h-4 w-4"></svg>
                         Confirmar
                       </button>
                     </div>
@@ -169,7 +169,7 @@
         }
       </div>
       <button class="btn btn-square btn-ghost" type="button" [disabled]="confirming" (click)="closeReceiptDialog()">
-        <lucide-angular [img]="X" class="h-5 w-5"></lucide-angular>
+        <svg [lucideIcon]="X" class="h-5 w-5"></svg>
       </button>
     </div>
 
@@ -242,7 +242,7 @@
 
       <div class="rounded-box border border-warning/30 bg-warning/10 p-4 text-sm md:col-span-2">
         <div class="flex gap-2">
-          <lucide-angular [img]="ShieldAlert" class="mt-0.5 h-4 w-4 shrink-0 text-warning"></lucide-angular>
+          <svg [lucideIcon]="ShieldAlert" class="mt-0.5 h-4 w-4 shrink-0 text-warning"></svg>
           @if (isReceiptPixPayment()) {
             <p>
               Com EndToEndId, a confirmação cruza identificador, valor, horário, reuso e banco emissor. Sem EndToEndId,
@@ -270,7 +270,7 @@
         @if (confirming) {
           <span class="loading loading-spinner loading-sm"></span>
         } @else {
-          <lucide-angular [img]="Banknote" class="h-4 w-4"></lucide-angular>
+          <svg [lucideIcon]="Banknote" class="h-4 w-4"></svg>
         }
         Confirmar recebimento
       </button>

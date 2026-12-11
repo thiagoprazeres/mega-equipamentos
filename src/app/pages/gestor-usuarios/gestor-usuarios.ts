@@ -2,16 +2,16 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
-  Archive,
-  Eye,
-  LogOut,
-  Pencil,
-  Plus,
-  RotateCcw,
-  Search,
-  UserRound,
-  LucideAngularModule,
-} from 'lucide-angular';
+  LucideArchive as Archive,
+  LucideEye as Eye,
+  LucideLogOut as LogOut,
+  LucidePencil as Pencil,
+  LucidePlus as Plus,
+  LucideRotateCcw as RotateCcw,
+  LucideSearch as Search,
+  LucideUserRound as UserRound,
+  LucideDynamicIcon,
+} from "@lucide/angular";
 
 import type { CatalogStatus } from '../../interfaces/equipamento';
 import type { StaffUser, StaffUserRole } from '../../interfaces/staff-user';
@@ -26,7 +26,7 @@ type UserSortKey = 'createdAt' | 'name' | 'role' | 'document' | 'contact' | 'add
 @Component({
   selector: 'app-gestor-usuarios',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideAngularModule],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon],
   templateUrl: './gestor-usuarios.html',
 })
 export class GestorUsuariosPage implements OnInit {

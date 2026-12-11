@@ -3,18 +3,21 @@ import { Title, Meta } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { equipamentosCategoriasData } from '../../data/equipamentos-categorias-data';
 import { EquipamentoCategoria } from '../../interfaces/equipamento-categoria';
-import { LucideIconData } from 'lucide-angular';
-import { LucideAngularModule, Shield, Clock, Wrench, Drill, TrendingUp, ArrowRight } from 'lucide-angular';
+import { LucideDynamicIcon, LucideShield as Shield, LucideClock as Clock, LucideWrench as Wrench, LucideDrill as Drill, LucideTrendingUp as TrendingUp, LucideArrowRight as ArrowRight } from "@lucide/angular";
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [LucideAngularModule, RouterLink, LucideAngularModule],
+  imports: [LucideDynamicIcon, RouterLink],
   templateUrl: './home.html',
   styleUrls: ['./home.css'],
 })
 export class HomePage {
-  readonly categorias: EquipamentoCategoria[] = equipamentosCategoriasData;
+  readonly categorias = equipamentosCategoriasData.map((category: EquipamentoCategoria) => ({
+    ...category,
+    thumbnail: category.avatarCard?.replace('/card.webp', '/card-small.webp') || category.avatar,
+    thumbnailIcon: category.icone.replace(/^icones\/(.+)\.png$/, '/icones/compactos/$1.webp'),
+  }));
 
   constructor(title: Title, meta: Meta) {
     const pageTitle = 'Mega Equipamentos | Locação de Equipamentos para Obras em Caruaru';

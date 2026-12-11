@@ -2,7 +2,7 @@
   <div class="mx-auto max-w-6xl space-y-6">
     <header class="flex flex-col gap-4">
       <a class="btn btn-ghost w-fit" routerLink="/gestor/orcamentos">
-        <lucide-angular [img]="ArrowLeft" class="h-4 w-4"></lucide-angular>
+        <svg [lucideIcon]="ArrowLeft" class="h-4 w-4"></svg>
         Voltar para orçamentos
       </a>
       <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -186,7 +186,7 @@
             </label>
 
             <button class="btn btn-primary" type="button" (click)="addItem()">
-              <lucide-angular [img]="Plus" class="h-4 w-4"></lucide-angular>
+              <svg [lucideIcon]="Plus" class="h-4 w-4"></svg>
               Adicionar
             </button>
           </div>
@@ -214,7 +214,7 @@
                     <td>
                       <div class="flex justify-end">
                         <button class="btn btn-square btn-ghost" type="button" (click)="removeItem($index)">
-                          <lucide-angular [img]="Trash2" class="h-4 w-4"></lucide-angular>
+                          <svg [lucideIcon]="Trash2" class="h-4 w-4"></svg>
                         </button>
                       </div>
                     </td>
@@ -313,7 +313,7 @@
             @if (saving) {
               <span class="loading loading-spinner loading-sm"></span>
             } @else {
-              <lucide-angular [img]="Save" class="h-4 w-4"></lucide-angular>
+              <svg [lucideIcon]="Save" class="h-4 w-4"></svg>
             }
             Salvar orçamento
           </button>

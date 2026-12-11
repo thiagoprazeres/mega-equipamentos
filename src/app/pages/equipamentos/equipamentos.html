@@ -30,7 +30,7 @@
           <form class="join w-full" (submit)="onSubmit($event)">
             <div class="w-full">
               <label class="input input-md md:input-lg validator join-item w-full">
-                <lucide-angular [img]="Search" class="h-[1em] opacity-50"></lucide-angular>
+                <svg [lucideIcon]="Search" class="h-[1em] opacity-50"></svg>
                 <input
                   type="search"
                   placeholder="Pesquise equipamentos ou categorias"
@@ -75,7 +75,7 @@
             <div
               class="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary"
             >
-              <lucide-angular [img]="MessageCircleMore" class="h-5 w-5"></lucide-angular>
+              <svg [lucideIcon]="MessageCircleMore" class="h-5 w-5"></svg>
             </div>
             <div>
               <p class="text-sm uppercase tracking-[0.2em] text-primary/70">Atendimento guiado</p>

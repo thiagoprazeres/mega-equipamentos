@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ArrowLeft, ClipboardList, Download, FilePenLine, FileText, LucideAngularModule } from 'lucide-angular';
+import { LucideArrowLeft as ArrowLeft, LucideClipboardList as ClipboardList, LucideDownload as Download, LucideFilePenLine as FilePenLine, LucideFileText as FileText, LucideDynamicIcon } from "@lucide/angular";
 
 import type { CompanyProfile } from '../../interfaces/company-profile';
 import { leadOriginLabel } from '../../interfaces/lead';
@@ -30,7 +30,7 @@ const STATUS_LABELS: Record<RentalQuoteStatus, string> = {
 @Component({
   selector: 'app-gestor-orcamento-detalhe',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideAngularModule],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon],
   templateUrl: './gestor-orcamento-detalhe.html',
 })
 export class GestorOrcamentoDetalhePage implements OnInit {

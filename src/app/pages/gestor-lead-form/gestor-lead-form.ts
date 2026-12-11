@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ArrowLeft, LogOut, Save, LucideAngularModule } from 'lucide-angular';
+import { LucideArrowLeft as ArrowLeft, LucideLogOut as LogOut, LucideSave as Save, LucideDynamicIcon } from "@lucide/angular";
 
 import type { EquipamentoCategoria } from '../../interfaces/equipamento-categoria';
 import {
@@ -23,7 +23,7 @@ const LEAD_FORM_LOAD_TIMEOUT_MS = 6500;
     CommonModule,
     ReactiveFormsModule,
     RouterLink,
-    LucideAngularModule,
+    LucideDynamicIcon,
   ],
   templateUrl: './gestor-lead-form.html',
 })

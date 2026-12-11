@@ -1,28 +1,28 @@
 import { Component } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import {
-  Banknote,
-  Building2,
-  ClipboardList,
-  FileText,
-  HandCoins,
-  Package,
-  UserRound,
-  UsersRound,
-  LucideAngularModule,
-  type LucideIconData,
-} from 'lucide-angular';
+  LucideBanknote as Banknote,
+  LucideBuilding2 as Building2,
+  LucideClipboardList as ClipboardList,
+  LucideFileText as FileText,
+  LucideHandCoins as HandCoins,
+  LucidePackage as Package,
+  LucideUserRound as UserRound,
+  LucideUsersRound as UsersRound,
+  LucideDynamicIcon,
+  type LucideIcon,
+} from "@lucide/angular";
 
 interface GestorNavItem {
   label: string;
   route: string;
-  icon: LucideIconData;
+  icon: LucideIcon;
 }
 
 @Component({
   selector: 'app-gestor-nav',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, LucideAngularModule],
+  imports: [RouterLink, RouterLinkActive, LucideDynamicIcon],
   template: `
     <nav
       class="flex min-h-full flex-col border-r border-base-300 bg-base-100 text-base-content shadow-sm transition-[width] duration-200 is-drawer-close:w-16 is-drawer-open:w-72"
@@ -51,7 +51,7 @@ interface GestorNavItem {
               [routerLink]="item.route"
               [routerLinkActiveOptions]="{ exact: false }"
             >
-              <lucide-angular [img]="item.icon" class="h-5 w-5 shrink-0"></lucide-angular>
+              <svg [lucideIcon]="item.icon" class="h-5 w-5 shrink-0"></svg>
               <span class="truncate is-drawer-close:hidden">{{ item.label }}</span>
             </a>
           </li>

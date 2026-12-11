@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { ArrowLeft, Plus, Printer, LucideAngularModule } from 'lucide-angular';
+import { LucideArrowLeft as ArrowLeft, LucidePlus as Plus, LucidePrinter as Printer, LucideDynamicIcon } from "@lucide/angular";
 
 import type { Customer } from '../../interfaces/customer';
 import { CustomerService } from '../../services/customer.service';
@@ -9,7 +9,7 @@ import { CustomerService } from '../../services/customer.service';
 @Component({
   selector: 'app-gestor-cliente-detalhe',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideAngularModule],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon],
   templateUrl: './gestor-cliente-detalhe.html',
   styles: [`
     @media print {

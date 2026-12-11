@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MaskitoDirective } from '@maskito/angular';
 import { maskitoUpdateElement, type MaskitoElement, type MaskitoOptions } from '@maskito/core';
 import { maskitoEventHandler } from '@maskito/kit';
-import { ArrowLeft, LogOut, Save, LucideAngularModule } from 'lucide-angular';
+import { LucideArrowLeft as ArrowLeft, LucideLogOut as LogOut, LucideSave as Save, LucideDynamicIcon } from "@lucide/angular";
 
 import type { StaffUser, StaffUserRole } from '../../interfaces/staff-user';
 import { AuthService } from '../../services/auth.service';
@@ -23,7 +23,7 @@ const PHONE_MASK = createFormatterMask(formatPhone);
     CommonModule,
     ReactiveFormsModule,
     RouterLink,
-    LucideAngularModule,
+    LucideDynamicIcon,
     MaskitoDirective,
   ],
   templateUrl: './gestor-usuario-form.html',

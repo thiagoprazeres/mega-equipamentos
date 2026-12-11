@@ -1,7 +1,7 @@
 <section class="min-h-[80vh] bg-base-200 px-3 py-8">
   <div class="mx-auto max-w-5xl space-y-6">
     <a class="btn btn-ghost w-fit" routerLink="/gestor/equipamentos">
-      <lucide-angular [img]="ArrowLeft" class="h-4 w-4"></lucide-angular>
+      <svg [lucideIcon]="ArrowLeft" class="h-4 w-4"></svg>
       Voltar
     </a>
 
@@ -21,14 +21,14 @@
               @if (avatarUrl) {
                 <img class="h-full w-full object-cover" [src]="avatarUrl" alt="" />
               } @else {
-                <lucide-angular [img]="UserRound" class="h-9 w-9"></lucide-angular>
+                <svg [lucideIcon]="UserRound" class="h-9 w-9"></svg>
               }
             </div>
             <div>
               <p class="text-sm uppercase tracking-[0.2em] text-primary/70">Meu perfil</p>
               <h1 class="text-3xl font-extrabold text-primary md:text-4xl">{{ displayName }}</h1>
               <p class="mt-2 flex items-center gap-2 text-base-content/65">
-                <lucide-angular [img]="Mail" class="h-4 w-4"></lucide-angular>
+                <svg [lucideIcon]="Mail" class="h-4 w-4"></svg>
                 {{ displayEmail }}
               </p>
             </div>
@@ -38,7 +38,7 @@
             @if (signingOut) {
               <span class="loading loading-spinner loading-sm"></span>
             } @else {
-              <lucide-angular [img]="LogOut" class="h-4 w-4"></lucide-angular>
+              <svg [lucideIcon]="LogOut" class="h-4 w-4"></svg>
             }
             Sair do sistema
           </button>
@@ -48,21 +48,21 @@
       <section class="grid gap-4 md:grid-cols-3">
         <div class="rounded-box border border-base-300 bg-base-100 p-4">
           <p class="flex items-center gap-2 text-xs font-semibold uppercase text-base-content/60">
-            <lucide-angular [img]="ShieldCheck" class="h-4 w-4"></lucide-angular>
+            <svg [lucideIcon]="ShieldCheck" class="h-4 w-4"></svg>
             Role
           </p>
           <p class="mt-2 text-lg font-bold">{{ roleLabel(staffUser?.role) }}</p>
         </div>
         <div class="rounded-box border border-base-300 bg-base-100 p-4">
           <p class="flex items-center gap-2 text-xs font-semibold uppercase text-base-content/60">
-            <lucide-angular [img]="BadgeCheck" class="h-4 w-4"></lucide-angular>
+            <svg [lucideIcon]="BadgeCheck" class="h-4 w-4"></svg>
             Status interno
           </p>
           <p class="mt-2 text-lg font-bold">{{ statusLabel(staffUser?.status) }}</p>
         </div>
         <div class="rounded-box border border-base-300 bg-base-100 p-4">
           <p class="flex items-center gap-2 text-xs font-semibold uppercase text-base-content/60">
-            <lucide-angular [img]="ExternalLink" class="h-4 w-4"></lucide-angular>
+            <svg [lucideIcon]="ExternalLink" class="h-4 w-4"></svg>
             Conta Google
           </p>
           <p class="mt-2 break-all text-sm font-semibold text-base-content/75">{{ googleProviderId }}</p>
@@ -102,7 +102,7 @@
             <div>
               <dt class="text-xs font-semibold uppercase text-base-content/55">Contato</dt>
               <dd class="mt-1 flex items-center gap-2 font-semibold">
-                <lucide-angular [img]="Phone" class="h-4 w-4 text-base-content/50"></lucide-angular>
+                <svg [lucideIcon]="Phone" class="h-4 w-4 text-base-content/50"></svg>
                 {{ value(staffUser.phone || staffUser.whatsapp) }}
               </dd>
             </div>

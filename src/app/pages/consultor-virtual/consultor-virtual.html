@@ -25,7 +25,7 @@
               <div
                 class="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary"
               >
-                <lucide-angular [img]="Sparkles" class="h-6 w-6"></lucide-angular>
+                <svg [lucideIcon]="Sparkles" class="h-6 w-6"></svg>
               </div>
               <div>
                 <p class="text-sm uppercase tracking-[0.3em] text-secondary">Mega Equipamentos</p>
@@ -147,7 +147,7 @@
                 type="submit"
                 [disabled]="isSending() || !draft().trim()"
               >
-                <lucide-angular [img]="SendHorizontal" class="h-4 w-4"></lucide-angular>
+                <svg [lucideIcon]="SendHorizontal" class="h-4 w-4"></svg>
                 Enviar mensagem
               </button>
             </div>
@@ -160,7 +160,7 @@
               <div
                 class="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary"
               >
-                <lucide-angular [img]="MessageCircleMore" class="h-5 w-5"></lucide-angular>
+                <svg [lucideIcon]="MessageCircleMore" class="h-5 w-5"></svg>
               </div>
               <div>
                 <h3 class="font-extrabold text-primary">Dicas para conversar</h3>

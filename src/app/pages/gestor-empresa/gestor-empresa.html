@@ -22,7 +22,7 @@
       <section class="rounded-box border border-base-300 bg-base-100 p-5">
         <div class="mb-5 flex items-center gap-3">
           <div class="grid h-11 w-11 place-items-center rounded-box bg-primary/10 text-primary">
-            <lucide-angular [img]="Building2" class="h-5 w-5"></lucide-angular>
+            <svg [lucideIcon]="Building2" class="h-5 w-5"></svg>
           </div>
           <div>
             <h2 class="text-xl font-bold text-primary">Identificação e contato</h2>
@@ -138,7 +138,7 @@
                   [class.tab-active]="contractTermsView === 'editor'"
                   (click)="contractTermsView = 'editor'"
                 >
-                  <lucide-angular [img]="PencilLine" class="h-4 w-4"></lucide-angular>
+                  <svg [lucideIcon]="PencilLine" class="h-4 w-4"></svg>
                   Editor
                 </button>
                 <button
@@ -148,7 +148,7 @@
                   [class.tab-active]="contractTermsView === 'preview'"
                   (click)="contractTermsView = 'preview'"
                 >
-                  <lucide-angular [img]="Eye" class="h-4 w-4"></lucide-angular>
+                  <svg [lucideIcon]="Eye" class="h-4 w-4"></svg>
                   Prévia
                 </button>
                 <button
@@ -174,7 +174,7 @@
                   type="button"
                   (click)="insertMarkdown('h1', contractTermsTextarea)"
                 >
-                  <lucide-angular [img]="Heading1" class="h-4 w-4"></lucide-angular>
+                  <svg [lucideIcon]="Heading1" class="h-4 w-4"></svg>
                 </button>
                 <button
                   class="btn btn-ghost btn-sm btn-square tooltip"
@@ -182,7 +182,7 @@
                   type="button"
                   (click)="insertMarkdown('h2', contractTermsTextarea)"
                 >
-                  <lucide-angular [img]="Heading2" class="h-4 w-4"></lucide-angular>
+                  <svg [lucideIcon]="Heading2" class="h-4 w-4"></svg>
                 </button>
                 <button
                   class="btn btn-ghost btn-sm btn-square tooltip"
@@ -190,7 +190,7 @@
                   type="button"
                   (click)="insertMarkdown('bold', contractTermsTextarea)"
                 >
-                  <lucide-angular [img]="Bold" class="h-4 w-4"></lucide-angular>
+                  <svg [lucideIcon]="Bold" class="h-4 w-4"></svg>
                 </button>
                 <button
                   class="btn btn-ghost btn-sm btn-square tooltip"
@@ -198,7 +198,7 @@
                   type="button"
                   (click)="insertMarkdown('italic', contractTermsTextarea)"
                 >
-                  <lucide-angular [img]="Italic" class="h-4 w-4"></lucide-angular>
+                  <svg [lucideIcon]="Italic" class="h-4 w-4"></svg>
                 </button>
                 <div class="mx-1 h-6 w-px bg-base-300"></div>
                 <button
@@ -207,7 +207,7 @@
                   type="button"
                   (click)="insertMarkdown('unorderedList', contractTermsTextarea)"
                 >
-                  <lucide-angular [img]="List" class="h-4 w-4"></lucide-angular>
+                  <svg [lucideIcon]="List" class="h-4 w-4"></svg>
                 </button>
                 <button
                   class="btn btn-ghost btn-sm btn-square tooltip"
@@ -215,7 +215,7 @@
                   type="button"
                   (click)="insertMarkdown('orderedList', contractTermsTextarea)"
                 >
-                  <lucide-angular [img]="ListOrdered" class="h-4 w-4"></lucide-angular>
+                  <svg [lucideIcon]="ListOrdered" class="h-4 w-4"></svg>
                 </button>
                 <button
                   class="btn btn-ghost btn-sm btn-square tooltip"
@@ -223,7 +223,7 @@
                   type="button"
                   (click)="insertMarkdown('quote', contractTermsTextarea)"
                 >
-                  <lucide-angular [img]="Quote" class="h-4 w-4"></lucide-angular>
+                  <svg [lucideIcon]="Quote" class="h-4 w-4"></svg>
                 </button>
                 <button
                   class="btn btn-ghost btn-sm btn-square tooltip"
@@ -231,7 +231,7 @@
                   type="button"
                   (click)="insertMarkdown('link', contractTermsTextarea)"
                 >
-                  <lucide-angular [img]="Link" class="h-4 w-4"></lucide-angular>
+                  <svg [lucideIcon]="Link" class="h-4 w-4"></svg>
                 </button>
               </div>
 
@@ -270,7 +270,7 @@
               @if (saving) {
                 <span class="loading loading-spinner loading-sm"></span>
               } @else {
-                <lucide-angular [img]="Save" class="h-4 w-4"></lucide-angular>
+                <svg [lucideIcon]="Save" class="h-4 w-4"></svg>
               }
               Salvar
             </button>

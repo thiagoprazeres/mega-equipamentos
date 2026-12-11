@@ -1,11 +1,16 @@
 import { AngularAppEngine, createRequestHandler } from '@angular/ssr';
-import { getContext } from '@netlify/angular-runtime/context.mjs';
+import { getAllowedHosts, getContext } from '@netlify/angular-runtime/app-engine';
 
 const angularAppEngine = new AngularAppEngine({
-  allowedHosts: ['megaequip.com.br'],
+  allowedHosts: ['megaequip.com.br', ...(process.env['NETLIFY'] === 'true' ? getAllowedHosts() : [])],
 });
 
 export async function netlifyAppEngineHandler(request: Request): Promise<Response> {
+  const pathname = new URL(request.url).pathname;
+  if (pathname === '/.well-known/ard.json' || pathname === '/.well-known/ai-catalog.json') {
+    return new Response(null, { status: 404 });
+  }
+
   const context = getContext();
 
   // Example API endpoints can be defined here.

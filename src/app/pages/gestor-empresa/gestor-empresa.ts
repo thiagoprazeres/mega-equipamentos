@@ -3,21 +3,21 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
-  Bold,
-  Building2,
-  Eye,
-  Heading1,
-  Heading2,
-  Italic,
-  Link,
-  List,
-  ListOrdered,
-  LogOut,
-  PencilLine,
-  Quote,
-  Save,
-  LucideAngularModule,
-} from 'lucide-angular';
+  LucideBold as Bold,
+  LucideBuilding2 as Building2,
+  LucideEye as Eye,
+  LucideHeading1 as Heading1,
+  LucideHeading2 as Heading2,
+  LucideItalic as Italic,
+  LucideLink as Link,
+  LucideList as List,
+  LucideListOrdered as ListOrdered,
+  LucideLogOut as LogOut,
+  LucidePencilLine as PencilLine,
+  LucideQuote as Quote,
+  LucideSave as Save,
+  LucideDynamicIcon,
+} from "@lucide/angular";
 
 import { AuthService } from '../../services/auth.service';
 import {
@@ -31,7 +31,7 @@ const COMPANY_LOAD_TIMEOUT_MS = 4500;
 @Component({
   selector: 'app-gestor-empresa',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, LucideAngularModule],
+  imports: [CommonModule, ReactiveFormsModule, LucideDynamicIcon],
   templateUrl: './gestor-empresa.html',
 })
 export class GestorEmpresaPage implements OnInit {

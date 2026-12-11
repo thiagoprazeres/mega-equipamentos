@@ -2,22 +2,22 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
-  Box,
-  ExternalLink,
-  FilePenLine,
-  FileText,
-  LockKeyhole,
-  ShieldCheck,
-  UserRound,
-  LucideAngularModule,
-} from 'lucide-angular';
+  LucideBox as Box,
+  LucideExternalLink as ExternalLink,
+  LucideFilePenLine as FilePenLine,
+  LucideFileText as FileText,
+  LucideLockKeyhole as LockKeyhole,
+  LucideShieldCheck as ShieldCheck,
+  LucideUserRound as UserRound,
+  LucideDynamicIcon,
+} from "@lucide/angular";
 
 import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-gestor-login',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideAngularModule],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon],
   templateUrl: './gestor-login.html',
 })
 export class GestorLoginPage implements OnInit {

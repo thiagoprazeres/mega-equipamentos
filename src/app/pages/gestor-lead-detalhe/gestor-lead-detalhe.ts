@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { ArrowLeft, Pencil, ReceiptText, UserRound, LucideAngularModule } from 'lucide-angular';
+import { LucideArrowLeft as ArrowLeft, LucidePencil as Pencil, LucideReceiptText as ReceiptText, LucideUserRound as UserRound, LucideDynamicIcon } from "@lucide/angular";
 
 import type { CatalogStatus } from '../../interfaces/equipamento';
 import type { EquipamentoCategoria } from '../../interfaces/equipamento-categoria';
@@ -12,7 +12,7 @@ import { LeadService } from '../../services/lead.service';
 @Component({
   selector: 'app-gestor-lead-detalhe',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideAngularModule],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon],
   templateUrl: './gestor-lead-detalhe.html',
 })
 export class GestorLeadDetalhePage implements OnInit {

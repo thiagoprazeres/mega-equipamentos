@@ -1,11 +1,11 @@
 import { Component } from '@angular/core';
 import { Title, Meta } from '@angular/platform-browser';
-import { LucideAngularModule, Mail } from 'lucide-angular';
+import { LucideDynamicIcon, LucideMail as Mail } from "@lucide/angular";
 
 @Component({
   selector: 'app-como-alugar',
   standalone: true,
-  imports: [LucideAngularModule],
+  imports: [LucideDynamicIcon],
   templateUrl: './como-alugar.html',
   styleUrl: './como-alugar.css',
 })

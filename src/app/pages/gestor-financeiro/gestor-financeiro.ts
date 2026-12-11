@@ -2,21 +2,21 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
-  Archive,
-  Banknote,
-  CalendarRange,
-  CheckCircle2,
-  HandCoins,
-  LogOut,
-  Pencil,
-  Plus,
-  RotateCcw,
-  Search,
-  Tags,
-  Trash2,
-  X,
-  LucideAngularModule,
-} from 'lucide-angular';
+  LucideArchive as Archive,
+  LucideBanknote as Banknote,
+  LucideCalendarRange as CalendarRange,
+  LucideCheckCircle2 as CheckCircle2,
+  LucideHandCoins as HandCoins,
+  LucideLogOut as LogOut,
+  LucidePencil as Pencil,
+  LucidePlus as Plus,
+  LucideRotateCcw as RotateCcw,
+  LucideSearch as Search,
+  LucideTags as Tags,
+  LucideTrash2 as Trash2,
+  LucideX as X,
+  LucideDynamicIcon,
+} from "@lucide/angular";
 
 import type {
   FinancialEntry,
@@ -37,7 +37,7 @@ type FinanceViewMode = 'entries' | 'categories';
 @Component({
   selector: 'app-gestor-financeiro',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideAngularModule],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon],
   templateUrl: './gestor-financeiro.html',
 })
 export class GestorFinanceiroPage implements OnInit {

@@ -3,7 +3,7 @@
     <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
       <div class="space-y-3">
         <a class="btn btn-ghost w-fit" routerLink="/gestor/equipamentos">
-          <lucide-angular [img]="ArrowLeft" class="h-4 w-4"></lucide-angular>
+          <svg [lucideIcon]="ArrowLeft" class="h-4 w-4"></svg>
           Estoque
         </a>
         <div>
@@ -77,7 +77,7 @@
                 @if (imagePreviewUrl) {
                   <img class="h-full w-full object-cover" [src]="imagePreviewUrl" alt="" />
                 } @else {
-                  <lucide-angular [img]="ImageUp" class="h-8 w-8 text-base-content/35"></lucide-angular>
+                  <svg [lucideIcon]="ImageUp" class="h-8 w-8 text-base-content/35"></svg>
                 }
               </div>
               <div class="space-y-3">
@@ -89,7 +89,7 @@
                 />
                 <div class="flex flex-wrap items-center gap-2">
                   <label class="btn btn-outline btn-sm" [class.btn-disabled]="uploadingImage">
-                    <lucide-angular [img]="ImageUp" class="h-4 w-4"></lucide-angular>
+                    <svg [lucideIcon]="ImageUp" class="h-4 w-4"></svg>
                     Upload
                     <input
                       class="sr-only"
@@ -105,7 +105,7 @@
                     [disabled]="uploadingImage || cameraStarting"
                     (click)="openCamera()"
                   >
-                    <lucide-angular [img]="Camera" class="h-4 w-4"></lucide-angular>
+                    <svg [lucideIcon]="Camera" class="h-4 w-4"></svg>
                     Câmera
                   </button>
                   @if (uploadingImage) {
@@ -138,11 +138,11 @@
                         [disabled]="cameraStarting || uploadingImage"
                         (click)="captureCameraPhoto()"
                       >
-                        <lucide-angular [img]="Camera" class="h-4 w-4"></lucide-angular>
+                        <svg [lucideIcon]="Camera" class="h-4 w-4"></svg>
                         Capturar foto
                       </button>
                       <button class="btn btn-ghost btn-sm" type="button" (click)="closeCamera()">
-                        <lucide-angular [img]="X" class="h-4 w-4"></lucide-angular>
+                        <svg [lucideIcon]="X" class="h-4 w-4"></svg>
                         Cancelar
                       </button>
                     </div>
@@ -275,7 +275,7 @@
             @if (saving) {
               <span class="loading loading-spinner loading-sm"></span>
             } @else {
-              <lucide-angular [img]="Save" class="h-4 w-4"></lucide-angular>
+              <svg [lucideIcon]="Save" class="h-4 w-4"></svg>
             }
             Salvar
           </button>

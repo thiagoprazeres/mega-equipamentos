@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { ArrowLeft, Package, LucideAngularModule } from 'lucide-angular';
+import { LucideArrowLeft as ArrowLeft, LucidePackage as Package, LucideDynamicIcon } from "@lucide/angular";
 
 import type { Equipamento } from '../../interfaces/equipamento';
 import { CatalogService } from '../../services/catalog.service';
@@ -10,7 +10,7 @@ import { formatCurrencyCents, RENTAL_PRICE_FIELDS } from '../../utils/prices';
 @Component({
   selector: 'app-gestor-equipamento-detalhe',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideAngularModule],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon],
   templateUrl: './gestor-equipamento-detalhe.html',
 })
 export class GestorEquipamentoDetalhePage implements OnInit {

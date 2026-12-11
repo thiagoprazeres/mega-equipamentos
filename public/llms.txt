@@ -1,0 +1,10 @@
+# Mega Equipamentos
+
+> Locação de equipamentos para construção civil em Caruaru e região.
+
+## Site público
+
+- [Catálogo de equipamentos](https://megaequip.com.br/equipamentos): categorias e equipamentos para locação.
+- [Como alugar](https://megaequip.com.br/como-alugar): condições e etapas da locação.
+- [Quem somos](https://megaequip.com.br/quem-somos): sobre a Mega Equipamentos.
+- [Contato](https://megaequip.com.br/contato): horários, endereço e canais de atendimento.

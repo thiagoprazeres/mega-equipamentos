@@ -3,7 +3,7 @@
     <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
       <div class="space-y-3">
         <a class="btn btn-ghost w-fit" routerLink="/gestor/usuarios">
-          <lucide-angular [img]="ArrowLeft" class="h-4 w-4"></lucide-angular>
+          <svg [lucideIcon]="ArrowLeft" class="h-4 w-4"></svg>
           Usuários
         </a>
         <div>
@@ -100,7 +100,7 @@
             @if (saving) {
               <span class="loading loading-spinner loading-sm"></span>
             } @else {
-              <lucide-angular [img]="Save" class="h-4 w-4"></lucide-angular>
+              <svg [lucideIcon]="Save" class="h-4 w-4"></svg>
             }
             Salvar
           </button>

@@ -1,215 +1,66 @@
-# MegaEquipamentos
+# Mega Equipamentos
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.8.
+Site público de locação de equipamentos em Caruaru e região e **Mega Gestor Rental**, a área interna da operação. O gestor reúne estoque, clientes, leads, orçamentos, contratos, recebimentos, financeiro e emissão de PDFs.
 
-## Development server
+- [Site público](https://megaequip.com.br/)
+- [Área restrita](https://megaequip.com.br/area-restrita) (acesso por Google, para usuários autorizados)
 
-To start a local development server, run:
+## Desenvolvimento local
 
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Consultor virtual com Netlify Function
-
-Crie um arquivo `.env` na raiz com:
+Use Node 24 LTS (24.15 ou superior na linha 24) e npm.
 
 ```bash
-OPENAI_API_KEY=sk-your-openai-key
-OPENAI_MODEL=gpt-5-nano
-OPENAI_IMAGE_MODEL=gpt-image-1
-OPENAI_CATEGORY_RESPONSE_MODEL=gpt-5
-OPENAI_CATEGORY_IMAGE_MODEL=gpt-image-1.5
-OPENAI_CATEGORY_REVIEW_MODEL=gpt-5-nano
-OPENAI_INSTITUTIONAL_RESPONSE_MODEL=gpt-5
-OPENAI_INSTITUTIONAL_IMAGE_MODEL=gpt-image-1.5
-OPENAI_INSTITUTIONAL_REVIEW_MODEL=gpt-5
-```
-
-Para rodar o Angular com a Netlify Function localmente, use:
-
-```bash
+nvm use
+npm ci
+cp .env.example .env
 npm run dev:netlify
 ```
 
-O app ficará disponível em `http://localhost:8888/` e a function em
-`http://localhost:8888/.netlify/functions/consultor-equipamentos`.
+- [localhost:8888](http://localhost:8888/) executa o site com as Netlify Functions.
+- `npm start` serve apenas o Angular em [localhost:4200](http://localhost:4200/); não substitui o ambiente integrado para fluxos do gestor.
+- Configure `DATABASE_URL` para a API do gestor, `SUPABASE_URL` e `SUPABASE_ANON_KEY` para o projeto Supabase e, quando necessário, `SUPABASE_SERVICE_ROLE_KEY` apenas no servidor. `GEMINI_API_KEY` habilita o consultor virtual.
+- Use um ambiente de teste para validar fluxos que gravam no banco. Não versione o `.env` nem credenciais.
 
-Se a OpenAI falhar ou a chave não estiver configurada, o chat continua funcionando com fallback
-local baseado no catálogo do frontend.
+## Arquitetura
 
-## Pipeline de padronização de imagens
+| Caminho | Responsabilidade |
+| --- | --- |
+| `src/app` | Angular, catálogo público e Mega Gestor Rental |
+| `netlify/functions` | API autenticada do gestor e integrações |
+| `src/server/db` | Schema Drizzle e conexão Postgres |
+| `supabase/migrations` | Histórico de migrações SQL |
+| `scripts/images` | Preparação de imagens com Sharp e edição opcional com OpenAI |
 
-O projeto inclui um pipeline batch para internalizar e padronizar as imagens dos equipamentos sem
-alterar os componentes Angular. Ele baixa/copias as fontes atuais, gera uma versão determinística
-com `sharp`, tenta uma melhoria via OpenAI Image Edit e, quando a saída final existe, pode
-reescrever automaticamente os `avatar`s do catálogo para arquivos locais.
+O site combina pré-renderização e SSR. As rotas protegidas são renderizadas no navegador e usam Supabase Auth; as fotos são armazenadas no Supabase Storage. A API do gestor acessa o banco via Drizzle, sem expor a conexão ao navegador.
 
-Comandos principais:
-
-```bash
-# Simula o pipeline completo sem trocar os avatares do catálogo
-npm run images:catalog -- --mode=all --dry-run
-
-# Processa apenas imagens remotas
-npm run images:catalog -- --mode=all --only-remote
-
-# Processa apenas imagens locais
-npm run images:catalog -- --mode=all --only-local
-
-# Reprocessa apenas itens que ficaram em sharp fallback no manifesto mais recente
-npm run images:catalog -- --mode=all --only-fallback
-
-# Limita o lote para validação inicial
-npm run images:catalog -- --mode=all --limit=5 --dry-run
-
-# Processa apenas um equipamento específico por ID
-npm run images:catalog -- --mode=all --equipamento-id=14 --dry-run
-```
-
-Opções disponíveis:
-
-- `--mode=ingest|enhance|apply|all`
-- `--limit=<n>`
-- `--only-remote`
-- `--only-local`
-- `--only-fallback`
-- `--equipamento-id=<id>`
-- `--dry-run`
-
-Saídas do pipeline:
-
-- temporários e manifesto em `tmp/catalog-images`
-- imagens finais em `public/imagens/equipamentos/catalogo/<categoria-slug>/<equipamento-slug>.webp`
-
-Se `OPENAI_API_KEY` não estiver configurada ou a edição por IA falhar, o pipeline continua com o
-fallback local em `sharp` e registra o motivo no manifesto.
-
-## Pipeline de capas das categorias
-
-O projeto também inclui um pipeline separado para criar capas editoriais das categorias a partir
-dos equipamentos reais já tratados no catálogo. Ele gera uma arte-base por categoria e exporta
-derivados para `hero` e `card`, com fallback local determinístico caso a IA falhe.
-
-Comandos principais:
+## Build e testes
 
 ```bash
-# Simula o pipeline completo das categorias
-npm run images:categories -- --mode=all --dry-run
-
-# Processa apenas categorias que hoje ainda usam imagem remota
-npm run images:categories -- --mode=all --only-remote
-
-# Reprocessa apenas categorias que ficaram em sharp fallback
-npm run images:categories -- --mode=all --only-fallback
-
-# Processa apenas uma categoria específica por ID
-npm run images:categories -- --mode=all --categoria-id=3 --dry-run
+npm run build
+npm test -- --watch=false --browsers=ChromeHeadless
 ```
 
-Opções disponíveis:
+O build de produção fica em `dist/mega-equipamentos/`. Os testes headless exigem Chrome ou Chromium; defina `CHROME_BIN` quando ele não estiver no caminho padrão.
 
-- `--mode=ingest|compose|apply|all`
-- `--limit=<n>`
-- `--only-remote`
-- `--only-local`
-- `--only-fallback`
-- `--categoria-id=<id>`
-- `--dry-run`
-
-Saídas do pipeline:
-
-- temporários e manifesto em `tmp/category-images`
-- imagens finais em `public/imagens/categorias/<categoria-slug>/master.webp`
-- imagem hero em `public/imagens/categorias/<categoria-slug>/hero.webp`
-- imagem card em `public/imagens/categorias/<categoria-slug>/card.webp`
-
-Ao aplicar o lote, o script reescreve `src/app/data/equipamentos-categorias-data.ts` para apontar
-`avatar`, `avatarHero` e `avatarCard` para os arquivos locais gerados.
-
-## Pipeline de imagens institucionais
-
-O projeto agora inclui um pipeline dedicado para assets institucionais da marca. Ele preserva a
-empresa, a equipe e o ambiente reais, gera uma baseline deterministica com `sharp`, tenta uma
-melhoria via OpenAI e, ao aplicar, regrava os mesmos arquivos publicos usados pelo frontend.
-
-Comandos principais:
+Para auditar a home pública com Lighthouse, indique o perfil e guarde o relatório fora do repositório:
 
 ```bash
-# Simula o pipeline completo das imagens institucionais
-npm run images:institutional -- --mode=all --dry-run
-
-# Reprocessa apenas imagens que ficaram em sharp fallback
-npm run images:institutional -- --mode=all --only-fallback
-
-# Reprocessa um asset especifico
-npm run images:institutional -- --mode=all --asset=fachada
+npx lighthouse https://megaequip.com.br/ --output=html --output-path=/tmp/mega-lighthouse-mobile.html
+npx lighthouse https://megaequip.com.br/ --preset=desktop --output=html --output-path=/tmp/mega-lighthouse-desktop.html
 ```
 
-Opcoes disponiveis:
+As tags do Google Tag Manager só carregam após o visitante habilitar cookies de publicidade no rodapé. O feed do Instagram é acessado pelo link na home, sem carregar scripts de terceiros na página.
 
-- `--mode=ingest|enhance|apply|all`
-- `--only-fallback`
-- `--limit=<n>`
-- `--asset=<slug>`
-- `--dry-run`
+## Imagens e banco
 
-Saidas do pipeline:
+- `npm run images:catalog -- --mode=all --dry-run`: simula a padronização de equipamentos.
+- `npm run images:categories -- --mode=all --dry-run`: simula a criação das capas das categorias.
+- `npm run images:institutional -- --mode=all --dry-run`: simula o tratamento das fotos institucionais.
+- `npm run images:home`: regenera as miniaturas e variantes da home depois de atualizar as imagens de origem.
+- `npm run db:generate`: gera SQL a partir do schema Drizzle. Revise o SQL e complemente as políticas e triggers necessários antes de aplicar migrações com a Supabase CLI.
 
-- temporarios e manifesto em `tmp/institutional-images`
-- regravacao final dos mesmos assets publicos:
-  - `public/imagens/fachada.webp`
-  - `public/imagens/quem-somos-cover.jpeg`
-  - `public/imagens/quem-somos.webp`
+## Publicação
 
-O pipeline arquiva a fonte original em `tmp/institutional-images/source-archive` para evitar perda
-de qualidade em reruns. Se a OpenAI falhar ou a revisao rejeitar a imagem, o script aplica o
-fallback local e registra o motivo no manifesto.
+A Netlify publica a partir da `main`, conforme `netlify.toml`. Atualize a versão e o lockfile, valide o build e os testes e marque o commit com `vX.Y.Z`. O rodapé lê a versão de `package.json`.
 
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Desenvolvido pela [Cafeína Dev](https://cafeina.dev.br).

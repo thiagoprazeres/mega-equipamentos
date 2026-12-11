@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { ArrowLeft, UserRound, LucideAngularModule } from 'lucide-angular';
+import { LucideArrowLeft as ArrowLeft, LucideUserRound as UserRound, LucideDynamicIcon } from "@lucide/angular";
 
 import type { StaffUser, StaffUserRole } from '../../interfaces/staff-user';
 import { StaffUserService } from '../../services/staff-user.service';
@@ -9,7 +9,7 @@ import { StaffUserService } from '../../services/staff-user.service';
 @Component({
   selector: 'app-gestor-usuario-detalhe',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideAngularModule],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon],
   templateUrl: './gestor-usuario-detalhe.html',
 })
 export class GestorUsuarioDetalhePage implements OnInit {

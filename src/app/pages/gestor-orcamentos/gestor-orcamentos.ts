@@ -2,17 +2,17 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
-  ClipboardList,
-  Download,
-  Eye,
-  FilePenLine,
-  FileText,
-  LogOut,
-  Pencil,
-  Plus,
-  Search,
-  LucideAngularModule,
-} from 'lucide-angular';
+  LucideClipboardList as ClipboardList,
+  LucideDownload as Download,
+  LucideEye as Eye,
+  LucideFilePenLine as FilePenLine,
+  LucideFileText as FileText,
+  LucideLogOut as LogOut,
+  LucidePencil as Pencil,
+  LucidePlus as Plus,
+  LucideSearch as Search,
+  LucideDynamicIcon,
+} from "@lucide/angular";
 
 import type { CompanyProfile } from '../../interfaces/company-profile';
 import { leadOriginLabel } from '../../interfaces/lead';
@@ -32,7 +32,7 @@ type QuoteSortKey = 'createdAt' | 'number' | 'lead' | 'seller' | 'period' | 'val
 @Component({
   selector: 'app-gestor-orcamentos',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideAngularModule],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon],
   templateUrl: './gestor-orcamentos.html',
 })
 export class GestorOrcamentosPage implements OnInit {

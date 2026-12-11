@@ -7,7 +7,7 @@
       </div>
       <div class="flex flex-wrap gap-2">
         <button class="btn btn-primary" type="button" (click)="openCreateModal()">
-          <lucide-angular [img]="Plus" class="h-4 w-4"></lucide-angular>
+          <svg [lucideIcon]="Plus" class="h-4 w-4"></svg>
           Novo cliente
         </button>
       </div>
@@ -22,7 +22,7 @@
 
     <section class="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
       <label class="input input-bordered flex items-center gap-2">
-        <lucide-angular [img]="Search" class="h-4 w-4 opacity-60"></lucide-angular>
+        <svg [lucideIcon]="Search" class="h-4 w-4 opacity-60"></svg>
         <input
           class="grow"
           type="search"
@@ -117,7 +117,7 @@
                   <td>
                     <div class="flex min-w-72 items-center gap-3">
                       <div class="grid h-11 w-11 place-items-center rounded-box bg-primary/10 text-primary">
-                        <lucide-angular [img]="UserRound" class="h-5 w-5"></lucide-angular>
+                        <svg [lucideIcon]="UserRound" class="h-5 w-5"></svg>
                       </div>
                       <div>
                         <p class="font-bold text-primary">{{ customer.nome }}</p>
@@ -141,21 +141,21 @@
                         [routerLink]="['/gestor/contratos/novo']"
                         [queryParams]="{ cliente: customer.id }"
                       >
-                        <lucide-angular [img]="Plus" class="h-4 w-4"></lucide-angular>
+                        <svg [lucideIcon]="Plus" class="h-4 w-4"></svg>
                       </a>
                       <a class="btn btn-square btn-ghost" [routerLink]="['/gestor/clientes', customer.id]">
-                        <lucide-angular [img]="Eye" class="h-4 w-4"></lucide-angular>
+                        <svg [lucideIcon]="Eye" class="h-4 w-4"></svg>
                       </a>
                       <button class="btn btn-square btn-ghost" type="button" (click)="openEditModal(customer)">
-                        <lucide-angular [img]="Pencil" class="h-4 w-4"></lucide-angular>
+                        <svg [lucideIcon]="Pencil" class="h-4 w-4"></svg>
                       </button>
                       @if (customer.status === 'archived') {
                         <button class="btn btn-square btn-ghost" type="button" (click)="restore(customer)">
-                          <lucide-angular [img]="RotateCcw" class="h-4 w-4"></lucide-angular>
+                          <svg [lucideIcon]="RotateCcw" class="h-4 w-4"></svg>
                         </button>
                       } @else {
                         <button class="btn btn-square btn-ghost" type="button" (click)="archive(customer)">
-                          <lucide-angular [img]="Archive" class="h-4 w-4"></lucide-angular>
+                          <svg [lucideIcon]="Archive" class="h-4 w-4"></svg>
                         </button>
                       }
                     </div>
@@ -188,7 +188,7 @@
         </p>
       </div>
       <button class="btn btn-square btn-ghost" type="button" (click)="closeModal()">
-        <lucide-angular [img]="X" class="h-5 w-5"></lucide-angular>
+        <svg [lucideIcon]="X" class="h-5 w-5"></svg>
       </button>
     </div>
 
@@ -276,7 +276,7 @@
           @if (saving) {
             <span class="loading loading-spinner loading-sm"></span>
           } @else {
-            <lucide-angular [img]="Save" class="h-4 w-4"></lucide-angular>
+            <svg [lucideIcon]="Save" class="h-4 w-4"></svg>
           }
           Salvar
         </button>

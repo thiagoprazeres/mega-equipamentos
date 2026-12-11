@@ -1,7 +1,7 @@
 <section class="min-h-[80vh] bg-base-200 px-3 py-8">
   <div class="mx-auto max-w-6xl space-y-6">
     <a class="btn btn-ghost w-fit" routerLink="/gestor/leads">
-      <lucide-angular [img]="ArrowLeft" class="h-4 w-4"></lucide-angular>
+      <svg [lucideIcon]="ArrowLeft" class="h-4 w-4"></svg>
       Leads
     </a>
 
@@ -15,7 +15,7 @@
       <header class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div class="flex items-start gap-4">
           <div class="grid h-20 w-20 place-items-center rounded-box bg-primary/10 text-primary">
-            <lucide-angular [img]="UserRound" class="h-8 w-8"></lucide-angular>
+            <svg [lucideIcon]="UserRound" class="h-8 w-8"></svg>
           </div>
           <div>
             <p class="text-sm uppercase tracking-[0.2em] text-primary/70">Lead</p>
@@ -33,11 +33,11 @@
             [routerLink]="['/gestor/orcamentos/novo']"
             [queryParams]="{ leadId: lead.id }"
           >
-            <lucide-angular [img]="ReceiptText" class="h-4 w-4"></lucide-angular>
+            <svg [lucideIcon]="ReceiptText" class="h-4 w-4"></svg>
             Gerar orçamento
           </a>
           <a class="btn btn-primary" [routerLink]="['/gestor/leads', lead.id, 'editar']">
-            <lucide-angular [img]="Pencil" class="h-4 w-4"></lucide-angular>
+            <svg [lucideIcon]="Pencil" class="h-4 w-4"></svg>
             Editar
           </a>
         </div>

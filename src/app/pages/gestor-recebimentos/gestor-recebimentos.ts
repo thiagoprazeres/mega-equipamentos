@@ -2,17 +2,17 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
-  Banknote,
-  CheckCircle2,
-  Clipboard,
-  FileText,
-  LogOut,
-  QrCode,
-  Search,
-  ShieldAlert,
-  X,
-  LucideAngularModule,
-} from 'lucide-angular';
+  LucideBanknote as Banknote,
+  LucideCheckCircle2 as CheckCircle2,
+  LucideClipboard as Clipboard,
+  LucideFileText as FileText,
+  LucideLogOut as LogOut,
+  LucideQrCode as QrCode,
+  LucideSearch as Search,
+  LucideShieldAlert as ShieldAlert,
+  LucideX as X,
+  LucideDynamicIcon,
+} from "@lucide/angular";
 
 import type {
   InvoicePixCharge,
@@ -29,7 +29,7 @@ const RECEIPTS_LOAD_TIMEOUT_MS = 6500;
 @Component({
   selector: 'app-gestor-recebimentos',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideAngularModule],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon],
   templateUrl: './gestor-recebimentos.html',
 })
 export class GestorRecebimentosPage implements OnInit {

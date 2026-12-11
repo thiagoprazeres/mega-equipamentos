@@ -1,11 +1,11 @@
 import { Component, ElementRef, ViewChild } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { LucideAngularModule, PhoneCall } from 'lucide-angular';
+import { LucideDynamicIcon, LucidePhoneCall as PhoneCall } from "@lucide/angular";
 
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, LucideAngularModule],
+  imports: [RouterLink, RouterLinkActive, LucideDynamicIcon],
   templateUrl: './header.html',
   styleUrls: ['./header.css'],
 })

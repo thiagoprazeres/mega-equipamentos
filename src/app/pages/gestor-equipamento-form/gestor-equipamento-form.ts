@@ -14,14 +14,14 @@ import { MaskitoDirective } from '@maskito/angular';
 import { maskitoUpdateElement, type MaskitoElement, type MaskitoOptions } from '@maskito/core';
 import { maskitoEventHandler } from '@maskito/kit';
 import {
-  ArrowLeft,
-  Camera,
-  ImageUp,
-  LogOut,
-  Save,
-  X,
-  LucideAngularModule,
-} from 'lucide-angular';
+  LucideArrowLeft as ArrowLeft,
+  LucideCamera as Camera,
+  LucideImageUp as ImageUp,
+  LucideLogOut as LogOut,
+  LucideSave as Save,
+  LucideX as X,
+  LucideDynamicIcon,
+} from "@lucide/angular";
 
 import type { Equipamento } from '../../interfaces/equipamento';
 import type { EquipamentoCategoria } from '../../interfaces/equipamento-categoria';
@@ -83,7 +83,7 @@ function normalizeCurrencyCentsInput(element: MaskitoElement): void {
     CommonModule,
     ReactiveFormsModule,
     RouterLink,
-    LucideAngularModule,
+    LucideDynamicIcon,
     MaskitoDirective,
   ],
   templateUrl: './gestor-equipamento-form.html',

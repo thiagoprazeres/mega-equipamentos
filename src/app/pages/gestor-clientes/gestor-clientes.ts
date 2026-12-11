@@ -6,19 +6,19 @@ import { MaskitoDirective } from '@maskito/angular';
 import { maskitoUpdateElement, type MaskitoElement, type MaskitoOptions } from '@maskito/core';
 import { maskitoEventHandler } from '@maskito/kit';
 import {
-  Archive,
-  Eye,
-  LogOut,
-  Pencil,
-  Plus,
-  RotateCcw,
-  Save,
-  Search,
-  UserRound,
-  UsersRound,
-  X,
-  LucideAngularModule,
-} from 'lucide-angular';
+  LucideArchive as Archive,
+  LucideEye as Eye,
+  LucideLogOut as LogOut,
+  LucidePencil as Pencil,
+  LucidePlus as Plus,
+  LucideRotateCcw as RotateCcw,
+  LucideSave as Save,
+  LucideSearch as Search,
+  LucideUserRound as UserRound,
+  LucideUsersRound as UsersRound,
+  LucideX as X,
+  LucideDynamicIcon,
+} from "@lucide/angular";
 
 import type { Customer } from '../../interfaces/customer';
 import type { CatalogStatus } from '../../interfaces/equipamento';
@@ -70,7 +70,7 @@ type CustomerSortKey = 'createdAt' | 'code' | 'name' | 'contact' | 'document' | 
     CommonModule,
     ReactiveFormsModule,
     RouterLink,
-    LucideAngularModule,
+    LucideDynamicIcon,
     MaskitoDirective,
   ],
   templateUrl: './gestor-clientes.html',

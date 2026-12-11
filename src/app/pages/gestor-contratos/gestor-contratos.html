@@ -10,11 +10,11 @@
       </div>
       <div class="flex flex-wrap gap-2">
         <button class="btn btn-outline" type="button" [disabled]="loading" (click)="exportCsv()">
-          <lucide-angular [img]="Download" class="h-4 w-4"></lucide-angular>
+          <svg [lucideIcon]="Download" class="h-4 w-4"></svg>
           Exportar
         </button>
         <a class="btn btn-primary" routerLink="/gestor/contratos/novo">
-          <lucide-angular [img]="Plus" class="h-4 w-4"></lucide-angular>
+          <svg [lucideIcon]="Plus" class="h-4 w-4"></svg>
           Novo contrato
         </a>
       </div>
@@ -36,7 +36,7 @@
             <p class="mt-1 text-3xl font-extrabold text-success">{{ indicators().active }}</p>
           </div>
           <div class="grid h-12 w-12 place-items-center rounded-full bg-success/10 text-success">
-            <lucide-angular [img]="FileCheck" class="h-6 w-6"></lucide-angular>
+            <svg [lucideIcon]="FileCheck" class="h-6 w-6"></svg>
           </div>
         </div>
       </button>
@@ -48,7 +48,7 @@
             <p class="mt-1 text-3xl font-extrabold text-warning">{{ indicators().dueSoon }}</p>
           </div>
           <div class="grid h-12 w-12 place-items-center rounded-full bg-warning/10 text-warning">
-            <lucide-angular [img]="Clock3" class="h-6 w-6"></lucide-angular>
+            <svg [lucideIcon]="Clock3" class="h-6 w-6"></svg>
           </div>
         </div>
       </button>
@@ -60,7 +60,7 @@
             <p class="mt-1 text-3xl font-extrabold text-error">{{ indicators().overdue }}</p>
           </div>
           <div class="grid h-12 w-12 place-items-center rounded-full bg-error/10 text-error">
-            <lucide-angular [img]="AlertTriangle" class="h-6 w-6"></lucide-angular>
+            <svg [lucideIcon]="AlertTriangle" class="h-6 w-6"></svg>
           </div>
         </div>
       </button>
@@ -72,7 +72,7 @@
             <p class="mt-1 text-3xl font-extrabold text-info">{{ indicators().awaitingCollection }}</p>
           </div>
           <div class="grid h-12 w-12 place-items-center rounded-full bg-info/10 text-info">
-            <lucide-angular [img]="Truck" class="h-6 w-6"></lucide-angular>
+            <svg [lucideIcon]="Truck" class="h-6 w-6"></svg>
           </div>
         </div>
       </button>
@@ -82,7 +82,7 @@
       <button class="rounded-box border border-base-300 bg-base-100 p-4 text-left shadow-sm" type="button" (click)="setSmartFilter('renewed')">
         <div class="flex items-center gap-3">
           <div class="grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary">
-            <lucide-angular [img]="RotateCcw" class="h-5 w-5"></lucide-angular>
+            <svg [lucideIcon]="RotateCcw" class="h-5 w-5"></svg>
           </div>
           <div>
             <p class="text-sm text-base-content/60">Contratos renovados</p>
@@ -94,7 +94,7 @@
       <button class="rounded-box border border-base-300 bg-base-100 p-4 text-left shadow-sm" type="button" (click)="setSmartFilter('finalized')">
         <div class="flex items-center gap-3">
           <div class="grid h-10 w-10 place-items-center rounded-full bg-base-300 text-base-content/70">
-            <lucide-angular [img]="Flag" class="h-5 w-5"></lucide-angular>
+            <svg [lucideIcon]="Flag" class="h-5 w-5"></svg>
           </div>
           <div>
             <p class="text-sm text-base-content/60">Contratos finalizados</p>
@@ -106,7 +106,7 @@
       <div class="rounded-box border border-base-300 bg-base-100 p-4 shadow-sm">
         <div class="flex items-start gap-3">
           <div class="grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary">
-            <lucide-angular [img]="WalletCards" class="h-5 w-5"></lucide-angular>
+            <svg [lucideIcon]="WalletCards" class="h-5 w-5"></svg>
           </div>
           <div class="min-w-0">
             <p class="text-sm text-base-content/60">Recebido no mês / a receber</p>
@@ -146,7 +146,7 @@
     <section class="rounded-box border border-base-300 bg-base-100 p-4 shadow-sm">
       <div class="grid gap-3 xl:grid-cols-[minmax(18rem,1fr)_repeat(4,minmax(10rem,12rem))]">
         <label class="input input-bordered flex items-center gap-2">
-          <lucide-angular [img]="Search" class="h-4 w-4 opacity-60"></lucide-angular>
+          <svg [lucideIcon]="Search" class="h-4 w-4 opacity-60"></svg>
           <input
             class="grow"
             type="search"
@@ -188,7 +188,7 @@
 
       <div class="mt-4 grid gap-3 xl:grid-cols-[auto_repeat(3,minmax(10rem,12rem))_auto_auto] xl:items-end">
         <div class="flex items-center gap-2 pb-1 text-sm font-semibold text-base-content/70">
-          <lucide-angular [img]="CalendarRange" class="h-4 w-4 text-primary"></lucide-angular>
+          <svg [lucideIcon]="CalendarRange" class="h-4 w-4 text-primary"></svg>
           Período
         </div>
 
@@ -215,7 +215,7 @@
 
         @if (hasDateRange()) {
           <button class="btn btn-ghost" type="button" [disabled]="loading" (click)="clearDateRange()">
-            <lucide-angular [img]="X" class="h-4 w-4"></lucide-angular>
+            <svg [lucideIcon]="X" class="h-4 w-4"></svg>
             Limpar
           </button>
         }
@@ -235,7 +235,7 @@
         }
         @if (hasColumnFilters()) {
           <button class="btn btn-sm btn-ghost" type="button" (click)="clearColumnFilters()">
-            <lucide-angular [img]="Filter" class="h-4 w-4"></lucide-angular>
+            <svg [lucideIcon]="Filter" class="h-4 w-4"></svg>
             Limpar filtros por coluna
           </button>
         }
@@ -363,19 +363,19 @@
                   <td class="text-right">
                     <details class="dropdown dropdown-end">
                       <summary class="btn btn-sm btn-outline list-none">
-                        <lucide-angular [img]="MoreVertical" class="h-4 w-4"></lucide-angular>
+                        <svg [lucideIcon]="MoreVertical" class="h-4 w-4"></svg>
                         Ações
                       </summary>
                       <ul class="menu dropdown-content z-20 mt-2 w-72 rounded-box border border-base-300 bg-base-100 p-2 text-left shadow-xl">
                         <li>
                           <a [routerLink]="['/gestor/contratos', contract.id]">
-                            <lucide-angular [img]="Eye" class="h-4 w-4"></lucide-angular>
+                            <svg [lucideIcon]="Eye" class="h-4 w-4"></svg>
                             Visualizar
                           </a>
                         </li>
                         <li>
                           <a [routerLink]="['/gestor/contratos', contract.id, 'editar']">
-                            <lucide-angular [img]="Pencil" class="h-4 w-4"></lucide-angular>
+                            <svg [lucideIcon]="Pencil" class="h-4 w-4"></svg>
                             Editar
                           </a>
                         </li>
@@ -386,7 +386,7 @@
                               @if (updatingContractStatusId === contract.id) {
                                 <span class="loading loading-spinner loading-xs"></span>
                               } @else {
-                                <lucide-angular [img]="X" class="h-4 w-4"></lucide-angular>
+                                <svg [lucideIcon]="X" class="h-4 w-4"></svg>
                               }
                               Cancelar contrato
                             </button>
@@ -404,7 +404,7 @@
                             @if (exportingQuoteId === contract.id) {
                               <span class="loading loading-spinner loading-xs"></span>
                             } @else {
-                              <lucide-angular [img]="ClipboardList" class="h-4 w-4"></lucide-angular>
+                              <svg [lucideIcon]="ClipboardList" class="h-4 w-4"></svg>
                             }
                             Orçamento
                           </button>
@@ -414,7 +414,7 @@
                             @if (exportingInvoiceId === contract.id) {
                               <span class="loading loading-spinner loading-xs"></span>
                             } @else {
-                              <lucide-angular [img]="ReceiptText" class="h-4 w-4"></lucide-angular>
+                              <svg [lucideIcon]="ReceiptText" class="h-4 w-4"></svg>
                             }
                             Fatura
                           </button>
@@ -424,7 +424,7 @@
                             @if (exportingDeliveryReceiptId === contract.id) {
                               <span class="loading loading-spinner loading-xs"></span>
                             } @else {
-                              <lucide-angular [img]="FileCheck" class="h-4 w-4"></lucide-angular>
+                              <svg [lucideIcon]="FileCheck" class="h-4 w-4"></svg>
                             }
                             Comprovante de entrega
                           </button>
@@ -434,7 +434,7 @@
                             @if (exportingReturnReceiptId === contract.id) {
                               <span class="loading loading-spinner loading-xs"></span>
                             } @else {
-                              <lucide-angular [img]="RotateCcw" class="h-4 w-4"></lucide-angular>
+                              <svg [lucideIcon]="RotateCcw" class="h-4 w-4"></svg>
                             }
                             Comprovante de devolução
                           </button>
@@ -444,7 +444,7 @@
                             @if (exportingContractId === contract.id) {
                               <span class="loading loading-spinner loading-xs"></span>
                             } @else {
-                              <lucide-angular [img]="Download" class="h-4 w-4"></lucide-angular>
+                              <svg [lucideIcon]="Download" class="h-4 w-4"></svg>
                             }
                             Contrato de locação
                           </button>
@@ -488,7 +488,7 @@
         [disabled]="!!exportingInvoiceId"
         (click)="closeInvoiceDialog()"
       >
-        <lucide-angular [img]="X" class="h-5 w-5"></lucide-angular>
+        <svg [lucideIcon]="X" class="h-5 w-5"></svg>
       </button>
     </div>
 
@@ -524,7 +524,7 @@
               />
             } @else {
               <div class="grid h-36 w-36 place-items-center rounded-box border border-base-300 bg-base-100 text-primary">
-                <lucide-angular [img]="QrCode" class="h-10 w-10"></lucide-angular>
+                <svg [lucideIcon]="QrCode" class="h-10 w-10"></svg>
               </div>
             }
             <div class="min-w-0 space-y-2">
@@ -539,7 +539,7 @@
                 </p>
               </div>
               <button class="btn btn-sm btn-outline" type="button" (click)="copyInvoicePix()">
-                <lucide-angular [img]="Clipboard" class="h-4 w-4"></lucide-angular>
+                <svg [lucideIcon]="Clipboard" class="h-4 w-4"></svg>
                 Copiar PIX
               </button>
             </div>
@@ -561,7 +561,7 @@
         @if (exportingInvoiceId && !invoicePixCharge) {
           <span class="loading loading-spinner loading-sm"></span>
         } @else {
-          <lucide-angular [img]="QrCode" class="h-4 w-4"></lucide-angular>
+          <svg [lucideIcon]="QrCode" class="h-4 w-4"></svg>
         }
         Gerar cobrança PIX
       </button>
@@ -569,7 +569,7 @@
         @if (exportingInvoiceId) {
           <span class="loading loading-spinner loading-sm"></span>
         } @else {
-          <lucide-angular [img]="ReceiptText" class="h-4 w-4"></lucide-angular>
+          <svg [lucideIcon]="ReceiptText" class="h-4 w-4"></svg>
         }
         Gerar fatura PDF
       </button>

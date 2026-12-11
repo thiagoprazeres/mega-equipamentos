@@ -2,7 +2,6 @@ import { Routes } from '@angular/router';
 
 
 import { equipamentosCategoriasData } from './data/equipamentos-categorias-data';
-import { equipamentosData } from './data/equipamentos-data';
 import { gestorAuthGuard } from './services/gestor-auth.guard';
 
 export const routes: Routes = [
@@ -13,7 +12,8 @@ export const routes: Routes = [
   {
     path: 'equipamentos/:categoriaSlug/:slug',
     loadComponent: () => import('./pages/equipamento/equipamento').then(m => m.EquipamentoPage),
-    title: (route) => {
+    title: async (route) => {
+      const { equipamentosData } = await import('./data/equipamentos-data');
       const slug = route.params['slug'];
       const e = equipamentosData.find((it) => it.slug === slug);
       return e ? `${e.nome} para Locação em Caruaru | Mega Equipamentos` : 'Equipamento | Mega Equipamentos';

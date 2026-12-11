@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { afterNextRender, Component } from '@angular/core';
 import { Title, Meta } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
-import { LucideAngularModule, MessageCircleMore, Search } from 'lucide-angular';
+import { LucideDynamicIcon, LucideMessageCircleMore as MessageCircleMore, LucideSearch as Search } from "@lucide/angular";
 
 import { Equipamento } from '../../interfaces/equipamento';
 import { EquipamentoCategoria } from '../../interfaces/equipamento-categoria';
@@ -18,7 +18,7 @@ interface SearchSuggestion {
 @Component({
   selector: 'app-equipamentos',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideAngularModule],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon],
   templateUrl: './equipamentos.html',
   styleUrl: './equipamentos.css',
 })

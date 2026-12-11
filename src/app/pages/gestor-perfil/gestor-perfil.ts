@@ -3,16 +3,16 @@ import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import type { Session } from '@supabase/supabase-js';
 import {
-  ArrowLeft,
-  BadgeCheck,
-  ExternalLink,
-  LogOut,
-  Mail,
-  Phone,
-  ShieldCheck,
-  UserRound,
-  LucideAngularModule,
-} from 'lucide-angular';
+  LucideArrowLeft as ArrowLeft,
+  LucideBadgeCheck as BadgeCheck,
+  LucideExternalLink as ExternalLink,
+  LucideLogOut as LogOut,
+  LucideMail as Mail,
+  LucidePhone as Phone,
+  LucideShieldCheck as ShieldCheck,
+  LucideUserRound as UserRound,
+  LucideDynamicIcon,
+} from "@lucide/angular";
 
 import type { StaffUser, StaffUserRole } from '../../interfaces/staff-user';
 import { AuthService } from '../../services/auth.service';
@@ -21,7 +21,7 @@ import { StaffUserService } from '../../services/staff-user.service';
 @Component({
   selector: 'app-gestor-perfil',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideAngularModule],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon],
   templateUrl: './gestor-perfil.html',
 })
 export class GestorPerfilPage implements OnInit {
