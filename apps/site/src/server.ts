@@ -1,12 +1,20 @@
 import { AngularAppEngine, createRequestHandler } from '@angular/ssr';
 import { getAllowedHosts, getContext } from '@netlify/angular-runtime/app-engine';
 
+import { legacyGestorRedirect } from './legacy-gestor-redirect';
+
 const angularAppEngine = new AngularAppEngine({
   allowedHosts: ['megaequip.com.br', ...(process.env['NETLIFY'] === 'true' ? getAllowedHosts() : [])],
 });
 
 export async function netlifyAppEngineHandler(request: Request): Promise<Response> {
-  const pathname = new URL(request.url).pathname;
+  const url = new URL(request.url);
+  const pathname = url.pathname;
+  const gestorDestination = legacyGestorRedirect(url);
+  if (gestorDestination) {
+    return Response.redirect(gestorDestination, 302);
+  }
+
   if (pathname === '/.well-known/ard.json' || pathname === '/.well-known/ai-catalog.json') {
     return new Response(null, { status: 404 });
   }
