@@ -66,11 +66,7 @@ export async function buildInvoicePixCharge(input: {
     amount: Math.max(0, input.amountCents) / 100,
     description: input.description,
   });
-  const qrCodeDataUrl = await QRCode.toDataURL(brcode, {
-    errorCorrectionLevel: 'M',
-    margin: 1,
-    width: 280,
-  });
+  const qrCodeDataUrl = await buildQrCodeDataUrl(brcode);
 
   return { txid, brcode, qrCodeDataUrl, receiverName, receiverCity };
 }
@@ -78,7 +74,7 @@ export async function buildInvoicePixCharge(input: {
 export async function buildQrCodeDataUrl(brcode: string): Promise<string> {
   return QRCode.toDataURL(brcode, {
     errorCorrectionLevel: 'M',
-    margin: 1,
+    margin: 4,
     width: 280,
   });
 }

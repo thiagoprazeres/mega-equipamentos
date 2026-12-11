@@ -51,6 +51,10 @@ export class InvoicePixChargeService {
     });
   }
 
+  getCurrentCharge(contractId: number): Promise<InvoicePixCharge | null> {
+    return this.api.request<InvoicePixCharge | null>(`/invoice-charges/${contractId}/current`);
+  }
+
   async confirmCharge(id: number, input: ConfirmInvoicePixChargeInput): Promise<InvoicePixCharge> {
     return this.api.request<InvoicePixCharge>(`/invoice-charges/${id}/confirm`, {
       method: 'PATCH',

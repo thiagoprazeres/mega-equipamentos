@@ -61,7 +61,8 @@ function normalizeRentalPeriodCount(value: unknown): number {
 
 export async function exportRentalContractPdf(
   contract: RentalContract,
-  companyProfile?: CompanyProfile
+  companyProfile?: CompanyProfile,
+  pixCharge?: NonNullable<InvoicePdfOptions['pixCharge']>
 ): Promise<void> {
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
@@ -72,6 +73,14 @@ export async function exportRentalContractPdf(
   drawLegacyContractItemsContinuationPages(doc, contract, company, logoDataUrl, renderedItems);
   doc.addPage();
   drawLegacyContractTermsPage(doc, contract);
+
+  if (pixCharge) {
+    doc.addPage();
+    const y = drawOperationalHeader(
+      doc, 'PAGAMENTO PIX', `Locação nº ${contract.contractNumber}`, company, logoDataUrl
+    );
+    drawInvoicePixChargeBox(doc, pixCharge, 48, y);
+  }
 
   doc.save(`${sanitizeFileName(contract.contractNumber)}.pdf`);
 }
@@ -795,7 +804,7 @@ function drawLegacyInvoiceDocument(
     }
 
     if (nextIndex >= invoiceItems(contract).length) {
-      drawLegacyInvoiceAdditionalInfoBox(pdf, contract, company, x, 710, width, options);
+      drawLegacyInvoiceAdditionalInfoBox(pdf, contract, x, 710, width, options);
     }
   }
 
@@ -824,7 +833,7 @@ function drawLegacyInvoiceFirstPage(
   });
 
   if (rows >= invoiceItems(contract).length) {
-    drawLegacyInvoiceAdditionalInfoBox(doc, contract, company, x, 722, width, options);
+    drawLegacyInvoiceAdditionalInfoBox(doc, contract, x, 722, width, options);
   } else {
     drawLegacyInvoiceContinuationNotice(doc, x, 722, width);
   }
@@ -1060,7 +1069,6 @@ function drawLegacyInvoiceAdditionalInfoBox(
     addImage?: (imageData: string, format: string, x: number, y: number, width: number, height: number) => void;
   },
   contract: RentalContract,
-  company: CompanyProfile,
   x: number,
   y: number,
   width: number,
@@ -1073,7 +1081,7 @@ function drawLegacyInvoiceAdditionalInfoBox(
   doc.setFontSize(8.5);
   doc.text('INFORMAÇÕES ADICIONAIS', x + width / 2, y + 10, { align: 'center' });
 
-  const lines = legacyInvoiceAdditionalLines(contract, company, options);
+  const lines = legacyInvoiceAdditionalLines(contract, options);
   const textWidth = options.pixCharge?.qrCodeDataUrl ? width - 96 : width - 8;
   let lineY = y + 26;
   doc.setFontSize(7.1);
@@ -1084,11 +1092,7 @@ function drawLegacyInvoiceAdditionalInfoBox(
   }
 
   if (options.pixCharge?.qrCodeDataUrl && doc.addImage) {
-    try {
-      doc.addImage(options.pixCharge.qrCodeDataUrl, 'PNG', x + width - 82, y + 22, 70, 70);
-    } catch {
-      // The copy-and-paste PIX text remains available if the QR code cannot be embedded.
-    }
+    doc.addImage(options.pixCharge.qrCodeDataUrl, 'PNG', x + width - 87, y + 18, 80, 80);
   }
 }
 
@@ -1290,18 +1294,13 @@ function drawInvoicePixChargeBox(
     rect: (x: number, y: number, width: number, height: number) => void;
     addImage?: (imageData: string, format: string, x: number, y: number, width: number, height: number) => void;
   };
-  const boxHeight = 122;
+  const brcodeLines = chunkText(pixCharge.brcode, 68);
+  const boxHeight = Math.max(122, 72 + 12 * brcodeLines.length);
 
   pdf.rect(x, y, 499, boxHeight);
 
   if (pixCharge.qrCodeDataUrl && pdf.addImage) {
-    try {
-      pdf.addImage(pixCharge.qrCodeDataUrl, 'PNG', x + 12, y + 12, 88, 88);
-    } catch {
-      pdf.setFont('helvetica', 'bold');
-      pdf.setFontSize(9);
-      pdf.text('QR Code', x + 30, y + 58);
-    }
+    pdf.addImage(pixCharge.qrCodeDataUrl, 'PNG', x + 12, y + 12, 88, 88);
   }
 
   pdf.setFont('helvetica', 'bold');
@@ -1311,8 +1310,10 @@ function drawInvoicePixChargeBox(
   pdf.setFontSize(8);
   pdf.text(`TXID: ${pixCharge.txid}`, x + 116, y + 38);
 
-  const brcodeLines = chunkText(pixCharge.brcode, 74).slice(0, 5);
-  let textY = y + 56;
+  if (pixCharge.amountCents !== undefined) {
+    pdf.text(`Valor PIX: ${formatCurrencyCents(pixCharge.amountCents)}`, x + 116, y + 51);
+  }
+  let textY = y + 66;
 
   for (const line of brcodeLines) {
     pdf.text(line, x + 116, textY);
@@ -1696,20 +1697,18 @@ function formatCurrencyCentsWithoutSymbol(value: number): string {
 
 function legacyInvoiceAdditionalLines(
   contract: RentalContract,
-  company: CompanyProfile,
   options: LegacyInvoiceDrawOptions
 ): string[] {
   const lines: string[] = [];
 
-  if (options.additionalInfo) {
-    lines.push(...options.additionalInfo.split(/\n+/).map((line) => line.trim()).filter(Boolean));
-  }
-
   if (options.pixCharge) {
-    lines.push(`PIX: ${company.pixKey || company.document || 'Não informado'}`);
     lines.push(`TXID: ${options.pixCharge.txid}`);
     lines.push(`Valor PIX: ${formatCurrencyCents(options.pixCharge.amountCents ?? contract.totalCents)}`);
     lines.push(`PIX copia e cola: ${options.pixCharge.brcode}`);
+  }
+
+  if (options.additionalInfo) {
+    lines.push(...options.additionalInfo.split(/\n+/).map((line) => line.trim()).filter(Boolean));
   }
 
   if (!lines.length) {

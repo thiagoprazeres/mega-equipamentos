@@ -493,12 +493,19 @@
     </div>
 
     <div class="mt-6 grid gap-4">
+      @if (invoiceError) {
+        <p role="alert" class="alert alert-error text-sm">{{ invoiceError }}</p>
+      }
+      @if (!invoicePixCharge && !exportingInvoiceId && canGenerateInvoicePix()) {
+        <p class="text-sm text-base-content/70">Nenhum QR Code disponível para esta fatura.</p>
+      }
       <label class="flex flex-col gap-1.5">
         <span class="text-sm font-semibold text-base-content/80">Data de vencimento</span>
         <input
           class="input input-bordered w-full"
           type="date"
           [value]="invoiceDueDate"
+          [disabled]="!!exportingInvoiceId || !!invoicePixCharge"
           (input)="updateInvoiceDueDate($any($event.target).value)"
         />
       </label>
@@ -509,6 +516,7 @@
           class="textarea textarea-bordered h-36 w-full"
           placeholder="Ex.: pagamento via PIX, condições combinadas, observações da cobrança..."
           [value]="invoiceAdditionalInfo"
+          [disabled]="!!exportingInvoiceId"
           (input)="updateInvoiceAdditionalInfo($any($event.target).value)"
         ></textarea>
       </label>
@@ -555,7 +563,7 @@
       <button
         class="btn btn-outline"
         type="button"
-        [disabled]="!invoiceDueDate || !!exportingInvoiceId || !!invoicePixCharge"
+        [disabled]="!canGenerateInvoicePix() || !invoiceDueDate || !!exportingInvoiceId || !!invoicePixCharge"
         (click)="generateInvoicePixCharge()"
       >
         @if (exportingInvoiceId && !invoicePixCharge) {
@@ -563,7 +571,7 @@
         } @else {
           <svg [lucideIcon]="QrCode" class="h-4 w-4"></svg>
         }
-        Gerar cobrança PIX
+        {{ invoicePixCharge ? 'Cobrança PIX emitida' : 'Gerar cobrança PIX' }}
       </button>
       <button class="btn btn-primary" type="button" [disabled]="!invoiceDueDate || !!exportingInvoiceId" (click)="exportInvoice()">
         @if (exportingInvoiceId) {

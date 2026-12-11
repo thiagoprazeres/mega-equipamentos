@@ -46,6 +46,7 @@ import {
 import {
   analyzePixReceiptRisk,
   buildInvoicePixCharge,
+  buildQrCodeDataUrl,
   parsePixReceiptEndToEndId,
 } from '../../src/server/pix/invoice-pix';
 import { getSupabaseAnonKey, getSupabaseUrl } from '../../src/server/runtime-config';
@@ -118,7 +119,7 @@ export const handler: Handler = async (event) => {
       case 'rental-quotes':
         return handleRentalQuotes(event);
       case 'invoice-charges':
-        return handleInvoiceCharges(event, id, action);
+        return await handleInvoiceCharges(event, id, action);
       case 'financial-transactions':
         return handleFinancialTransactions(event, id, action);
       case 'financial-categories':
@@ -312,6 +313,21 @@ async function handleInvoiceCharges(event: HandlerEvent, id?: string, action?: s
 
   if (id && action === 'confirm' && event.httpMethod === 'PATCH') {
     return json(await confirmInvoiceCharge(Number(id), await readJson(event)));
+  }
+
+  if (id && action === 'current' && event.httpMethod === 'GET') {
+    const contract = await loadRentalContractById(Number(id));
+
+    if (!canIssueInvoicePix(contract)) return json(null);
+
+    const [charge] = await getDb().select().from(invoicePixCharges)
+      .where(openInvoiceChargeFilter(contract.id))
+      .orderBy(desc(invoicePixCharges.id))
+      .limit(1);
+
+    return json(charge && charge.status === 'pending' && charge.amountCents === contract.totalCents
+      ? mapInvoiceChargeRow(charge, contract, await buildQrCodeDataUrl(charge.brcode))
+      : null);
   }
 
   return json({ error: 'Operação de recebimento não suportada.' }, 405);
@@ -942,27 +958,59 @@ async function listInvoiceCharges(event: HandlerEvent) {
   return chargeRows.map((row) => mapInvoiceChargeRow(row, contractsById.get(row.contractId)));
 }
 
+function canIssueInvoicePix(contract: Pick<RentalContractRow, 'status' | 'financialStatus' | 'totalCents'>) {
+  return contract.status !== 'cancelled' &&
+    !['paid', 'partial', 'cancelled'].includes(contract.financialStatus) &&
+    contract.totalCents > 0;
+}
+
+function openInvoiceChargeFilter(contractId: number) {
+  return and(eq(invoicePixCharges.contractId, contractId), inArray(invoicePixCharges.status, ['pending', 'review']));
+}
+
 async function createInvoiceCharge(input: Record<string, unknown>) {
-  const contract = await loadRentalContractById(numberInput(input.contractId));
-  const company = await getCompanyProfile();
+  const contractId = numberInput(input.contractId);
   const dueDate = requiredDateInput(input.dueDate, 'Informe a data de vencimento.');
   const additionalInfo = textInput(input.additionalInfo);
-  const pixKey = company.pixKey || company.document || '';
+  const company = await getCompanyProfile();
+  const { row, contract, qrCodeDataUrl } = await getDb().transaction(async (tx) => {
+    // Serialize PIX issuance for this contract, including requests from different tabs.
+    const [contract] = await tx.select().from(rentalContracts)
+      .where(eq(rentalContracts.id, contractId)).for('update');
+    if (!contract) throw httpError(404, 'Contrato não encontrado.');
+    if (!canIssueInvoicePix(contract)) {
+      throw httpError(409, 'Este contrato não está disponível para uma nova cobrança PIX.');
+    }
 
-  if (!pixKey) {
-    throw httpError(400, 'Cadastre a chave PIX em Dados da Empresa antes de gerar fatura PIX.');
-  }
+    const [existing] = await tx.select().from(invoicePixCharges)
+      .where(openInvoiceChargeFilter(contractId))
+      .orderBy(desc(invoicePixCharges.id))
+      .limit(1);
+    if (existing) {
+      if (existing.status === 'review') {
+        throw httpError(409, 'O recebimento deste PIX está em análise.');
+      }
+      if (existing.amountCents !== contract.totalCents) {
+        throw httpError(409, 'O valor do contrato mudou e já há um PIX em aberto. Revise a cobrança em Recebimentos.');
+      }
 
-  const pix = await buildInvoicePixCharge({
-    contractNumber: contract.contractNumber,
-    amountCents: contract.totalCents,
-    pixKey,
-    receiverName: company.legalName,
-    receiverCity: company.city || 'Caruaru',
-    description: `FAT ${contract.contractNumber}`,
-  });
+      return { row: existing, contract, qrCodeDataUrl: await buildQrCodeDataUrl(existing.brcode) };
+    }
 
-  const [row] = await getDb().transaction(async (tx) => {
+    const pixKey = company.pixKey || company.document || '';
+    if (!pixKey) {
+      throw httpError(400, 'Cadastre a chave PIX em Dados da Empresa antes de gerar fatura PIX.');
+    }
+
+    const pix = await buildInvoicePixCharge({
+      contractNumber: contract.contractNumber,
+      amountCents: contract.totalCents,
+      pixKey,
+      receiverName: company.legalName,
+      receiverCity: company.city || 'Caruaru',
+      description: `FAT ${contract.contractNumber}`,
+    });
+
     const [charge] = await tx
       .insert(invoicePixCharges)
       .values({
@@ -985,19 +1033,15 @@ async function createInvoiceCharge(input: Record<string, unknown>) {
       .set({
         dueDate,
         paymentMethod: 'pix',
-        financialStatus: 'pending',
         updatedAt: new Date().toISOString(),
       })
       .where(eq(rentalContracts.id, contract.id));
 
-    return charge ? [charge] : [];
+    if (!charge) throw httpError(500, 'Não foi possível criar a cobrança PIX.');
+    return { row: charge, contract, qrCodeDataUrl: pix.qrCodeDataUrl };
   });
 
-  if (!row) {
-    throw httpError(500, 'Não foi possível criar a cobrança PIX.');
-  }
-
-  return mapInvoiceChargeRow(row, contract, pix.qrCodeDataUrl);
+  return mapInvoiceChargeRow(row, mapContractRow(contract, []), qrCodeDataUrl);
 }
 
 async function confirmInvoiceCharge(id: number, input: Record<string, unknown>) {

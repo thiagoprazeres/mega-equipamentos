@@ -202,6 +202,7 @@ export class GestorContratosPage implements OnInit {
   protected invoicePixCharge: InvoicePixCharge | null = null;
   protected invoiceDueDate = '';
   protected invoiceAdditionalInfo = '';
+  protected invoiceError = '';
   protected errorMessage = '';
   protected successMessage = '';
   protected sortKey: ContractSortKey = 'createdAt';
@@ -513,10 +514,16 @@ export class GestorContratosPage implements OnInit {
   }
 
   protected async exportPdf(contract: RentalContract) {
+    if (this.exportingContractId) return;
     this.exportingContractId = contract.id;
+    this.errorMessage = '';
 
     try {
-      await exportRentalContractPdf(contract, await this.getCompanyProfile());
+      const [company, pixCharge] = await Promise.all([
+        this.getCompanyProfile(),
+        this.invoicePixChargeService.getCurrentCharge(contract.id),
+      ]);
+      await exportRentalContractPdf(contract, company, pixCharge ?? undefined);
     } catch (error) {
       this.errorMessage =
         error instanceof Error && error.message ? error.message : 'Não foi possível exportar o PDF.';
@@ -558,13 +565,38 @@ export class GestorContratosPage implements OnInit {
     }
   }
 
-  protected openInvoiceDialog(contract: RentalContract) {
+  protected async openInvoiceDialog(contract: RentalContract) {
+    if (this.exportingInvoiceId) return;
     this.invoiceContract = contract;
     this.invoicePixCharge = null;
-    this.invoiceDueDate = todayInputValue();
+    this.invoiceDueDate = contract.dueDate || todayInputValue();
     this.invoiceAdditionalInfo = contract.notes ?? '';
     this.invoiceDialogOpen = true;
     this.errorMessage = '';
+    this.invoiceError = '';
+    this.exportingInvoiceId = contract.id;
+
+    try {
+      const charge = await this.invoicePixChargeService.getCurrentCharge(contract.id);
+      if (charge) this.setInvoiceCharge(charge);
+    } catch (error) {
+      this.invoiceError = error instanceof Error ? error.message : 'Não foi possível consultar o PIX.';
+    } finally {
+      this.exportingInvoiceId = null;
+      this.changeDetector.detectChanges();
+    }
+  }
+
+  protected canGenerateInvoicePix(): boolean {
+    const contract = this.invoiceContract;
+    return !!contract && contract.status !== 'cancelled' &&
+      !['paid', 'partial', 'cancelled'].includes(contract.financialStatus) && contract.totalCents > 0;
+  }
+
+  private setInvoiceCharge(charge: InvoicePixCharge) {
+    this.invoicePixCharge = charge;
+    this.invoiceDueDate = charge.dueDate;
+    this.invoiceAdditionalInfo = charge.additionalInfo ?? '';
   }
 
   protected closeInvoiceDialog() {
@@ -581,35 +613,34 @@ export class GestorContratosPage implements OnInit {
 
   protected updateInvoiceDueDate(value: string) {
     this.invoiceDueDate = value;
-    this.invoicePixCharge = null;
   }
 
   protected updateInvoiceAdditionalInfo(value: string) {
     this.invoiceAdditionalInfo = value;
-    this.invoicePixCharge = null;
   }
 
   protected async generateInvoicePixCharge() {
     const contract = this.invoiceContract;
 
-    if (!contract || !this.invoiceDueDate) {
-      this.errorMessage = 'Informe a data de vencimento da cobrança.';
+    if (!contract || this.exportingInvoiceId || this.invoicePixCharge || !this.canGenerateInvoicePix()) return;
+    if (!this.invoiceDueDate) {
+      this.invoiceError = 'Informe a data de vencimento da cobrança.';
       return;
     }
 
     this.exportingInvoiceId = contract.id;
-    this.errorMessage = '';
+    this.invoiceError = '';
     this.successMessage = '';
 
     try {
-      this.invoicePixCharge = await this.invoicePixChargeService.createCharge({
+      this.setInvoiceCharge(await this.invoicePixChargeService.createCharge({
         contractId: contract.id,
         dueDate: this.invoiceDueDate,
         additionalInfo: this.invoiceAdditionalInfo,
-      });
+      }));
       this.successMessage = 'Cobrança PIX gerada para a fatura.';
     } catch (error) {
-      this.errorMessage =
+      this.invoiceError =
         error instanceof Error && error.message ? error.message : 'Não foi possível gerar a cobrança PIX.';
     } finally {
       this.exportingInvoiceId = null;
@@ -620,31 +651,27 @@ export class GestorContratosPage implements OnInit {
   protected async exportInvoice() {
     const contract = this.invoiceContract;
 
-    if (!contract || !this.invoiceDueDate) {
-      this.errorMessage = 'Informe a data de vencimento da fatura.';
+    if (!contract || this.exportingInvoiceId) return;
+    if (!this.invoiceDueDate) {
+      this.invoiceError = 'Informe a data de vencimento da fatura.';
       return;
     }
 
     this.exportingInvoiceId = contract.id;
-    this.errorMessage = '';
+    this.invoiceError = '';
     this.successMessage = '';
 
     try {
-      const pixCharge = this.invoicePixCharge ?? await this.invoicePixChargeService.createCharge({
-        contractId: contract.id,
-        dueDate: this.invoiceDueDate,
-        additionalInfo: this.invoiceAdditionalInfo,
-      });
-      this.invoicePixCharge = pixCharge;
+      const pixCharge = await this.invoicePixChargeService.getCurrentCharge(contract.id);
       await exportInvoicePdf(contract, await this.getCompanyProfile(), {
-        dueDate: dateInputToLocalDate(this.invoiceDueDate),
+        dueDate: dateInputToLocalDate(pixCharge?.dueDate ?? this.invoiceDueDate),
         additionalInfo: this.invoiceAdditionalInfo,
-        pixCharge,
+        pixCharge: pixCharge ?? undefined,
       });
       this.exportingInvoiceId = null;
       this.closeInvoiceDialog();
     } catch (error) {
-      this.errorMessage =
+      this.invoiceError =
         error instanceof Error && error.message ? error.message : 'Não foi possível exportar a fatura.';
     } finally {
       this.exportingInvoiceId = null;
