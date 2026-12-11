@@ -2,7 +2,7 @@
   base = "apps/site"
   command = "npm run build"
   publish = "dist/mega-equipamentos/browser"
-  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- apps/site packages/catalogo netlify.toml .nvmrc"
+  ignore = "git diff --quiet \"$CACHED_COMMIT_REF\" \"$COMMIT_REF\" -- ':(top)apps/site' ':(top)packages/catalogo' ':(top)netlify.toml' ':(top).nvmrc'"
 
 [build.environment]
   NODE_VERSION = "24"
