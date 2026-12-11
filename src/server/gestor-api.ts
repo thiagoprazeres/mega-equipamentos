@@ -2255,7 +2255,17 @@ function errorResponse(error: unknown) {
     ? Number((error as { statusCode: unknown }).statusCode) || 500
     : 500;
   const message = error instanceof Error ? error.message : 'Erro inesperado.';
-  if (statusCode >= 500) console.error('gestor-api error', statusCode);
+  if (statusCode >= 500) {
+    let cause: unknown = error;
+    const codes: string[] = [];
+    for (let depth = 0; depth < 4 && cause && typeof cause === 'object'; depth++) {
+      if ('code' in cause && typeof cause.code === 'string' && /^[A-Z0-9_]{1,48}$/.test(cause.code)) {
+        codes.push(cause.code);
+      }
+      cause = 'cause' in cause ? cause.cause : undefined;
+    }
+    console.error('gestor-api error', statusCode, codes);
+  }
   return json({ error: statusCode >= 500 ? 'Não foi possível concluir a operação.' : message }, statusCode);
 }
 
