@@ -15,7 +15,7 @@
           @else if (c.isCustomer) { <p-tag [value]="situationLabel[c.situation ?? 'sem-contrato']" [severity]="situationSeverity[c.situation ?? 'sem-contrato']" /> }
           @else { <p-tag value="Prospect" severity="info" /> }
         </div>
-        <p class="meta">#{{ c.id }} · {{ c.personType || 'A identificar' }}{{ c.document ? ' · ' + c.document : '' }}
+        <p class="meta">#{{ c.id }}{{ c.personType ? ' · ' + c.personType : '' }}{{ c.document ? ' · ' + c.document : '' }}
           @if (d.firstContractOn) { · cliente desde {{ d.firstContractOn | date:'MM/yyyy' }} }</p>
         <dl class="contact">
           <div><dt>Telefone</dt><dd>{{ c.whatsapp || c.phone || '—' }}</dd></div>

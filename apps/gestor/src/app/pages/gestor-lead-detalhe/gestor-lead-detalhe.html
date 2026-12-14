@@ -28,7 +28,7 @@
       <div class="person-row">
         <div>
           <a class="person-name" [routerLink]="['/clientes', record.customerId]">{{ record.nome }}</a>
-          <p>{{ record.isCustomer ? 'Cliente' : 'Prospect' }} · {{ record.personType || 'A identificar' }}{{ record.document ? ' · ' + record.document : '' }}</p>
+          <p>{{ record.isCustomer ? 'Cliente' : 'Prospect' }}{{ record.personType ? ' · ' + record.personType : '' }}{{ record.document ? ' · ' + record.document : '' }}</p>
           <p>{{ [record.whatsapp || record.phone, record.email, record.city].filter(isText).join(' · ') || 'Sem contato cadastrado' }}</p>
         </div>
         <div class="person-actions">

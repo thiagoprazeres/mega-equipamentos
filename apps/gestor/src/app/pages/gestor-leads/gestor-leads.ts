@@ -116,7 +116,7 @@ export class GestorLeadsPage implements OnInit {
       lead.status === status &&
       matchesSearchQuery(query, [
         lead.id, lead.nome, lead.contactName, lead.document, lead.email, lead.phone, lead.whatsapp,
-        lead.personType || 'A identificar',
+        lead.personType ?? '',
         lead.city, lead.state, lead.interest, lead.originLabel, lead.quoteNumbers, lead.quoteValues,
         lead.contractNumbers, lead.history?.originalReference, lead.history?.confirmedQuote,
         lead.history?.confirmedContract, lead.ownerName, leadStageLabel(lead.stage),

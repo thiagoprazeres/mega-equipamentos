@@ -159,7 +159,7 @@ export class GestorClientesPage implements OnInit {
       return this.matchesFilter(customer, this.filter) && matchesSearchQuery(this.query, [
         customer.id,
         customer.nome,
-        customer.personType || 'A identificar',
+        customer.personType ?? '',
         customer.document,
         customer.email,
         customer.phone,

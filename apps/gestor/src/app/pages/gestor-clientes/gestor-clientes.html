@@ -46,7 +46,7 @@
             <tr [class.archived]="customer.status === 'archived'">
               <td>
                 <a class="name" [routerLink]="['/clientes', customer.id]">{{ customer.nome }}</a>
-                <small>#{{ customer.id }} · {{ customer.personType || 'A identificar' }}{{ customer.document ? ' · ' + customer.document : '' }}</small>
+                <small>#{{ customer.id }}{{ customer.personType ? ' · ' + customer.personType : '' }}{{ customer.document ? ' · ' + customer.document : '' }}</small>
               </td>
               <td>{{ customerContact(customer) }}</td>
               <td>{{ customerLocation(customer) }}</td>
