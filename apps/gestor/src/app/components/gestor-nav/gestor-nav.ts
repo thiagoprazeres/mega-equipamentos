@@ -43,7 +43,7 @@ const link = (label:string, routerLink:string, symbol:LucideIcon) => ({label,rou
         <div class="is-drawer-open:hidden">
           @for (item of shortcuts; track item.routerLink) {
             <a class="entry" [routerLink]="item.routerLink" [title]="item.label" [attr.aria-label]="item.label" routerLinkActive="current"
-              [routerLinkActiveOptions]="{exact:item.routerLink==='/financeiro'}"><svg [lucideIcon]="item.symbol"></svg></a>
+              [routerLinkActiveOptions]="{exact:item.routerLink==='/financeiro'}"><svg [lucideIcon]="item['symbol']"></svg></a>
           }
         </div>
       </div>
