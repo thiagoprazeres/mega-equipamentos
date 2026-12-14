@@ -14,9 +14,7 @@
     } @else if (user) {
       <header class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div class="flex items-start gap-4">
-          <div class="grid h-20 w-20 place-items-center rounded-box bg-primary/10 text-primary">
-            <svg [lucideIcon]="UserRound" class="h-8 w-8"></svg>
-          </div>
+          <app-user-avatar [src]="user.avatarUrl" [name]="user.nome" [size]="80" />
           <div>
             <p class="text-sm uppercase tracking-[0.2em] text-primary/70">Usuário</p>
             <h1 class="text-3xl font-extrabold text-primary md:text-4xl">{{ user.nome }}</h1>

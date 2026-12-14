@@ -1,25 +1,37 @@
-import type { FinancialEntry } from '../../interfaces/financial-entry';
-import { summarizeMonths } from './dashboard';
+import type { DashboardSummary } from '../../interfaces/dashboard-summary';
+import { buildAlerts, percentChange } from './dashboard';
 
-describe('Dashboard movement totals', () => {
-  it('uses confirmed movement dates, separates types and keeps months with no entries', () => {
-    function entry(type: FinancialEntry['type'], status: FinancialEntry['status'], month: string): FinancialEntry {
-      return {
-        id: 1, entryId: 'test', type, status, source: 'manual',
-        description: 'Test', amountCents: 500, movementDate: month + '-15',
-      };
-    }
+function summary(overrides: Partial<DashboardSummary> = {}): DashboardSummary {
+  return {
+    today: '2026-12-14',
+    receivables: { openCount: 0, openCents: 0, overdueCount: 0, overdueCents: 0, next30Cents: 0, reviewCount: 0 },
+    operations: { activeContracts: 0, lateReturns: 0, totalUnits: 0, rentedUnits: 0, endingSoon: [] },
+    sales: { openLeads: 0, followUps: 0, sentQuotes: 0, sentQuotesCents: 0 },
+    months: [],
+    ...overrides,
+  };
+}
 
-    expect(summarizeMonths([
-      entry('income', 'confirmed', '2026-12'),
-      entry('income', 'confirmed', '2026-12'),
-      entry('expense', 'confirmed', '2026-12'),
-      entry('income', 'pending', '2026-12'),
-      entry('expense', 'cancelled', '2026-12'),
-      entry('income', 'confirmed', '2027-01'),
-    ], ['2026-11', '2026-12'])).toEqual([
-      { key: '2026-11', income: 0, expense: 0 },
-      { key: '2026-12', income: 1000, expense: 500 },
-    ]);
+describe('Dashboard', () => {
+  const money = (cents: number) => `R$ ${cents / 100}`;
+
+  it('has no alerts when nothing is pending', () => {
+    expect(buildAlerts(summary(), money)).toEqual([]);
+  });
+
+  it('orders alerts by urgency and pluralizes', () => {
+    const alerts = buildAlerts(summary({
+      receivables: { openCount: 3, openCents: 900, overdueCount: 2, overdueCents: 500, next30Cents: 0, reviewCount: 1 },
+      sales: { openLeads: 4, followUps: 1, sentQuotes: 0, sentQuotesCents: 0 },
+    }), money);
+    expect(alerts.map(a => a.label)).toEqual(['2 parcelas vencidas', '1 parcela em revisão', '1 lead para retornar']);
+    expect(alerts[0].detail).toBe('R$ 5');
+    expect(alerts[0].severity).toBe('danger');
+  });
+
+  it('computes month-over-month change only with a base', () => {
+    expect(percentChange(150, 100)).toBe(50);
+    expect(percentChange(50, 100)).toBe(-50);
+    expect(percentChange(100, 0)).toBeNull();
   });
 });

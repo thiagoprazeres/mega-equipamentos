@@ -15,6 +15,7 @@ import {
 
 import type { CatalogStatus } from '../../../../../../packages/catalogo/equipamento';
 import type { StaffUser, StaffUserRole } from '../../interfaces/staff-user';
+import { UserAvatarComponent } from '../../components/user-avatar/user-avatar';
 import { AuthService } from '../../services/auth.service';
 import { StaffUserService } from '../../services/staff-user.service';
 import { matchesSearchQuery } from '../../utils/search';
@@ -26,7 +27,7 @@ type UserSortKey = 'createdAt' | 'name' | 'role' | 'document' | 'contact' | 'add
 @Component({
   selector: 'app-gestor-usuarios',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideDynamicIcon],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon, UserAvatarComponent],
   templateUrl: './gestor-usuarios.html',
 })
 export class GestorUsuariosPage implements OnInit {
