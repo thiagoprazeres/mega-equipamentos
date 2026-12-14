@@ -24,3 +24,14 @@ export function whatsappLink(phone?: string | null): string | null {
   if (digits.length === 10 || digits.length === 11) digits = '55' + digits;
   return digits.length >= 12 && digits.length <= 13 ? `https://wa.me/${digits}` : null;
 }
+
+/** Valor orçado: o orçamento mais recente do sistema; sem orçamento, o valor anotado na planilha. */
+export function leadQuoteValue(lead: {
+  documents?: { totalCents: number }[] | null;
+  history?: { originalAmountCents: number | null } | null;
+}): { cents: number; fromSheet: boolean } {
+  const latest = lead.documents?.[0];
+  if (latest) return { cents: latest.totalCents, fromSheet: false };
+  const sheet = lead.history?.originalAmountCents ?? 0;
+  return { cents: sheet > 0 ? sheet : 0, fromSheet: sheet > 0 };
+}

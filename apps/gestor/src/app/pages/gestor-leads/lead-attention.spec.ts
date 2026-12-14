@@ -22,3 +22,17 @@ describe('whatsappLink', () => {
     expect(whatsappLink('123')).toBeNull();
   });
 });
+
+import { leadQuoteValue } from './lead-attention';
+
+describe('leadQuoteValue', () => {
+  it('usa o orçamento mais recente, não a soma', () => {
+    expect(leadQuoteValue({ documents: [{ totalCents: 500 }, { totalCents: 900 }], history: { originalAmountCents: 100 } }))
+      .toEqual({ cents: 500, fromSheet: false });
+  });
+  it('sem orçamento, usa o valor da planilha', () => {
+    expect(leadQuoteValue({ documents: [], history: { originalAmountCents: 26200 } })).toEqual({ cents: 26200, fromSheet: true });
+    expect(leadQuoteValue({ documents: [], history: null })).toEqual({ cents: 0, fromSheet: false });
+  });
+});
+

@@ -32,7 +32,7 @@ import { LEAD_STAGE_OPTIONS, LEAD_LOSS_REASONS, leadStageLabel, isClosedLead, le
 import { CatalogService } from '../../services/catalog.service';
 import { LeadService } from '../../services/lead.service';
 import { matchesSearchQuery } from '../../utils/search';
-import { leadAttention, STALE_DAYS, whatsappLink, type LeadAttention } from './lead-attention';
+import { leadAttention, STALE_DAYS, whatsappLink, type LeadAttention, leadQuoteValue } from './lead-attention';
 import { displayCase } from '../../utils/text-case';
 
 const formatBRL = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
@@ -109,7 +109,8 @@ export class GestorLeadsPage implements OnInit {
         ? lead.documents.map(d => d.contractNumber || '—').join('; ') : lead.history?.confirmedContract,
       originLabel: leadOriginLabel(lead.origin),
       attention: leadAttention(lead, this.today),
-      quoteTotalCents: (lead.documents ?? []).reduce((sum, d) => sum + d.totalCents, 0),
+      quoteTotalCents: leadQuoteValue(lead).cents,
+      quoteFromSheet: leadQuoteValue(lead).fromSheet,
     }));
   });
 
