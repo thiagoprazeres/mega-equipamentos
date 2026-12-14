@@ -28,7 +28,7 @@
           <div>
             <p class="text-sm uppercase tracking-[0.2em] text-primary/70">Orçamento</p>
             <h1 class="text-3xl font-extrabold text-primary md:text-4xl">{{ quote.quoteNumber }}</h1>
-            <p class="mt-2 text-base-content/65">{{ quote.leadName || quote.customerName || 'Interessado não informado' }}</p>
+            <p class="mt-2 text-base-content/65">{{ leadLabel(quote.leadName || quote.customerName) }}</p>
           </div>
         </div>
 
@@ -44,7 +44,7 @@
             class="btn btn-outline"
             type="button"
             [disabled]="!canConvertQuote(quote) || converting"
-            (click)="convertToContract()"
+            (click)="openConvert()"
           >
             @if (converting) {
               <span class="loading loading-spinner loading-sm"></span>
@@ -159,3 +159,33 @@
     }
   </div>
 </section>
+
+<p-dialog header="Para quem é o contrato?" [modal]="true" [(visible)]="choosing" [closable]="!converting"
+  [style]="{ width: '32rem', maxWidth: 'calc(100vw - 2rem)' }">
+  @if (quote) {
+    <div class="flex flex-col gap-3">
+      @if (!isGeneric(quote.leadName || quote.customerName)) {
+        <label class="flex items-start gap-2">
+          <input type="radio" name="target" value="lead" [(ngModel)]="target" />
+          <span><strong>{{ quote.leadName || quote.customerName }}</strong><br />
+            <small class="text-base-content/60">Lead do orçamento. Confira documento e endereço no contrato.</small></span>
+        </label>
+      } @else {
+        <p class="text-sm text-base-content/70">Este orçamento foi feito sem identificar o cliente. Escolha de quem é o contrato.</p>
+      }
+      <label class="flex items-start gap-2">
+        <input type="radio" name="target" value="customer" [(ngModel)]="target" />
+        <span class="flex flex-1 flex-col gap-1"><strong>Outro cliente cadastrado</strong>
+          <p-select [options]="people" optionLabel="nome" optionValue="id" [(ngModel)]="customerId" [filter]="true"
+            filterBy="nome,document,phone,whatsapp" placeholder="Buscar por nome, CPF/CNPJ ou telefone" [virtualScroll]="true"
+            [virtualScrollItemSize]="36" (onChange)="target = 'customer'" appendTo="body" class="mt-1 flex w-full" [style]="{ width: '100%' }" />
+          <small class="text-base-content/60">Não está na lista? Cadastre em Clientes e volte aqui.</small></span>
+      </label>
+      @if (errorMessage) { <p class="text-sm text-error">{{ errorMessage }}</p> }
+    </div>
+  }
+  <ng-template #footer>
+    <button pButton type="button" severity="secondary" [disabled]="converting" (click)="choosing = false"><span pButtonLabel>Cancelar</span></button>
+    <button pButton type="button" [loading]="converting" (click)="convertToContract()"><span pButtonLabel>Gerar contrato</span></button>
+  </ng-template>
+</p-dialog>

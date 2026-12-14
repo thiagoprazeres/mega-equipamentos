@@ -335,7 +335,7 @@ async function handleRentalQuotes(event: HandlerEvent) {
   const [, id, action] = routeSegments(event);
 
   if (id && action === 'convert-to-contract' && event.httpMethod === 'POST') {
-    return json(await convertRentalQuoteToContract(Number(id)));
+    return json(await convertRentalQuoteToContract(Number(id), await readJson(event).catch(() => ({}))));
   }
 
   if (event.httpMethod === 'GET') {
@@ -1946,9 +1946,40 @@ async function listRentalQuotes() {
   return quoteRows.map((row) => mapQuoteRow(row, itemsByQuoteId.get(row.id) ?? []));
 }
 
+const GENERIC_QUOTE_NAME = /^Interessado ORC-\d{4}-\d+$/i;
+
+/**
+ * Orçamento novo sempre pertence a um atendimento da própria pessoa. Sem
+ * atendimento escolhido, cria um lead com os dados informados (nome e um
+ * contato), como no formulário de novo atendimento.
+ */
+async function quoteLead(input: Record<string, unknown>, id: number | null | undefined): Promise<LeadRow | null> {
+  const lead = await optionalLeadInput(input.lead);
+  if (id) return lead;
+  if (lead) {
+    if (GENERIC_QUOTE_NAME.test(lead.nome.trim())) {
+      throw httpError(400, 'Esse atendimento é genérico. Escolha o atendimento da pessoa ou crie um lead novo.');
+    }
+    return lead;
+  }
+  const nome = textInput(input.leadName);
+  const phone = textInput(input.leadPhone);
+  const email = textInput(input.leadEmail);
+  if (!nome || GENERIC_QUOTE_NAME.test(nome)) throw httpError(400, 'Informe o nome do lead ou escolha um atendimento.');
+  if (!phone && !email) throw httpError(400, 'Informe um contato do lead: WhatsApp, telefone ou e-mail.');
+  const [created] = await getDb().insert(leads).values({
+    nome, phone, whatsapp: phone, email,
+    document: textInput(input.leadDocument), address: textInput(input.leadAddress),
+    city: textInput(input.leadCity), state: textInput(input.leadState),
+    stage: 'Novo', status: 'active',
+    followUpOn: sql<string>`((now() at time zone 'America/Recife')::date + 2)`,
+  }).returning();
+  return created ?? null;
+}
+
 async function saveRentalQuote(input: Record<string, unknown>) {
   const id = optionalNumber(input.id);
-  const lead = await optionalLeadInput(input.lead);
+  const lead = await quoteLead(input, id);
   const seller = optionalRecordInput(input.seller);
   const billingPeriod = normalizeBillingPeriod(input.billingPeriod);
   const rentalPeriodCount = periodCountInput(input.rentalPeriodCount);
@@ -2070,7 +2101,13 @@ function quoteCustomerSnapshot(quote: RentalQuoteRow, lead: LeadRow | null) {
   };
 }
 
-async function convertRentalQuoteToContract(id: number) {
+async function convertRentalQuoteToContract(id: number, input: Record<string, unknown> = {}) {
+  // "Para quem é o contrato?": cliente escolhido na conversão, quando não é o lead do orçamento.
+  const chosenId = optionalNumber(input.customerId);
+  const [chosen] = chosenId ? await getDb().select().from(customers).where(eq(customers.id, chosenId)) : [];
+  if (chosenId && (!chosen || chosen.status !== 'active' || GENERIC_QUOTE_NAME.test(chosen.nome.trim()))) {
+    throw httpError(400, 'Cliente inválido para o contrato.');
+  }
   if (!Number.isFinite(id) || id <= 0) {
     throw httpError(400, 'Orçamento inválido.');
   }
@@ -2119,15 +2156,34 @@ async function convertRentalQuoteToContract(id: number) {
   const contractNotes = [`Convertido do orçamento ${quote.quoteNumber}.`, quote.notes]
     .filter(Boolean)
     .join('\n');
-  const customerSnapshot = quoteCustomerSnapshot(quote, lead);
+  const customerSnapshot = chosen
+    ? { name: chosen.nome, document: chosen.document, email: chosen.email,
+        phone: chosen.whatsapp || chosen.phone, address: chosen.address, city: chosen.city, state: chosen.state }
+    : quoteCustomerSnapshot(quote, lead);
+
+  if (!chosen && GENERIC_QUOTE_NAME.test(customerSnapshot.name.trim())) {
+    throw httpError(400, 'Escolha para quem é o contrato.');
+  }
 
   if (!customerSnapshot.name) {
     throw httpError(400, 'Informe o interessado antes de transformar o orçamento em contrato.');
   }
 
   const saved = await getDb().transaction(async (tx) => {
-    let customerId = lead?.customerId ?? quote.customerId ?? null;
-    if (lead && quote.customerId && lead.customerId !== quote.customerId) {
+    let customerId = chosen?.id ?? lead?.customerId ?? quote.customerId ?? null;
+    if (chosen) {
+      // O orçamento passa para o atendimento do cliente escolhido (ou fica sem), para
+      // que fechar o contrato não marque como ganho o atendimento de outra pessoa.
+      const [own] = lead?.customerId === chosen.id ? [lead]
+        : await tx.select().from(leads).where(eq(leads.customerId, chosen.id)).orderBy(desc(leads.id)).limit(1);
+      await tx.update(rentalQuotes).set({
+        leadId: own?.id ?? null,
+        customerId: chosen.id, customerName: chosen.nome, customerDocument: chosen.document, customerEmail: chosen.email,
+        customerPhone: customerSnapshot.phone, customerAddress: chosen.address, customerCity: chosen.city, customerState: chosen.state,
+        leadName: chosen.nome, leadDocument: chosen.document, leadEmail: chosen.email, leadPhone: customerSnapshot.phone,
+        leadAddress: chosen.address, leadCity: chosen.city, leadState: chosen.state,
+      }).where(eq(rentalQuotes.id, quote.id));
+    } else if (lead && quote.customerId && lead.customerId !== quote.customerId) {
       throw httpError(409, 'O vínculo do atendimento mudou. Revise o orçamento antes de converter.');
     }
 

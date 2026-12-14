@@ -141,7 +141,7 @@
                     </div>
                   </td>
                   <td>
-                    <p class="font-semibold">{{ quote.leadName || 'Não informado' }}</p>
+                    <p class="font-semibold" [class.text-base-content/50]="isGeneric(quote.leadName)">{{ leadLabel(quote.leadName) }}</p>
                     <p class="text-xs text-base-content/60">{{ quote.leadPhone || 'Sem contato' }}</p>
                   </td>
                   <td>

@@ -1,3 +1,4 @@
+import { isGenericQuoteName } from '../../utils/quote-identity';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -197,7 +198,7 @@ export class GestorOrcamentoFormPage implements OnInit {
     const query = this.form.controls.leadQuery.value;
     const selectedLeadId = Number(this.form.controls.leadId.value);
     const selectedLead = this.leads.find((lead) => lead.id === selectedLeadId) ?? null;
-    const filtered = this.leads.filter((lead) =>
+    const filtered = this.leads.filter((lead) => !isGenericQuoteName(lead.nome) &&
       matchesSearchQuery(query, [
         lead.id,
         lead.nome,
@@ -376,8 +377,12 @@ export class GestorOrcamentoFormPage implements OnInit {
     const lead = this.leads.find((item) => item.id === Number(value.leadId)) ?? null;
     const seller = this.sellers.find((item) => item.id === Number(value.sellerId)) ?? null;
 
-    if (!value.leadName.trim()) {
-      this.errorMessage = 'Informe o nome do interessado ou selecione um atendimento.';
+    if (!value.leadName.trim() || (!lead && !this.editingQuote && isGenericQuoteName(value.leadName))) {
+      this.errorMessage = 'Informe o nome do lead ou escolha um atendimento.';
+      return;
+    }
+    if (!lead && !this.editingQuote && !value.leadPhone.trim() && !value.leadEmail.trim()) {
+      this.errorMessage = 'Informe um contato do lead: WhatsApp, telefone ou e-mail.';
       return;
     }
 
