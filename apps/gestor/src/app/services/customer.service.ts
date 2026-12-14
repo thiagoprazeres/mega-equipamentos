@@ -20,6 +20,12 @@ export interface CustomerEditorInput {
   status?: CatalogStatus;
 }
 
+export interface DuplicateSide {
+  id: number; nome: string; document: string; phone: string; whatsapp: string; email: string;
+  city: string; state: string; isCustomer: boolean; createdAt: string; contracts: number; leads: number; quotes: number;
+}
+export interface DuplicatePair { reason: 'documento' | 'telefone' | 'nome'; keep: DuplicateSide; drop: DuplicateSide }
+
 @Injectable({ providedIn: 'root' })
 export class CustomerService {
   private readonly api = inject(GestorApiService);
@@ -30,6 +36,18 @@ export class CustomerService {
 
   async listCustomers(includeArchived = false): Promise<Customer[]> {
     return this.api.request<Customer[]>(`/customers${includeArchived ? '?includeArchived=1' : ''}`);
+  }
+
+  listDuplicates(): Promise<DuplicatePair[]> {
+    return this.api.request<DuplicatePair[]>('/customers/duplicates');
+  }
+
+  async mergePeople(keepId: number, dropId: number): Promise<void> {
+    await this.api.request('/customers/duplicates/merge', { method: 'POST', body: { keepId, dropId } });
+  }
+
+  async markDistinct(aId: number, bId: number): Promise<void> {
+    await this.api.request('/customers/duplicates/distinct', { method: 'POST', body: { aId, bId } });
   }
 
   async saveCustomer(input: CustomerEditorInput): Promise<Customer> {

@@ -4,9 +4,12 @@
       <p class="eyebrow">Comercial</p>
       <h1>Clientes</h1>
     </div>
+    <div class="head-actions">
+    <a pButton severity="secondary" variant="outlined" routerLink="/clientes/duplicados"><span pButtonLabel>Revisar duplicados</span></a>
     <p-button label="Novo cliente" (onClick)="openCreateModal()">
       <ng-template #icon><svg [lucideIcon]="Plus" class="size-4"></svg></ng-template>
     </p-button>
+    </div>
   </header>
 
   @if (errorMessage && !modalOpen) { <p-message severity="error">{{ errorMessage }}</p-message> }

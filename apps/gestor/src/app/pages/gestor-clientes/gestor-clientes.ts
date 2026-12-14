@@ -19,7 +19,7 @@ import {
 } from "@lucide/angular";
 
 import type { Customer, CustomerSituation } from '../../interfaces/customer';
-import { Button } from 'primeng/button';
+import { ButtonModule as Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';

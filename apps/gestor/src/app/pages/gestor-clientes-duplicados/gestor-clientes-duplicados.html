@@ -1,0 +1,55 @@
+<main class="page">
+  <a routerLink="/clientes" class="back"><svg [lucideIcon]="ArrowLeft" class="size-4"></svg> Clientes</a>
+  <header>
+    <h1>Cadastros duplicados</h1>
+    <p>Pares de cadastros que parecem ser a mesma pessoa ou empresa. Confira e escolha qual manter: o outro é mesclado nele.
+      Na dúvida, marque "Não é a mesma pessoa" e o par sai da lista.</p>
+  </header>
+
+  @if (error()) { <p-message severity="error">{{ error() }}</p-message> }
+  @if (done()) { <p-message severity="success">{{ done() }} par(es) revisado(s) nesta sessão.</p-message> }
+
+  @if (loading()) {
+    <p class="empty" role="status">Procurando duplicados…</p>
+  } @else if (!pairs().length) {
+    <p class="empty">Nenhum cadastro duplicado encontrado.</p>
+  } @else {
+    <p-selectbutton [options]="filterOptions()" [(ngModel)]="filter" (ngModelChange)="filterValue.set($event)"
+      optionLabel="label" optionValue="value" [allowEmpty]="false" size="small" aria-label="Filtrar por motivo" />
+
+    <ul class="pairs">
+      @for (pair of visible(); track key(pair)) {
+        <li class="pair" [attr.aria-busy]="busy() === key(pair)">
+          <div class="pair-head">
+            <p-tag [value]="reasonLabel[pair.reason]" [severity]="pair.reason === 'nome' ? 'warn' : 'info'" />
+          </div>
+          <div class="sides">
+            @for (side of [pair.keep, pair.drop]; track side.id; let first = $first) {
+              <section class="side" [class.keep]="first">
+                <span class="role">{{ first ? 'Manter' : 'Mesclar e remover' }}</span>
+                <a class="name" [routerLink]="['/clientes', side.id]" target="_blank">{{ side.nome }}</a>
+                <p class="meta">#{{ side.id }} · {{ side.isCustomer ? 'Cliente' : 'Prospect' }} · desde {{ side.createdAt | date:'dd/MM/yyyy' }}</p>
+                <dl>
+                  <dt>CPF/CNPJ</dt><dd>{{ side.document || '—' }}</dd>
+                  <dt>Telefone</dt><dd>{{ side.whatsapp || side.phone || '—' }}</dd>
+                  <dt>Cidade</dt><dd>{{ side.city ? side.city + (side.state ? ' / ' + side.state : '') : '—' }}</dd>
+                  <dt>Histórico</dt><dd>{{ side.contracts }} contrato(s) · {{ side.quotes }} orçamento(s) · {{ side.leads }} lead(s)</dd>
+                </dl>
+              </section>
+              @if (first) {
+                <button pButton type="button" text rounded class="swap" aria-label="Trocar qual manter"
+                  title="Trocar qual manter" (click)="swap(pair)"><svg [lucideIcon]="Swap" class="size-4"></svg></button>
+              }
+            }
+          </div>
+          <div class="actions">
+            <p-button label="Não é a mesma pessoa" severity="secondary" text size="small"
+              [disabled]="busy() !== null" (onClick)="distinct(pair)" />
+            <p-button [label]="'Mesclar em #' + pair.keep.id" size="small"
+              [loading]="busy() === key(pair)" [disabled]="busy() !== null" (onClick)="merge(pair)" />
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</main>
