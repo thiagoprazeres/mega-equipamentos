@@ -2,6 +2,8 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { findPersonMatches, type PersonMatch } from '../../utils/person-match';
 import { CustomerService } from '../../services/customer.service';
 import type { Customer } from '../../interfaces/customer';
 import { LucideArrowLeft as ArrowLeft, LucideLogOut as LogOut, LucideSave as Save, LucideDynamicIcon } from "@lucide/angular";
@@ -40,8 +42,15 @@ const LEAD_FORM_LOAD_TIMEOUT_MS = 6500;
 export class GestorLeadFormPage implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
   private readonly registry = inject(CustomerService);
-  protected people: (Customer & {label:string})[] = [];
+  protected people: (Customer & {label:string; search:string})[] = [];
+  /** Cadastros parecidos com o que está sendo digitado, para evitar duplicatas. */
+  protected matches: PersonMatch[] = [];
+  protected readonly matchReason = { documento: 'mesmo CPF/CNPJ', telefone: 'mesmo telefone', nome: 'mesmo nome' } as const;
   protected person?: Customer;
+  protected useMatch(id: number) {
+    this.choosePerson(id);
+    this.matches = [];
+  }
   protected choosePerson(id: number) {
     const p = this.people.find(row => row.id === id);
     this.person = p;
@@ -120,6 +129,12 @@ export class GestorLeadFormPage implements OnInit {
     closedOn: [''], followUpOn: [''], lossReason: [''], ownerId: [0], equipmentIds: [[] as number[]],
     interestCategoryId: [0],
     notes: [''],
+  });
+
+  private readonly watchMatches = this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(value => {
+    this.matches = value.customerId || this.editingLead
+      ? []
+      : findPersonMatches(this.people, value);
   });
 
   constructor(
@@ -233,7 +248,9 @@ export class GestorLeadFormPage implements OnInit {
 
       const current = leads.find(row => row.id === editingId);
       this.people = people.filter(p=>p.status !== 'archived' || p.id === current?.customerId)
-        .map(p=>({...p,label:[p.nome,p.document || p.phone,p.isCustomer?'Cliente':'Prospect', '#' + p.id].filter(Boolean).join(' · ')}));
+        .map(p=>({...p,label:[p.nome,p.document || p.whatsapp || p.phone,p.isCustomer?'Cliente':'Prospect', '#' + p.id].filter(Boolean).join(' · '),
+          // Busca também pelos dígitos do documento e dos telefones.
+          search:[p.nome,p.document,p.phone,p.whatsapp,p.id,[p.document,p.phone,p.whatsapp].map(v=>(v??'').replace(/\D/g,'')).join(' ')].filter(Boolean).join(' ')}));
       this.person = this.people.find(p=>p.id===current?.customerId);
       this.interestCategories = categories.filter(c => c.status !== 'archived' || c.id === current?.interestCategoryId);
       this.equipmentOptions = equipments.filter(item => item.status !== 'archived' || item.id === current?.equipmentId || current?.equipmentIds?.includes(item.id));

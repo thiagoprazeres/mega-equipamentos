@@ -8,8 +8,25 @@
       <fieldset><legend>Identificação</legend>
         <label for="person">Pessoa ou empresa cadastrada</label>
         <p-select inputId="person" formControlName="customerId" [options]="people" optionLabel="label" optionValue="id"
-          [filter]="true" [showClear]="!editingLead" placeholder="Novo cadastro ou buscar por nome, documento ou código"
+          [filter]="true" filterBy="search" [showClear]="!editingLead" placeholder="Buscar por nome, CPF/CNPJ, telefone ou código"
           (onChange)="choosePerson($event.value)" fluid appendTo="body"/>
+        @if (!form.controls.customerId.value && !editingLead) {
+          <p class="hint">Busque primeiro. Se a pessoa ainda não tiver cadastro, preencha os dados abaixo e ela será cadastrada como prospect.</p>
+        }
+        @if (matches.length) {
+          <div class="matches" role="status" aria-live="polite">
+            <strong>Já existe um cadastro parecido. É a mesma pessoa?</strong>
+            <ul>
+              @for (m of matches; track m.person.id) {
+                <li>
+                  <span><b>{{ m.person.nome }}</b> · {{ m.person.isCustomer ? 'Cliente' : 'Prospect' }} #{{ m.person.id }}
+                    <small>{{ matchReason[m.reason] }}{{ m.person.whatsapp || m.person.phone ? ' · ' + (m.person.whatsapp || m.person.phone) : '' }}</small></span>
+                  <button pButton type="button" size="small" severity="secondary" (click)="useMatch(m.person.id)">Usar este cadastro</button>
+                </li>
+              }
+            </ul>
+          </div>
+        }
         <div class="fields">
         @if (person?.isCustomer) {
           <a [routerLink]="['/clientes',person?.id]">{{person?.nome}} · Ver cliente</a>
