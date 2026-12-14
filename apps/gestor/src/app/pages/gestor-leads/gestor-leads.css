@@ -116,8 +116,8 @@ h1 {
 .view-toggle { display: inline-flex; border: 1px solid #bac9d0; margin-inline-start: auto; border-radius: .375rem; }
 .view-toggle button { display: inline-flex; align-items: center; gap: .375rem; padding: .5rem; cursor: pointer; font-size: .875rem; }
 .view-toggle button[aria-pressed=true] { color: #075955; background: #e3f4f3; }
-.board { display: flex; gap: .75rem; overflow-x: auto; align-items: flex-start; padding: 1rem; background: #f4f7f8; }
-.lane { flex: 0 0 min(16rem,88%); min-width: 0; }
+.board { display: flex; gap: .75rem; overflow-x: auto; align-items: stretch; min-height: 24rem; padding: 1rem; background: #f4f7f8; }
+.lane { flex: 0 0 min(16rem,88%); min-width: 0; padding-bottom: 2rem; border-radius: .5rem; }
 .lane h3 { display: flex; justify-content: space-between; align-items: center; gap: .5rem; border-bottom: 2px solid #b6cccf; margin: 0 0 .75rem; padding-bottom: .5rem; font-size: .875rem; font-weight: 650; }
 .lane h3 span, .lane-empty { color: #526e79; }
 .opportunity { display: grid; gap: .375rem; margin-bottom: .5rem; padding: .75rem; border: 1px solid #d5e0e5; border-radius: .375rem; background: white; font-size: .875rem; overflow-wrap: anywhere; }
