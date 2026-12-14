@@ -210,6 +210,10 @@ async function handleCustomers(event: HandlerEvent, id?: string, action?: string
     return json(await customerTimeline(Number(id)));
   }
 
+  if (id && action === 'links' && event.httpMethod === 'GET') {
+    return json(await personLinks(personId(id)));
+  }
+
   if (id && action === 'links' && event.httpMethod === 'POST') {
     return json(await savePersonLink(Number(id), await readJson(event)));
   }
@@ -243,6 +247,10 @@ async function handleLeads(event: HandlerEvent, id?: string, action?: string) {
     const body = await readJson(event);
     await updateLeadStatus(Number(id), normalizeCatalogStatus(body.status));
     return json({ ok: true });
+  }
+
+  if (id === 'report' && !action && event.httpMethod === 'GET') {
+    return json(await leadReport());
   }
 
   if (id === 'attention-count' && !action && event.httpMethod === 'GET') {
@@ -1040,6 +1048,45 @@ function crmFields(input: Record<string, unknown>) {
 }
 
 const STALE_LEAD_DAYS = 60;
+
+/** Indicadores do comercial: conversão por origem, motivos de perda, tempo até fechar e meses. */
+async function leadReport() {
+  const db = getDb();
+  const origins = await db.execute(sql`
+    select origin, count(*)::int as total,
+      count(*) filter (where stage = 'Fechado')::int as won,
+      count(*) filter (where stage = 'Perdido')::int as lost,
+      count(*) filter (where stage not in ('Fechado', 'Perdido'))::int as open
+    from public.leads where status = 'active' group by origin order by total desc`);
+  const reasons = await db.execute(sql`
+    select coalesce(nullif(loss_reason, ''), 'Sem motivo') as reason, count(*)::int as n
+    from public.leads where status = 'active' and stage = 'Perdido' group by 1 order by n desc`);
+  const [time] = await db.execute(sql`
+    select
+      percentile_cont(0.5) within group (order by d) filter (where stage = 'Fechado') as "wonMedian",
+      avg(d) filter (where stage = 'Fechado') as "wonAvg",
+      percentile_cont(0.5) within group (order by d) filter (where stage = 'Perdido') as "lostMedian",
+      count(*) filter (where stage = 'Fechado')::int as "wonCount"
+    from (select stage, greatest(closed_on - coalesce(attended_on, created_at::date), 0) as d
+          from public.leads where status = 'active' and stage in ('Fechado', 'Perdido') and closed_on is not null) t`);
+  const months = await db.execute(sql`
+    with m as (select to_char(d, 'YYYY-MM') as key from generate_series(
+      date_trunc('month', (now() at time zone 'America/Recife')::date) - interval '11 months',
+      date_trunc('month', (now() at time zone 'America/Recife')::date), interval '1 month') d)
+    select m.key,
+      (select count(*) from public.leads l where l.status = 'active'
+        and to_char(coalesce(l.attended_on, l.created_at::date), 'YYYY-MM') = m.key)::int as created,
+      (select count(*) from public.leads l where l.status = 'active' and l.stage = 'Fechado' and to_char(l.closed_on, 'YYYY-MM') = m.key)::int as won,
+      (select count(*) from public.leads l where l.status = 'active' and l.stage = 'Perdido' and to_char(l.closed_on, 'YYYY-MM') = m.key)::int as lost
+    from m order by m.key`);
+  const num = (v: unknown) => (v == null ? null : Math.round(Number(v)));
+  return {
+    origins: origins.map(r => ({ origin: String(r['origin']), total: Number(r['total']), won: Number(r['won']), lost: Number(r['lost']), open: Number(r['open']) })),
+    lossReasons: reasons.map(r => ({ reason: String(r['reason']), count: Number(r['n']) })),
+    timeToClose: { wonMedianDays: num(time?.['wonMedian']), wonAvgDays: num(time?.['wonAvg']), lostMedianDays: num(time?.['lostMedian']), wonCount: Number(time?.['wonCount'] ?? 0) },
+    months: months.map(r => ({ key: String(r['key']), created: Number(r['created']), won: Number(r['won']), lost: Number(r['lost']) })),
+  };
+}
 
 /** Mesma regra da visão "Para hoje": sem retorno, retorno vencido ou parado. */
 async function leadAttentionCount() {

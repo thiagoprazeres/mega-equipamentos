@@ -12,18 +12,22 @@ export type LeadOrigin =
   | 'whatsapp';
 
 // Persisted values also appear in the reconciled spreadsheet import.
-export const LEAD_STAGES = ['Novo', 'Em contato', 'Orçamento enviado', 'Negociação', 'Sem retorno', 'Fechado', 'Perdido'] as const;
+export const LEAD_STAGES = ['Novo', 'Orçamento enviado', 'Fechado', 'Perdido'] as const;
 export type LeadStage = typeof LEAD_STAGES[number];
 export const LEAD_STAGE_LABELS: Record<LeadStage, string> = {
-  Novo: 'Entrada', 'Em contato': 'Qualificação', 'Orçamento enviado': 'Proposta enviada',
-  'Negociação': 'Negociação', 'Sem retorno': 'Aguardando retorno', Fechado: 'Ganho', Perdido: 'Perdido',
+  Novo: 'Entrada', 'Orçamento enviado': 'Proposta enviada', Fechado: 'Ganho', Perdido: 'Perdido',
+};
+/** Etapas antigas, que ainda aparecem no histórico de movimentações. */
+const LEGACY_STAGE_LABELS: Record<string, string> = {
+  'Em contato': 'Qualificação', 'Negociação': 'Negociação', 'Sem retorno': 'Aguardando retorno',
 };
 export const LEAD_STAGE_OPTIONS = LEAD_STAGES.map(value => ({ value, label: LEAD_STAGE_LABELS[value] }));
 export function isLeadStage(value: unknown): value is LeadStage {
   return LEAD_STAGES.some(stage => stage === value);
 }
 export function leadStageLabel(value?: string | null): string {
-  return isLeadStage(value) ? LEAD_STAGE_LABELS[value] : value || LEAD_STAGE_LABELS.Novo;
+  if (isLeadStage(value)) return LEAD_STAGE_LABELS[value];
+  return (value && LEGACY_STAGE_LABELS[value]) || value || LEAD_STAGE_LABELS.Novo;
 }
 export function isClosedLead(stage?: string): boolean {
   return stage === 'Fechado' || stage === 'Perdido';

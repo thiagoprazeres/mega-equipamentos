@@ -100,9 +100,9 @@ describe('GestorLeadsPage', () => {
 
   it('filters the funnel and board by open returns, ignoring archived and closed records', async () => {
     service.listLeads.and.resolveTo([
-      {...leads[0], stage:'Em contato', followUpOn:'2000-01-01'},
+      {...leads[0], stage:'Orçamento enviado', followUpOn:'2000-01-01'},
       {...leads[1], stage:'Fechado', followUpOn:'2000-01-01'},
-      {...leads[2], stage:'Em contato', followUpOn:'2000-01-01'},
+      {...leads[2], stage:'Orçamento enviado', followUpOn:'2000-01-01'},
     ]);
     await fixture.componentInstance.ngOnInit();
     await settle();
@@ -182,5 +182,26 @@ describe('GestorLeadsPage', () => {
     expect(service.archiveLead).toHaveBeenCalledOnceWith(20);
     expect(view.textContent).toContain('Atendimento arquivado.');
     expect(view.querySelector('a[aria-label="Editar Ana Melo"]')).toBeNull();
+  });
+});
+
+describe('GestorLeadsPage · Quadro', () => {
+  it('ao soltar um card em outra coluna abre a movimentação com a etapa de destino', async () => {
+    TestBed.configureTestingModule({
+      imports: [GestorLeadsPage],
+      providers: [provideRouter([]), providePrimeNG(),
+        { provide: LeadService, useValue: { listLeads: async () => leads.map(l => ({ ...l })) } },
+        { provide: CatalogService, useValue: { listCategories: async () => [] } }],
+    });
+    const fixture = TestBed.createComponent(GestorLeadsPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const page = fixture.componentInstance;
+    const lead = page['rows']().find(r => r.status === 'active')!;
+    const event = { preventDefault: () => undefined, dataTransfer: null } as unknown as DragEvent;
+    page['startDrag'](event, lead);
+    page['dropCard'](event, 'Fechado');
+    expect(page['moveTarget']()?.id).toBe(lead.id);
+    expect(page['draftStage']).toBe('Fechado');
   });
 });

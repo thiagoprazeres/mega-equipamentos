@@ -13,7 +13,7 @@ import {
   LucideRotateCcw as RotateCcw,
   LucideSearch as Search,
   LucideChevronsUpDown as ChangeStage,
-  LucideColumns3 as Board, LucideTable2 as Grid, LucideMessageCircle as Chat,
+  LucideColumns3 as Board, LucideTable2 as Grid, LucideMessageCircle as Chat, LucideChartColumn as ChartIcon,
 } from '@lucide/angular';
 import { ButtonModule } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
@@ -28,7 +28,7 @@ import { Tag } from 'primeng/tag';
 import { Tooltip } from 'primeng/tooltip';
 
 import type { CatalogStatus } from '../../../../../../packages/catalogo/equipamento';
-import { LEAD_STAGE_OPTIONS, LEAD_LOSS_REASONS, leadStageLabel, isClosedLead, leadOriginLabel, type Lead } from '../../interfaces/lead';
+import { LEAD_STAGE_OPTIONS, LEAD_LOSS_REASONS, leadStageLabel, isClosedLead, leadOriginLabel, type Lead, type LeadStage } from '../../interfaces/lead';
 import { CatalogService } from '../../services/catalog.service';
 import { LeadService } from '../../services/lead.service';
 import { matchesSearchQuery } from '../../utils/search';
@@ -55,7 +55,7 @@ export class GestorLeadsPage implements OnInit {
   private readonly categoryNames = signal(new Map<number, string>());
   private readonly leads = signal<Lead[]>([]);
 
-  protected readonly icons = { Archive, Eye, Pencil, Plus, ReceiptText, RotateCcw, Search, ChangeStage, Board, Grid, Chat };
+  protected readonly icons = { Archive, Eye, Pencil, Plus, ReceiptText, RotateCcw, Search, ChangeStage, Board, Grid, Chat, Chart: ChartIcon };
   protected readonly staleDays = STALE_DAYS;
   protected readonly whatsapp = whatsappLink;
   /** "hoje": só o que pede ação (retorno vencido, sem retorno ou parado). */
@@ -169,6 +169,33 @@ export class GestorLeadsPage implements OnInit {
     this.draftReason = lead.lossReason || '';
     this.moveError = '';
     this.moveTarget.set(lead);
+  }
+
+  /** Arrastar no Quadro: soltar em outra coluna abre a movimentação já com a etapa de destino. */
+  protected readonly dragged = signal<Lead | null>(null);
+  protected readonly dragOver = signal<LeadStage | null>(null);
+
+  protected startDrag(event: DragEvent, lead: Lead): void {
+    this.dragged.set(lead);
+    event.dataTransfer?.setData('text/plain', String(lead.id));
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+  }
+
+  protected allowDrop(event: DragEvent, stage: LeadStage): void {
+    const lead = this.dragged();
+    if (!lead || lead.stage === stage) return;
+    event.preventDefault();
+    this.dragOver.set(stage);
+  }
+
+  protected dropCard(event: DragEvent, stage: LeadStage): void {
+    event.preventDefault();
+    const lead = this.dragged();
+    this.dragged.set(null);
+    this.dragOver.set(null);
+    if (!lead || lead.stage === stage) return;
+    this.openMove(lead);
+    this.draftStage = stage;
   }
 
   protected async saveMove(): Promise<void> {

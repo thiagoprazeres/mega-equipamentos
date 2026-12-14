@@ -137,3 +137,8 @@ h1 {
 .move-fields label { font-size: .875rem; font-weight: 600; }
 :host ::ng-deep .owner-select { min-width: 12rem; }
 .leads-list td .lead-name { display: block; max-width: 22rem; }
+.head-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+.opportunity[draggable="true"] { cursor: grab; }
+.opportunity.dragging { opacity: .4; }
+.lane.drop-target { outline: 2px dashed #004aad; outline-offset: -4px; background: #f5f9ff; border-radius: .5rem; }
