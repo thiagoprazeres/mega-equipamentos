@@ -300,6 +300,9 @@ async function handleCompanyProfile(event: HandlerEvent) {
 }
 
 async function handleRentalContracts(event: HandlerEvent, id?: string, action?: string) {
+  if (id === 'late' && !action && event.httpMethod === 'GET') return json(await listLateReturns());
+  if (id === 'late' && action === 'resolve' && event.httpMethod === 'POST') return json(await resolveLateReturns(await readJson(event)));
+
   if (id && action === 'status' && event.httpMethod === 'PATCH') {
     const body = await readJson(event);
     await updateRentalContractStatus(Number(id), normalizeContractStatus(body.status));
@@ -1364,6 +1367,53 @@ async function saveRentalContract(input: Record<string, unknown>) {
   });
 
   return mapContractRow(saved.contract, saved.items.map((item) => mapContractItemRow(item)));
+}
+
+/** Contratos ativos que passaram da data de fim sem baixa (devolução atrasada). */
+async function listLateReturns() {
+  const rows = await getDb().execute(sql`
+    select c.id, c.contract_number::text as number, c.customer_id as "customerId",
+      coalesce(p.nome, c.customer_name) as customer, c.end_date::text as "endDate",
+      ((now() at time zone 'America/Recife')::date - c.end_date)::int as "daysLate",
+      c.total_cents::bigint as "totalCents",
+      coalesce(nullif(p.whatsapp, ''), nullif(p.phone, ''), nullif(c.customer_phone, '')) as phone,
+      nullif(coalesce(nullif(c.worksite_address, ''), c.delivery_address), '') as address,
+      (select string_agg(i.quantity || '× ' || i.equipment_name, ', ' order by i.id)
+         from public.rental_contract_items i where i.contract_id = c.id) as items,
+      (select n.contract_number::text from public.rental_contracts n
+         where n.customer_id = c.customer_id and n.id <> c.id and n.status <> 'cancelled' and n.start_date >= c.end_date
+         order by n.start_date limit 1) as "laterContract"
+    from public.rental_contracts c left join public.customers p on p.id = c.customer_id
+    where c.status = 'active' and c.end_date < (now() at time zone 'America/Recife')::date
+    order by c.end_date desc, c.id desc`);
+  return rows.map(r => ({
+    id: Number(r['id']), number: String(r['number']), customerId: r['customerId'] == null ? null : Number(r['customerId']),
+    customer: String(r['customer'] ?? ''), endDate: String(r['endDate']), daysLate: Number(r['daysLate']),
+    totalCents: Number(r['totalCents'] ?? 0), phone: r['phone'] ? String(r['phone']) : null,
+    address: r['address'] ? String(r['address']) : '', items: r['items'] ? String(r['items']) : '',
+    laterContract: r['laterContract'] ? String(r['laterContract']) : null,
+  }));
+}
+
+/**
+ * Dá baixa em devoluções atrasadas: "returned" = equipamento coletado (SR/C);
+ * "renewed" = cliente renovou em outro contrato (CR). Só mexe em contrato ativo vencido.
+ */
+async function resolveLateReturns(input: Record<string, unknown>) {
+  const ids = Array.isArray(input.ids) ? [...new Set(input.ids.map(Number))] : [];
+  if (!ids.length || ids.length > 1000 || ids.some(v => !Number.isSafeInteger(v) || v <= 0 || v > 2147483647)) {
+    throw httpError(400, 'Selecione os contratos.');
+  }
+  const outcome = input.outcome === 'renewed' ? 'renewed' : input.outcome === 'returned' ? 'returned' : null;
+  if (!outcome) throw httpError(400, 'Informe se foi coletado ou renovado.');
+  const [status, code] = outcome === 'returned' ? ['returned', 'SR/C'] : ['closed', 'CR'];
+  const rows = await getDb().execute(sql`
+    update public.rental_contracts
+    set status = ${status}, operational_code = ${code}, updated_at = now()
+    where id in (${sql.join(ids.map(v => sql`${v}`), sql`, `)})
+      and status = 'active' and end_date < (now() at time zone 'America/Recife')::date
+    returning id`);
+  return { updated: rows.length };
 }
 
 async function updateRentalContractStatus(id: number, status: RentalContractStatus) {

@@ -39,7 +39,7 @@ export function buildAlerts(s: DashboardSummary, money: (cents: number) => strin
     r.overdueCount > 0 && { label: plural(r.overdueCount, 'parcela vencida', 'parcelas vencidas'), detail: money(r.overdueCents),
       link: '/financeiro/contas-a-receber', icon: LucideCircleAlert, severity: 'danger' },
     o.lateReturns > 0 && { label: plural(o.lateReturns, 'devolução atrasada', 'devoluções atrasadas'), detail: 'Contratos ativos após o fim',
-      link: '/contratos', icon: LucideTruck, severity: 'danger' },
+      link: '/contratos/devolucoes-atrasadas', icon: LucideTruck, severity: 'danger' },
     r.reviewCount > 0 && { label: plural(r.reviewCount, 'parcela em revisão', 'parcelas em revisão'), detail: 'Conferir conciliação',
       link: '/financeiro/contas-a-receber', icon: LucideFileSearch, severity: 'warn' },
     v.followUps > 0 && { label: plural(v.followUps, 'atendimento para retornar', 'atendimentos para retornar'), detail: 'Retorno até hoje',

@@ -3,7 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Tooltip } from 'primeng/tooltip';
 import { LucideDynamicIcon, LucideBanknote, LucideChevronDown, LucideClipboardList,
-  LucideFileText, LucideHandCoins, LucideLayoutDashboard, LucidePackage, LucideSettings,
+  LucideFileText, LucideTruck, LucideHandCoins, LucideLayoutDashboard, LucidePackage, LucideSettings,
   LucideMessagesSquare, LucideUsersRound, LucideReceipt, LucideTags, LucideList,
   LucideListChecks, LucidePanelLeftClose, LucideExternalLink, type LucideIcon } from '@lucide/angular';
 import { UserAvatarComponent } from '../user-avatar/user-avatar';
@@ -101,7 +101,7 @@ export class GestorNavComponent {
   protected readonly groups: NavGroup[] = [
     { label: 'Comercial', links: [link('Atendimentos', '/atendimentos', LucideMessagesSquare), link('Clientes', '/clientes', LucideUsersRound),
       link('Orçamentos', '/orcamentos', LucideClipboardList)] },
-    { label: 'Operacional', links: [link('Contratos', '/contratos', LucideFileText), link('Estoque', '/equipamentos', LucidePackage)] },
+    { label: 'Operacional', links: [link('Contratos', '/contratos', LucideFileText, true), link('Devoluções', '/contratos/devolucoes-atrasadas', LucideTruck), link('Estoque', '/equipamentos', LucidePackage)] },
     { label: 'Financeiro', links: [link('Visão geral', '/financeiro', LucideBanknote, true),
       link('Contas a receber', '/financeiro/contas-a-receber', LucideHandCoins),
       link('Contas a pagar', '/financeiro/contas-a-pagar', LucideReceipt), link('Lançamentos', '/financeiro/lancamentos', LucideList),

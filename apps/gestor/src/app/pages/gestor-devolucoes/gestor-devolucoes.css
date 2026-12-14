@@ -1,0 +1,17 @@
+.page { display: grid; gap: 1rem; padding: 1.5rem; max-width: 90rem; margin: 0 auto; }
+.eyebrow { font-size: .8125rem; font-weight: 600; color: #004aad; }
+h1 { font-size: 1.75rem; font-weight: 800; color: #0f172a; }
+.lead { margin-top: .25rem; color: #475569; font-size: .9375rem; max-width: 52rem; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; }
+.toggle-later { display: inline-flex; align-items: center; gap: .5rem; font-size: .875rem; cursor: pointer; }
+.search { flex: 1 1 16rem; max-width: 24rem; margin-left: auto; }
+.bulk { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .625rem .875rem; border-radius: .625rem;
+  background: #eef4ff; border: 1px solid #c7dafc; font-size: .875rem; font-weight: 600; color: #004aad; }
+.bulk span { margin-right: .5rem; }
+td small { display: block; font-size: .75rem; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 30rem; }
+.who a, .what a { font-weight: 600; color: var(--p-primary-color); }
+.who a { display: block; max-width: 18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+td p-tag { margin-left: .375rem; }
+.row-actions { display: flex; justify-content: flex-end; gap: .25rem; white-space: nowrap; }
+.muted { color: #94a3b8; }
+.empty { padding: 2rem; text-align: center; color: #64748b; }
