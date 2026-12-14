@@ -201,7 +201,7 @@ export class GestorOrcamentoFormPage implements OnInit {
   }
 
   protected changeQuoteRentalPeriodCount() {
-    this.repriceQuoteItemsForBillingPeriod(this.form.controls.billingPeriod.value);
+    this.recalculateItemTotals();
     void this.loadAvailability();
   }
 
@@ -594,6 +594,37 @@ export class GestorOrcamentoFormPage implements OnInit {
     });
   }
 
+  /** Preço da tabela do equipamento para o período atual. */
+  protected tablePrice(item: RentalQuoteItem): number | null {
+    const equipment = this.equipments.find((candidate) => candidate.id === item.equipmentId);
+    return equipment?.precos?.[PRICE_FIELD_BY_PERIOD[this.form.controls.billingPeriod.value]] ?? null;
+  }
+
+  /** Muda o preço só neste orçamento; o cadastro do equipamento não é alterado. */
+  protected setItemPrice(index: number, text: string) {
+    const cents = parsePriceCents(text);
+    if (cents === null) {
+      this.quoteItems = [...this.quoteItems];
+      return;
+    }
+    this.quoteItems = this.quoteItems.map((item, i) => (i === index ? { ...item, unitPriceCents: cents } : item));
+    this.recalculateItemTotals();
+  }
+
+  protected resetItemPrice(index: number) {
+    const price = this.tablePrice(this.quoteItems[index]!);
+    if (price !== null) this.setItemPrice(index, String(price / 100).replace('.', ','));
+  }
+
+  protected priceInput(cents: number): string {
+    return (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  private recalculateItemTotals() {
+    const count = this.currentRentalPeriodCount();
+    this.quoteItems = this.quoteItems.map((item) => ({ ...item, totalPriceCents: item.unitPriceCents * item.quantity * count }));
+  }
+
   private repriceQuoteItemsForBillingPeriod(billingPeriod: RentalBillingPeriod) {
     this.quoteItems = this.itemsForQuoteBillingPeriod(billingPeriod);
   }
@@ -722,4 +753,12 @@ function dateInputValue(value: Date): string {
 function formatBr(iso: string): string {
   const [y, m, d] = iso.split('-');
   return `${d}/${m}/${y}`;
+}
+
+/** "1.234,56", "12,5" ou "R$ 30" em centavos; null se não for um valor válido. */
+export function parsePriceCents(text: string): number | null {
+  const clean = text.replace(/[R$\s]/g, '');
+  if (!/^\d{1,3}(\.\d{3})*(,\d{1,2})?$|^\d+(,\d{1,2})?$/.test(clean)) return null;
+  const cents = Math.round(Number(clean.replace(/\./g, '').replace(',', '.')) * 100);
+  return cents <= 100_000_000 ? cents : null;
 }
