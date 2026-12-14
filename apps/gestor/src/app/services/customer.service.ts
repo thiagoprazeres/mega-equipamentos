@@ -20,6 +20,15 @@ export interface CustomerEditorInput {
   status?: CatalogStatus;
 }
 
+export type TimelineKind = 'lead' | 'quote' | 'contract' | 'charge' | 'receivable';
+export interface TimelineEvent {
+  kind: TimelineKind; id: number; date: string | null; status: string; cents: number | null;
+  number: string | null; until: string | null; detail: string;
+}
+export interface CustomerTimeline {
+  customer: Customer; rentedCents: number; firstContractOn: string | null; events: TimelineEvent[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class CustomerService {
   private readonly api = inject(GestorApiService);
@@ -30,6 +39,10 @@ export class CustomerService {
 
   async listCustomers(includeArchived = false): Promise<Customer[]> {
     return this.api.request<Customer[]>(`/customers${includeArchived ? '?includeArchived=1' : ''}`);
+  }
+
+  getTimeline(id: number): Promise<CustomerTimeline> {
+    return this.api.request<CustomerTimeline>(`/customers/${id}/timeline`);
   }
 
   async saveCustomer(input: CustomerEditorInput): Promise<Customer> {

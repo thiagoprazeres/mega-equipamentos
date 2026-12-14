@@ -206,6 +206,10 @@ async function handleCustomers(event: HandlerEvent, id?: string, action?: string
     }
   }
 
+  if (id && action === 'timeline' && event.httpMethod === 'GET') {
+    return json(await customerTimeline(Number(id)));
+  }
+
   if (id && action === 'status' && event.httpMethod === 'PATCH') {
     const body = await readJson(event);
     await updateCustomerStatus(Number(id), normalizeCatalogStatus(body.status));
@@ -796,6 +800,56 @@ async function customerStats() {
     });
   }
   return stats;
+}
+
+/** Ficha do cliente: cadastro, resumo e eventos (leads, orçamentos, contratos, cobranças). */
+async function customerTimeline(id: number) {
+  if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) throw httpError(400, 'Cliente inválido.');
+  const db = getDb();
+  const [row] = await db.select().from(customers).where(eq(customers.id, id));
+  if (!row) throw httpError(404, 'Cliente não encontrado.');
+  const contacts = await db.execute(sql`select id, name from public.person_contacts where person_id = ${id} order by name`);
+  const stats = (await customerStats()).get(id);
+  const [totals] = await db.execute(sql`
+    select coalesce(sum(total_cents), 0)::bigint as "rentedCents", min(start_date)::text as "firstContractOn"
+    from public.rental_contracts where customer_id = ${id} and status not in ('cancelled', 'draft')`);
+  const events = await db.execute(sql`
+    select * from (
+      select 'lead' as kind, l.id, coalesce(l.attended_on, l.created_at::date)::text as date,
+        l.stage as status, null::bigint as cents, null::text as number, null::text as until,
+        concat_ws(' · ', nullif(l.interest_category_name, ''), nullif(l.origin, ''),
+          nullif(l.contact_name, ''), nullif(l.loss_reason, '')) as detail
+      from public.leads l where l.customer_id = ${id}
+      union all
+      select 'quote', q.id, q.created_at::date::text, q.status, q.total_cents::bigint, q.quote_number::text,
+        q.valid_until::text, nullif(q.worksite_address, '')
+      from public.rental_quotes q where q.customer_id = ${id}
+      union all
+      select 'contract', c.id, c.start_date::text, c.status, c.total_cents::bigint, c.contract_number::text,
+        c.end_date::text, nullif(coalesce(nullif(c.worksite_address, ''), c.delivery_address), '')
+      from public.rental_contracts c where c.customer_id = ${id}
+      union all
+      select 'charge', p.id, coalesce(p.paid_at::date, p.due_date)::text, p.status,
+        coalesce(p.paid_amount_cents, p.amount_cents)::bigint, c.contract_number::text, p.due_date::text,
+        nullif(p.invoice_number, '')
+      from public.invoice_pix_charges p join public.rental_contracts c on c.id = p.contract_id
+      where c.customer_id = ${id}
+      union all
+      select 'receivable', a.id, a.due_date::text, case when a.paid then 'paid' else 'open' end,
+        a.original_amount_cents::bigint, a.contract_number::text, a.due_date::text, null
+      from reconciliation.open_receivables a where a.customer_id = ${id}
+    ) e order by date desc nulls last, kind, id desc`);
+  return {
+    customer: { ...mapCustomerRow(row), contacts: contacts.map(c => ({ id: Number(c['id']), name: String(c['name']) })), ...stats },
+    rentedCents: Number(totals?.['rentedCents'] ?? 0),
+    firstContractOn: totals?.['firstContractOn'] ? String(totals['firstContractOn']) : null,
+    events: events.map(e => ({
+      kind: String(e['kind']), id: Number(e['id']), date: e['date'] ? String(e['date']) : null,
+      status: String(e['status'] ?? ''), cents: e['cents'] == null ? null : Number(e['cents']),
+      number: e['number'] ? String(e['number']) : null, until: e['until'] ? String(e['until']) : null,
+      detail: e['detail'] ? String(e['detail']) : '',
+    })),
+  };
 }
 
 function documentType(document: string) {
