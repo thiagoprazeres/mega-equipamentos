@@ -1,5 +1,5 @@
 const LOWER_WORDS = new Set(['e', 'de', 'da', 'do', 'das', 'dos', 'a', 'o', 'em', 'com', 'para', 'por']);
-const KEEP_UPPER = /^(LTDA|ME|EPP|EIRELI|SA|S\/A|CNPJ|CPF|PE|PB|AL|RN|BA|SP|RJ|MG|II|III|IV)$/;
+const KEEP_UPPER = /^(LTDA|ME|EPP|EIRELI|SPE|SA|S\/A|CNPJ|CPF|PE|PB|AL|RN|BA|SP|RJ|MG|II|III|IV)$/;
 
 /**
  * Deixa nomes cadastrados em CAIXA ALTA em formato de título ("JOÃO DA SILVA" → "João da Silva").

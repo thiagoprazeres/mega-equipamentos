@@ -34,6 +34,7 @@ import type { CatalogStatus } from '../../../../../../packages/catalogo/equipame
 import { AuthService } from '../../services/auth.service';
 import { CustomerService, CustomerEditorInput } from '../../services/customer.service';
 import { matchesSearchQuery } from '../../utils/search';
+import { displayCase } from '../../utils/text-case';
 
 const CUSTOMERS_LOAD_TIMEOUT_MS = 4500;
 const formattingMaskedElements = new WeakSet<MaskitoElement>();
@@ -99,6 +100,7 @@ export class GestorClientesPage implements OnInit {
   protected readonly RotateCcw = RotateCcw;
   protected readonly Save = Save;
   protected readonly Search = Search;
+  protected readonly nice = displayCase;
   protected readonly personTypes = [
     { value: 'PF', label: 'Pessoa física' }, { value: 'PJ', label: 'Pessoa jurídica' }
   ];
