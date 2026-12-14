@@ -136,6 +136,12 @@ export const routes: Routes = [
     title: 'Contratos | Área Gestora Mega Equipamentos',
   },
   {
+    path: 'hoje',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-hoje/gestor-hoje').then(m => m.GestorHojePage),
+    title: 'Hoje | Área Gestora Mega Equipamentos',
+  },
+  {
     path: 'contratos/devolucoes-atrasadas',
     canActivate: [gestorAuthGuard],
     loadComponent: () => import('./pages/gestor-devolucoes/gestor-devolucoes').then(m => m.GestorDevolucoesPage),

@@ -118,6 +118,8 @@ export const handler = async (event: HandlerEvent): Promise<ResponseShape> => {
         if (id === 'resolve') return await requireMethod(event, 'POST', () => resolveReceivable(event, actor));
         if (id) throw httpError(404, 'Recurso não encontrado.');
         return await requireMethod(event, 'GET', listReceivables);
+      case 'today':
+        return await requireMethod(event, 'GET', async () => json(await operationsToday(event)));
       case 'dashboard':
         return await requireMethod(event, 'GET', dashboardSummary);
       case 'financial-categories':
@@ -310,6 +312,7 @@ async function handleCompanyProfile(event: HandlerEvent) {
 async function handleRentalContracts(event: HandlerEvent, id?: string, action?: string) {
   if (id === 'late' && !action && event.httpMethod === 'GET') return json(await listLateReturns());
   if (id === 'late' && action === 'resolve' && event.httpMethod === 'POST') return json(await resolveLateReturns(await readJson(event)));
+  if (id && action === 'delivered' && event.httpMethod === 'POST') return json(await markDelivered(Number(id), await readJson(event)));
 
   if (id && action === 'status' && event.httpMethod === 'PATCH') {
     const body = await readJson(event);
@@ -1416,6 +1419,72 @@ async function saveRentalContract(input: Record<string, unknown>) {
   return mapContractRow(saved.contract, saved.items.map((item) => mapContractItemRow(item)));
 }
 
+/** Marca (ou desfaz) a entrega do equipamento ao cliente. */
+async function markDelivered(id: number, input: Record<string, unknown>) {
+  if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) throw httpError(400, 'Contrato inválido.');
+  const undo = input.delivered === false;
+  const rows = await getDb().execute(sql`
+    update public.rental_contracts
+    set delivered_at = ${undo ? null : sql`now()`}, updated_at = now(),
+      status = case when status = 'draft' and ${!undo} then 'active' else status end
+    where id = ${id} and status in ('active', 'draft')
+    returning delivered_at::text as "deliveredAt", status`);
+  if (!rows.length) throw httpError(409, 'Só dá para registrar entrega de contrato ativo ou em rascunho.');
+  return { deliveredAt: rows[0]['deliveredAt'] ? String(rows[0]['deliveredAt']) : null, status: String(rows[0]['status']) };
+}
+
+/** Tudo o que a operação precisa fazer num dia: entregas, coletas, cobranças e retornos. */
+async function operationsToday(event: HandlerEvent) {
+  const db = getDb();
+  const [today] = await db.execute(sql`select (now() at time zone 'America/Recife')::date::text as d`);
+  const requested = queryValue(event, 'date');
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : String(today['d']);
+  const contract = (where: ReturnType<typeof sql>) => db.execute(sql`
+    select c.id, c.contract_number::text as number, c.customer_id as "customerId",
+      coalesce(p.nome, c.customer_name) as customer, c.status, c.start_date::text as "startDate", c.end_date::text as "endDate",
+      c.delivered_at::text as "deliveredAt", c.returned_at::text as "returnedAt", c.total_cents::bigint as "totalCents",
+      coalesce(nullif(p.whatsapp, ''), nullif(p.phone, ''), nullif(c.customer_phone, '')) as phone,
+      nullif(coalesce(nullif(c.worksite_address, ''), c.delivery_address), '') as address,
+      (select string_agg(i.quantity || '× ' || i.equipment_name, ', ' order by i.id)
+         from public.rental_contract_items i where i.contract_id = c.id) as items
+    from public.rental_contracts c left join public.customers p on p.id = c.customer_id
+    where ${where} order by customer, c.id`);
+  const [deliveries, pickups, receivables, [counts]] = await Promise.all([
+    contract(sql`c.start_date = ${day}::date and c.status in ('active', 'draft')`),
+    contract(sql`c.end_date = ${day}::date and (c.status = 'active' or (c.status in ('returned', 'closed') and c.returned_at is not null and c.end_date = ${day}::date))`),
+    db.execute(sql`
+      select a.id, a.contract_number::text as contract, a.customer_id as "customerId", p.nome as customer,
+        a.due_date::text as "dueDate", a.original_amount_cents::bigint as cents
+      from reconciliation.open_receivables a left join public.customers p on p.id = a.customer_id
+      where not a.paid and a.due_date = ${day}::date order by p.nome`),
+    db.execute(sql`
+      select
+        (select count(*) from public.rental_contracts where status = 'active' and end_date < ${String(today['d'])}::date)::int as "lateReturns",
+        (select count(*) from reconciliation.open_receivables where not paid and due_date < ${String(today['d'])}::date)::int as "overdueCount",
+        (select coalesce(sum(original_amount_cents), 0) from reconciliation.open_receivables where not paid and due_date < ${String(today['d'])}::date)::bigint as "overdueCents",
+        (select count(*) from public.leads where status = 'active' and stage not in ('Fechado', 'Perdido')
+          and (follow_up_on is null or follow_up_on <= ${String(today['d'])}::date))::int as "followUps"`),
+  ]);
+  const mapContract = (r: Record<string, unknown>) => ({
+    id: Number(r['id']), number: String(r['number']), customerId: r['customerId'] == null ? null : Number(r['customerId']),
+    customer: String(r['customer'] ?? ''), status: String(r['status']), startDate: String(r['startDate']), endDate: String(r['endDate']),
+    deliveredAt: r['deliveredAt'] ? String(r['deliveredAt']) : null, returnedAt: r['returnedAt'] ? String(r['returnedAt']) : null,
+    totalCents: Number(r['totalCents'] ?? 0), phone: r['phone'] ? String(r['phone']) : null,
+    address: r['address'] ? String(r['address']) : '', items: r['items'] ? String(r['items']) : '',
+  });
+  return {
+    date: day, today: String(today['d']),
+    deliveries: deliveries.map(mapContract),
+    pickups: pickups.map(mapContract),
+    receivables: receivables.map(r => ({
+      id: Number(r['id']), contract: String(r['contract'] ?? ''), customerId: r['customerId'] == null ? null : Number(r['customerId']),
+      customer: String(r['customer'] ?? ''), dueDate: String(r['dueDate']), cents: Number(r['cents'] ?? 0),
+    })),
+    lateReturns: Number(counts['lateReturns']), overdueCount: Number(counts['overdueCount']),
+    overdueCents: Number(counts['overdueCents']), followUps: Number(counts['followUps']),
+  };
+}
+
 /** Contratos ativos que passaram da data de fim sem baixa (devolução atrasada). */
 async function listLateReturns() {
   const rows = await getDb().execute(sql`
@@ -1456,9 +1525,10 @@ async function resolveLateReturns(input: Record<string, unknown>) {
   const [status, code] = outcome === 'returned' ? ['returned', 'SR/C'] : ['closed', 'CR'];
   const rows = await getDb().execute(sql`
     update public.rental_contracts
-    set status = ${status}, operational_code = ${code}, updated_at = now()
+    set status = ${status}, operational_code = ${code}, updated_at = now(),
+      returned_at = case when ${status} = 'returned' then now() else returned_at end
     where id in (${sql.join(ids.map(v => sql`${v}`), sql`, `)})
-      and status = 'active' and end_date < (now() at time zone 'America/Recife')::date
+      and status = 'active' and end_date <= (now() at time zone 'America/Recife')::date
     returning id`);
   return { updated: rows.length };
 }

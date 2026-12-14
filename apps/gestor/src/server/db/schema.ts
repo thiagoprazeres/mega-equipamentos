@@ -291,6 +291,8 @@ export const rentalContracts = pgTable('rental_contracts', {
     .notNull()
     .default('SR')
     .$type<RentalOperationalCode>(),
+  deliveredAt: timestamp('delivered_at', { withTimezone: true, mode: 'string' }),
+  returnedAt: timestamp('returned_at', { withTimezone: true, mode: 'string' }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (table) => [

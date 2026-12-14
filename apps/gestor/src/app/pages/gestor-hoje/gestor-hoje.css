@@ -1,0 +1,28 @@
+.page { display: grid; gap: 1rem; padding: 1.5rem; max-width: 90rem; margin: 0 auto; }
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+.eyebrow { font-size: .8125rem; font-weight: 600; color: #004aad; }
+h1 { font-size: 1.75rem; font-weight: 800; color: #0f172a; }
+.date { color: #475569; font-size: .9375rem; }
+.day-nav { display: flex; gap: .375rem; }
+.pending { display: flex; flex-wrap: wrap; gap: .5rem; }
+.chip { display: inline-flex; gap: .375rem; align-items: center; padding: .375rem .75rem; border-radius: 999px; font-size: .8125rem; border: 1px solid; }
+.chip.danger { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+.chip.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.chip:hover { filter: brightness(.97); }
+.columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+@media (max-width: 64rem) { .columns { grid-template-columns: 1fr; } }
+.card { background: #fff; border: 1px solid #e2e8f0; border-radius: .75rem; padding: 1rem 1.25rem; }
+h2 { display: flex; align-items: center; gap: .5rem; font-size: 1rem; font-weight: 700; color: #0f172a; }
+.count { padding: 0 .5rem; border-radius: 999px; background: #eef4ff; color: #004aad; font-size: .75rem; }
+.sum { margin-left: auto; font-size: .875rem; color: #0f172a; }
+.hint { font-size: .8125rem; color: #64748b; margin: .125rem 0 .5rem; }
+.list li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .75rem 0; border-top: 1px solid #f1f5f9; }
+.list li:first-child { border-top: 0; }
+.list li.done .info { opacity: .6; }
+.info { min-width: 0; display: grid; gap: .125rem; }
+.who { font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.who:hover { color: #004aad; }
+.info small { font-size: .75rem; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.info small a { color: #004aad; font-weight: 600; }
+.actions { display: flex; align-items: center; gap: .375rem; flex-shrink: 0; }
+.empty { justify-content: center !important; color: #94a3b8; font-size: .875rem; }
