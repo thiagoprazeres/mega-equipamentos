@@ -28,6 +28,13 @@ import { StaffUserService } from '../../services/staff-user.service';
 
 const LEAD_FORM_LOAD_TIMEOUT_MS = 6500;
 
+/** Data padrão do primeiro retorno de um lead novo: daqui a 2 dias (AAAA-MM-DD, fuso de Recife). */
+export function defaultFollowUp(today = new Date()): string {
+  const d = new Date(today.toLocaleString('en-US', { timeZone: 'America/Recife' }));
+  d.setDate(d.getDate() + 2);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 @Component({
   selector: 'app-gestor-lead-form',
   standalone: true,
@@ -210,7 +217,7 @@ export class GestorLeadFormPage implements OnInit {
       if (this.form.invalid) {
         const c = this.form.controls;
         this.errorMessage = c.followUpOn.invalid ? 'Agende a data do próximo retorno.'
-          : c.nome.invalid ? 'Informe o nome da pessoa ou empresa.' : 'Confira o formato do e-mail.';
+          : c.nome.invalid ? 'Informe o nome do lead.' : 'Confira o formato do e-mail.';
       }
       return;
     }
@@ -221,8 +228,8 @@ export class GestorLeadFormPage implements OnInit {
 
     try {
       const value = this.form.getRawValue();
-      if (!value.equipmentIds?.length && !value.interestCategoryIds?.length && !this.editingLead?.interestCategoryName && !this.editingLead?.history) {
-        this.errorMessage = 'Selecione um equipamento ou grupo de interesse.';
+      if (!this.editingLead && !this.person && !value.phone?.trim() && !value.whatsapp?.trim() && !value.email?.trim()) {
+        this.errorMessage = 'Informe um contato do lead: WhatsApp, telefone ou e-mail.';
         return;
       }
       if (!isClosedLead(value.stage) && !value.followUpOn) {
@@ -361,6 +368,8 @@ export class GestorLeadFormPage implements OnInit {
       origin: 'whatsapp',
       interestCategoryIds: [],
       notes: '',
+      // Sondagem também tem retorno: já vem agendada para daqui a 2 dias.
+      followUpOn: defaultFollowUp(),
     });
   }
 

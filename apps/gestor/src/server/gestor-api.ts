@@ -1129,8 +1129,9 @@ async function saveLead(input: Record<string, unknown>) {
   const groupNames = groupIds.map(gid => groups.find(g => g.id === gid)!.nome).join(', ');
   const interestCategoryId = groupIds[0] ?? null;
 
-  if (!id && !groupIds.length && !equipmentIds?.length) {
-    throw httpError(400, 'Selecione um equipamento ou grupo de interesse.');
+  // Sondagem: basta o nome e um contato. Interesse é opcional.
+  if (!id && !input.customerId && ![input.phone, input.whatsapp, input.email].some(v => textInput(v))) {
+    throw httpError(400, 'Informe um contato do lead: WhatsApp, telefone ou e-mail.');
   }
   if (input.closedOn && input.attendedOn && textInput(input.closedOn) < textInput(input.attendedOn)) {
     throw httpError(400, 'O fechamento não pode ser anterior ao atendimento.');

@@ -5,7 +5,7 @@
   @else if (loadFailed) { <p role="alert">{{errorMessage}}</p> }
   @else {
     <form [formGroup]="form" (ngSubmit)="saveLead()">
-      <fieldset><legend>Quem é</legend>
+      <fieldset><legend>Lead</legend>
         @if (person) {
           <div class="person-card">
             <div>
