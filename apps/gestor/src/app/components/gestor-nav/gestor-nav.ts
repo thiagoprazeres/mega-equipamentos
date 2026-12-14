@@ -8,7 +8,7 @@ import { LucideDynamicIcon, LucideBanknote, LucideChevronDown, LucideClipboardLi
   LucideListChecks, LucidePanelLeftClose, LucideExternalLink, type LucideIcon } from '@lucide/angular';
 import { UserAvatarComponent } from '../user-avatar/user-avatar';
 import { AuthService } from '../../services/auth.service';
-import { ReviewCount } from '../../services/review-count';
+import { LeadAttentionCount, ReviewCount } from '../../services/review-count';
 
 declare const MEGA_VERSION: string;
 
@@ -77,6 +77,9 @@ const STORAGE = 'mega.nav.closed';
         @if (item.path === '/financeiro/contas-a-receber' && reviews.count()) {
           <span class="badge" title="Parcelas em revisão">{{ reviews.count() }}</span>
         }
+        @if (item.path === '/atendimentos' && leads.count()) {
+          <span class="badge" title="Atendimentos para hoje">{{ leads.count() }}</span>
+        }
       </a>
     </ng-template>`,
   styleUrl: './gestor-nav.css'
@@ -90,6 +93,7 @@ export class GestorNavComponent {
   protected readonly panel = LucidePanelLeftClose;
   protected readonly external = LucideExternalLink;
   protected readonly reviews = inject(ReviewCount);
+  protected readonly leads = inject(LeadAttentionCount);
   protected readonly name = signal('Usuário');
   protected readonly avatar = signal<string | undefined>(undefined);
   protected readonly version = typeof MEGA_VERSION === 'string' ? 'v' + MEGA_VERSION : '';
@@ -115,6 +119,7 @@ export class GestorNavComponent {
       this.avatar.set(typeof picture === 'string' && picture.startsWith('https://') ? picture : undefined);
     }).catch(() => {});
     this.reviews.refresh();
+    this.leads.refresh();
   }
 
   protected isOpen(group: NavGroup): boolean {

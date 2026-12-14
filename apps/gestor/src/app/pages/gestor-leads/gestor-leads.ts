@@ -1,5 +1,6 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { LeadAttentionCount } from '../../services/review-count';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
@@ -48,6 +49,9 @@ const formatBRL = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: '
 export class GestorLeadsPage implements OnInit {
   private readonly catalogService = inject(CatalogService);
   private readonly leadService = inject(LeadService);
+  private readonly navCount = inject(LeadAttentionCount);
+  // Mantém o badge do menu igual à contagem desta tela depois de cada mudança.
+  private readonly syncNav = effect(() => { if (!this.loading()) this.navCount.count.set(this.attentionCount()); });
   private readonly categoryNames = signal(new Map<number, string>());
   private readonly leads = signal<Lead[]>([]);
 

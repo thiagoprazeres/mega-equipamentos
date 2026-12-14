@@ -245,6 +245,10 @@ async function handleLeads(event: HandlerEvent, id?: string, action?: string) {
     return json({ ok: true });
   }
 
+  if (id === 'attention-count' && !action && event.httpMethod === 'GET') {
+    return json(await leadAttentionCount());
+  }
+
   if (id === 'close-stale' && !action && event.httpMethod === 'POST') {
     return json(await closeStaleLeads());
   }
@@ -1022,6 +1026,15 @@ function crmFields(input: Record<string, unknown>) {
 }
 
 const STALE_LEAD_DAYS = 60;
+
+/** Mesma regra da visão "Para hoje": sem retorno, retorno vencido ou parado. */
+async function leadAttentionCount() {
+  const [row] = await getDb().execute(sql`
+    select count(*)::int as n from public.leads
+    where status = 'active' and stage not in ('Fechado', 'Perdido')
+      and (follow_up_on is null or follow_up_on <= (now() at time zone 'America/Recife')::date)`);
+  return Number(row?.['n'] ?? 0);
+}
 
 async function saveLead(input: Record<string, unknown>) {
   const id = optionalNumber(input.id);
