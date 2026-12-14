@@ -5,10 +5,16 @@
         <p class="leads-section">Comercial</p>
         <h1 id="leads-title">Atendimentos</h1>
       </div>
+      <div class="head-actions">
+      <a pButton severity="secondary" variant="outlined" routerLink="/atendimentos/relatorio">
+        <svg [lucideIcon]="icons.Chart" class="size-4" aria-hidden="true"></svg>
+        <span pButtonLabel>Relatório</span>
+      </a>
       <a pButton routerLink="/atendimentos/novo">
         <svg [lucideIcon]="icons.Plus" class="size-4" aria-hidden="true"></svg>
         <span pButtonLabel>Novo atendimento</span>
       </a>
+      </div>
     </header>
 
     @if (loadError()) {
@@ -74,10 +80,12 @@
       @if (viewMode() === 'board') {
         <div class="board" aria-label="Quadro de negociações" tabindex="0">
           @for (lane of lanes(); track lane.value) {
-            <section class="lane">
+            <section class="lane" [class.drop-target]="dragOver() === lane.value" [attr.aria-label]="'Etapa ' + lane.label"
+              (dragover)="allowDrop($event, lane.value)" (dragleave)="dragOver.set(null)" (drop)="dropCard($event, lane.value)">
               <h3>{{lane.label}} <span>{{lane.count}}</span></h3>
               @for (lead of lane.cards; track lead.id) {
-                <article class="opportunity">
+                <article class="opportunity" [attr.draggable]="lead.status !== 'archived'" [class.dragging]="dragged()?.id === lead.id"
+                  (dragstart)="startDrag($event, lead)" (dragend)="dragged.set(null); dragOver.set(null)">
                   <a [routerLink]="['/atendimentos',lead.id]" class="lead-name">{{lead.nome}}</a>
                   @if (lead.contactName) { <p>{{lead.contactName}}</p> }
                   <p>{{lead.interest}}</p>

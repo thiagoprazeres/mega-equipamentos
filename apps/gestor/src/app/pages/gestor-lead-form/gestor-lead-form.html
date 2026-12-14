@@ -15,10 +15,10 @@
             @if (!editingLead) { <button pButton type="button" size="small" variant="text" (click)="clearPerson()"><span pButtonLabel>Trocar</span></button> }
           </div>
           <div class="fields">
-            <div class="field"><label for="contactId">Falou com</label>
-              <p-select inputId="contactId" formControlName="contactId" [options]="contactOptions()" optionLabel="name" optionValue="id"
-                (onChange)="form.controls.contactName.setValue('')" fluid appendTo="body" /></div>
-            @if (!form.controls.contactId.value) {
+            <div class="field"><label for="contactKey">Falou com</label>
+              <p-select inputId="contactKey" [options]="contactOptions()" optionLabel="label" optionValue="key"
+                [ngModel]="contactKey" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setContact($event)" fluid appendTo="body" /></div>
+            @if (!contactKey) {
               <label>Nome do contato<input pInputText type="text" formControlName="contactName" placeholder="Quem pediu o orçamento" /></label>
             }
           </div>

@@ -41,6 +41,10 @@ export class CustomerService {
     return this.api.request<Customer[]>('/customers?people=1&includeArchived=1');
   }
 
+  personLinks(id: number): Promise<PersonLink[]> {
+    return this.api.request<PersonLink[]>(`/customers/${id}/links`);
+  }
+
   linkPerson(id: number, otherId: number, role: string): Promise<PersonLink[]> {
     return this.api.request<PersonLink[]>(`/customers/${id}/links`, { method: 'POST', body: { otherId, role } });
   }

@@ -1,0 +1,113 @@
+<section class="page">
+  <header class="head">
+    <div>
+      <p class="eyebrow">Logística</p>
+      <h1>{{ title() }}</h1>
+      @if (data(); as d) { <p class="date">{{ dayName(d.date) }}</p> }
+    </div>
+    <div class="day-nav" role="group" aria-label="Escolher o dia">
+      <button pButton type="button" size="small" severity="secondary" variant="outlined" (click)="go(-1)" aria-label="Dia anterior"><span pButtonLabel>‹</span></button>
+      @if (data(); as d) { @if (d.date !== d.today) {
+        <button pButton type="button" size="small" severity="secondary" variant="outlined" (click)="go(null)"><span pButtonLabel>Hoje</span></button>
+      } }
+      <button pButton type="button" size="small" severity="secondary" variant="outlined" (click)="go(1)" aria-label="Próximo dia"><span pButtonLabel>›</span></button>
+    </div>
+  </header>
+
+  @if (error()) { <p-message severity="error">{{ error() }}</p-message> }
+
+  @if (data(); as d) {
+    <nav class="pending" aria-label="Pendências">
+      @if (d.lateReturns) { <a routerLink="/contratos/devolucoes-atrasadas" class="chip danger"><b>{{ d.lateReturns }}</b> devoluções atrasadas</a> }
+      @if (d.overdueCount) { <a routerLink="/financeiro/contas-a-receber" class="chip danger"><b>{{ d.overdueCount }}</b> parcelas vencidas · {{ d.overdueCents / 100 | currency:'BRL' }}</a> }
+      @if (d.followUps) { <a routerLink="/atendimentos" class="chip warn"><b>{{ d.followUps }}</b> atendimentos para retornar</a> }
+    </nav>
+
+    <div class="columns">
+      <section class="card" aria-labelledby="deliveries-title">
+        <h2 id="deliveries-title">Entregas <span class="count">{{ d.deliveries.length }}</span></h2>
+        <p class="hint">Contratos que começam neste dia.</p>
+        <ul class="list">
+          @for (c of d.deliveries; track c.id) {
+            <li [class.done]="c.deliveredAt">
+              <div class="info">
+                @if (c.customerId) { <a class="who" [routerLink]="['/clientes', c.customerId]">{{ c.customer || 'Cliente' }}</a> } @else { <strong class="who">{{ c.customer || 'Cliente' }}</strong> }
+                <small><a [routerLink]="['/contratos', c.id]">Contrato {{ c.number }}</a>@if (c.status === 'draft') { · rascunho }</small>
+                @if (c.address) { <small>{{ c.address }}</small> }
+                <small class="items">{{ c.items || 'Sem itens' }}</small>
+              </div>
+              <div class="actions">
+                @if (c.deliveredAt) {
+                  <p-tag severity="success" [value]="'Entregue ' + hour(c.deliveredAt)" />
+                  <button pButton type="button" size="small" variant="text" severity="secondary" [disabled]="busy() === c.id" (click)="toggleDelivered(c)"><span pButtonLabel>Desfazer</span></button>
+                } @else {
+                  <button pButton type="button" size="small" [disabled]="busy() === c.id || isFuture()" (click)="toggleDelivered(c)"><span pButtonLabel>Entregue</span></button>
+                }
+                @if (whatsapp(c.phone); as url) { <a pButton size="small" variant="text" [href]="url" target="_blank" rel="noopener" [attr.aria-label]="'WhatsApp de ' + c.customer"><span pButtonLabel>WhatsApp</span></a> }
+              </div>
+            </li>
+          } @empty { <li class="empty">Nenhuma entrega neste dia.</li> }
+        </ul>
+      </section>
+
+      <section class="card" aria-labelledby="pickups-title">
+        <h2 id="pickups-title">Coletas e renovações <span class="count">{{ d.pickups.length }}</span></h2>
+        <p class="hint">Contratos que terminam neste dia: coletar o equipamento ou renovar.</p>
+        <ul class="list">
+          @for (c of d.pickups; track c.id) {
+            <li [class.done]="c.status !== 'active'">
+              <div class="info">
+                @if (c.customerId) { <a class="who" [routerLink]="['/clientes', c.customerId]">{{ c.customer || 'Cliente' }}</a> } @else { <strong class="who">{{ c.customer || 'Cliente' }}</strong> }
+                <small><a [routerLink]="['/contratos', c.id]">Contrato {{ c.number }}</a></small>
+                @if (c.address) { <small>{{ c.address }}</small> }
+                <small class="items">{{ c.items || 'Sem itens' }}</small>
+              </div>
+              <div class="actions">
+                @if (c.status === 'returned') { <p-tag severity="success" [value]="c.returnedAt ? 'Coletado ' + hour(c.returnedAt) : 'Coletado'" /> }
+                @else if (c.status === 'closed') { <p-tag severity="info" value="Renovado" /> }
+                @else {
+                  <button pButton type="button" size="small" [disabled]="busy() === c.id || isFuture()" (click)="confirm.set({ outcome: 'returned', contract: c })"><span pButtonLabel>Coletado</span></button>
+                  <button pButton type="button" size="small" variant="outlined" severity="secondary" [disabled]="busy() === c.id || isFuture()" (click)="confirm.set({ outcome: 'renewed', contract: c })"><span pButtonLabel>Renovado</span></button>
+                }
+                @if (whatsapp(c.phone); as url) { <a pButton size="small" variant="text" [href]="url" target="_blank" rel="noopener" [attr.aria-label]="'WhatsApp de ' + c.customer"><span pButtonLabel>WhatsApp</span></a> }
+              </div>
+            </li>
+          } @empty { <li class="empty">Nenhum contrato termina neste dia.</li> }
+        </ul>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="receivables-title">
+      <h2 id="receivables-title">Cobranças do dia <span class="count">{{ d.receivables.length }}</span>
+        @if (d.receivables.length) { <small class="sum">{{ receivableTotal() / 100 | currency:'BRL' }}</small> }</h2>
+      <ul class="list">
+        @for (r of d.receivables; track r.id) {
+          <li>
+            <div class="info">
+              @if (r.customerId) { <a class="who" [routerLink]="['/clientes', r.customerId]">{{ r.customer || 'Cliente' }}</a> } @else { <strong class="who">{{ r.customer || 'Cliente' }}</strong> }
+              <small>Contrato {{ r.contract }}</small>
+            </div>
+            <div class="actions"><b>{{ r.cents / 100 | currency:'BRL' }}</b>
+              <a pButton size="small" variant="text" routerLink="/financeiro/contas-a-receber"><span pButtonLabel>Dar baixa</span></a></div>
+          </li>
+        } @empty { <li class="empty">Nenhuma parcela vence neste dia.</li> }
+      </ul>
+    </section>
+  } @else if (loading()) {
+    <p-skeleton height="3rem" /><p-skeleton height="18rem" />
+  }
+</section>
+
+<p-dialog [header]="confirm()?.outcome === 'renewed' ? 'Marcar como renovado' : 'Marcar como coletado'" [modal]="true"
+  [visible]="!!confirm()" (visibleChange)="!$event && confirm.set(null)" [closable]="busy() === null"
+  [style]="{ width: '30rem', maxWidth: 'calc(100vw - 2rem)' }">
+  @if (confirm(); as c) {
+    <p>Contrato <strong>{{ c.contract.number }}</strong> de {{ c.contract.customer }}:
+      @if (c.outcome === 'returned') { passa para <strong>Devolvido</strong> e os itens voltam ao estoque disponível. }
+      @else { passa para <strong>Encerrado</strong> como renovado. Lance o contrato novo, se ainda não lançou. }</p>
+  }
+  <ng-template #footer>
+    <p-button label="Cancelar" severity="secondary" [disabled]="busy() !== null" (onClick)="confirm.set(null)" />
+    <p-button label="Confirmar" [loading]="busy() !== null" (onClick)="resolve()" />
+  </ng-template>
+</p-dialog>

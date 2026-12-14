@@ -1,10 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { findPersonMatches, type PersonMatch } from '../../utils/person-match';
-import { CustomerService } from '../../services/customer.service';
+import { CustomerService, type PersonLink } from '../../services/customer.service';
 import type { Customer } from '../../interfaces/customer';
 import { LucideArrowLeft as ArrowLeft, LucideLogOut as LogOut, LucideSave as Save, LucideDynamicIcon } from "@lucide/angular";
 
@@ -33,7 +33,7 @@ const LEAD_FORM_LOAD_TIMEOUT_MS = 6500;
   standalone: true,
   imports: [
     CommonModule, ButtonModule, InputText, Select, MultiSelect, Textarea, RadioButton,
-    ReactiveFormsModule,
+    ReactiveFormsModule, FormsModule,
     RouterLink,
     LucideDynamicIcon,
   ],
@@ -51,8 +51,41 @@ export class GestorLeadFormPage implements OnInit {
   protected readonly personTypeOptions = [
     { value: 'PF', label: 'Pessoa física' }, { value: 'PJ', label: 'Pessoa jurídica' }
   ] as const;
+  /** Pessoas físicas vinculadas à empresa escolhida (person_links). */
+  protected linkedPeople: PersonLink[] = [];
+  /** "c:ID" = contato da empresa, "p:ID" = pessoa vinculada, "" = outro (digitado). */
+  protected contactKey = '';
   protected contactOptions() {
-    return [{ id: null, name: 'Outro contato' }, ...(this.person?.contacts ?? [])];
+    return [
+      ...this.linkedPeople.map(l => ({ key: 'p:' + l.id, label: l.role ? `${l.nome} · ${l.role}` : l.nome })),
+      ...(this.person?.contacts ?? []).map(c => ({ key: 'c:' + c.id, label: c.name })),
+      { key: '', label: 'Outro contato' },
+    ];
+  }
+
+  protected setContact(key: string) {
+    this.contactKey = key ?? '';
+    const [kind, raw] = this.contactKey.split(':');
+    const id = Number(raw);
+    if (kind === 'c') this.form.patchValue({ contactId: id, contactName: '' });
+    else if (kind === 'p') this.form.patchValue({ contactId: null, contactName: this.linkedPeople.find(l => l.id === id)?.nome ?? '' });
+    else this.form.patchValue({ contactId: null, contactName: '' });
+  }
+
+  /** Escolhe a opção de "Falou com" que corresponde ao que o atendimento já guarda. */
+  private syncContactKey() {
+    const { contactId, contactName } = this.form.getRawValue();
+    const linked = this.linkedPeople.find(l => l.nome === contactName);
+    this.contactKey = contactId ? 'c:' + contactId : linked ? 'p:' + linked.id : '';
+  }
+
+  private async loadLinks(id: number) {
+    this.linkedPeople = [];
+    if (!id) return;
+    try {
+      this.linkedPeople = (await this.registry.personLinks(id)).filter(l => l.personType !== 'PJ');
+    } catch { /* sem vínculos: segue só com os contatos */ }
+    if (this.person?.id === id) { this.syncContactKey(); this.changeDetector.detectChanges(); }
   }
 
   /** Volta para "nova pessoa", limpando os dados da pessoa escolhida. */
@@ -71,6 +104,8 @@ export class GestorLeadFormPage implements OnInit {
       nome:p?.nome ?? '', document:p?.document ?? '', personType:p?.personType ?? null,
       email:p?.email ?? '',phone:p?.phone ?? '',whatsapp:p?.whatsapp ?? '',
       address:p?.address ?? '',city:p?.city ?? '',state:p?.state || 'PE',zipCode:p?.zipCode ?? ''});
+    this.contactKey = '';
+    void this.loadLinks(id);
   }
 
   protected readonly ArrowLeft = ArrowLeft;
@@ -172,7 +207,11 @@ export class GestorLeadFormPage implements OnInit {
   protected async saveLead() {
     if (this.form.invalid || this.saving) {
       this.form.markAllAsTouched();
-      if (this.form.invalid) this.errorMessage = 'Confira o nome e o formato do e-mail.';
+      if (this.form.invalid) {
+        const c = this.form.controls;
+        this.errorMessage = c.followUpOn.invalid ? 'Agende a data do próximo retorno.'
+          : c.nome.invalid ? 'Informe o nome da pessoa ou empresa.' : 'Confira o formato do e-mail.';
+      }
       return;
     }
 
@@ -280,6 +319,8 @@ export class GestorLeadFormPage implements OnInit {
         }
 
         this.populateEditForm(lead);
+        this.syncContactKey();
+        if (lead.customerId) void this.loadLinks(lead.customerId);
       } else {
         this.populateCreateForm();
         const customerId = Number(this.route.snapshot.queryParamMap.get('cliente'));

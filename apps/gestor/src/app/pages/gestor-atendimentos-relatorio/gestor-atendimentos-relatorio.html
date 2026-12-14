@@ -1,0 +1,72 @@
+<section class="page">
+  <header class="head">
+    <div>
+      <a class="back" routerLink="/atendimentos">← Atendimentos</a>
+      <h1>Relatório de atendimentos</h1>
+      <p class="lead">Conversão considera só os atendimentos já encerrados (ganhos ÷ ganhos + perdidos). Arquivados ficam de fora.</p>
+    </div>
+  </header>
+
+  @if (error()) { <p-message severity="error">{{ error() }}</p-message> }
+
+  @if (report(); as r) {
+    <div class="kpis">
+      <div class="kpi"><span>Conversão geral</span><strong>{{ totals().rate ?? '—' }}{{ totals().rate === null ? '' : '%' }}</strong><small>{{ totals().won }} ganhos · {{ totals().lost }} perdidos</small></div>
+      <div class="kpi"><span>Em aberto</span><strong>{{ totals().open }}</strong><small>no funil agora</small></div>
+      <div class="kpi"><span>Tempo até ganhar</span><strong>{{ r.timeToClose.wonMedianDays ?? '—' }}{{ r.timeToClose.wonMedianDays === null ? '' : ' dias' }}</strong>
+        <small>mediana · média {{ r.timeToClose.wonAvgDays ?? '—' }} dias</small></div>
+      <div class="kpi"><span>Tempo até perder</span><strong>{{ r.timeToClose.lostMedianDays ?? '—' }}{{ r.timeToClose.lostMedianDays === null ? '' : ' dias' }}</strong><small>mediana</small></div>
+    </div>
+
+    <div class="grid2">
+      <section class="card" aria-labelledby="origin-title">
+        <h2 id="origin-title">Conversão por origem</h2>
+        <table class="report">
+          <thead><tr><th>Origem</th><th class="num">Atendimentos</th><th class="num">Ganhos</th><th class="num">Perdidos</th><th class="num">Abertos</th><th>Conversão</th></tr></thead>
+          <tbody>
+            @for (o of r.origins; track o.origin) {
+              <tr>
+                <td>{{ originLabel($any(o.origin)) }}</td>
+                <td class="num">{{ o.total }}</td><td class="num">{{ o.won }}</td><td class="num">{{ o.lost }}</td><td class="num">{{ o.open }}</td>
+                <td>
+                  @if (conversion(o.won, o.lost); as rate) {
+                    <span class="bar"><span [style.width]="rate + '%'"></span></span><b>{{ rate }}%</b>
+                  } @else if (conversion(o.won, o.lost) === 0) { <span class="bar"></span><b>0%</b> }
+                  @else { <span class="muted">—</span> }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card" aria-labelledby="loss-title">
+        <h2 id="loss-title">Motivos de perda</h2>
+        <ul class="reasons">
+          @for (l of r.lossReasons; track l.reason) {
+            <li><span>{{ l.reason }}</span><span class="bar"><span [style.width]="pct(l.count, maxReason())"></span></span><b>{{ l.count }}</b></li>
+          } @empty { <li class="muted">Nenhuma perda registrada.</li> }
+        </ul>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="month-title">
+      <h2 id="month-title">Últimos 12 meses</h2>
+      <div class="months" role="table" aria-label="Atendimentos por mês">
+        @for (m of r.months; track m.key) {
+          <div class="month" role="row" [attr.aria-label]="monthLabel(m.key) + ': ' + m.created + ' novos, ' + m.won + ' ganhos, ' + m.lost + ' perdidos'">
+            <div class="cols">
+              <span class="col created" [style.height]="pct(m.created, maxMonth())" [title]="m.created + ' novos'"></span>
+              <span class="col won" [style.height]="pct(m.won, maxMonth())" [title]="m.won + ' ganhos'"></span>
+              <span class="col lost" [style.height]="pct(m.lost, maxMonth())" [title]="m.lost + ' perdidos'"></span>
+            </div>
+            <small>{{ monthLabel(m.key) }}</small>
+          </div>
+        }
+      </div>
+      <p class="legend"><span class="dot created"></span>Novos <span class="dot won"></span>Ganhos <span class="dot lost"></span>Perdidos</p>
+    </section>
+  } @else if (!error()) {
+    <p-skeleton height="8rem" /><p-skeleton height="16rem" />
+  }
+</section>

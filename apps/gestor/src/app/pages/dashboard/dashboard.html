@@ -45,6 +45,33 @@
       }
     </section>
 
+    <section class="panel mb-4" aria-labelledby="week-title">
+      <h2 id="week-title" class="panel-title">Contratos que encerram nesta semana <small class="count">{{ s.operations.endingSoon.length }}</small></h2>
+      @for (day of endingDays(); track day.date) {
+        <div class="week-day" [class.today]="day.date === s.today">
+          <h3>{{ weekdayLabel(day.date, s.today) }} <small>{{ day.items.length }} contrato(s)</small></h3>
+          <ul class="ending">
+            @for (c of day.items; track c.id) {
+              <li>
+                <div class="min-w-0">
+                  @if (c.customerId) {
+                    <a class="who" [routerLink]="['/clientes', c.customerId]">{{ c.customer || 'Cliente' }}</a>
+                  } @else { <strong class="who">{{ c.customer || 'Cliente' }}</strong> }
+                  <small><a [routerLink]="['/contratos', c.id]">Contrato {{ c.number }}</a>{{ c.items ? ' · ' + c.items : '' }}</small>
+                </div>
+                @if (whatsapp(c.phone); as url) {
+                  <a pButton size="small" severity="secondary" variant="outlined" [href]="url" target="_blank" rel="noopener"
+                    [attr.aria-label]="'WhatsApp de ' + c.customer"><span pButtonLabel>WhatsApp</span></a>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      } @empty {
+        <p class="empty">Nenhum contrato encerra até domingo.</p>
+      }
+    </section>
+
     <dl class="kpis mb-4">
       @for (kpi of kpis(); track kpi.label) {
         <div class="panel kpi">
@@ -63,7 +90,7 @@
       }
     </dl>
 
-    <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid gap-4">
       <section class="panel min-w-0" aria-labelledby="flow-title">
         <h2 id="flow-title" class="panel-title">Fluxo financeiro</h2>
         <p class="mb-3 text-sm text-slate-500">Realizado nos últimos 6 meses e previsto a receber pelos vencimentos em aberto</p>
@@ -86,23 +113,6 @@
         }
       </section>
 
-      <section class="panel" aria-labelledby="ending-title">
-        <h2 id="ending-title" class="panel-title">Terminam em 7 dias</h2>
-        @if (s.operations.endingSoon.length) {
-          <ul class="ending">
-            @for (c of s.operations.endingSoon; track c.id) {
-              <li>
-                <a [routerLink]="['/contratos', c.id]">
-                  <span class="min-w-0"><strong class="truncate">{{ c.customer || 'Cliente' }}</strong><small>Contrato {{ c.number }}</small></span>
-                  <p-tag [value]="dayLabel(c.endDate)" severity="secondary" />
-                </a>
-              </li>
-            }
-          </ul>
-        } @else {
-          <p class="empty">Nenhum contrato termina nos próximos 7 dias.</p>
-        }
-      </section>
     </div>
   }
 </section>
