@@ -5,13 +5,19 @@
 h1 { font-size: 1.75rem; font-weight: 800; color: #0f172a; }
 .filters { display: flex; flex-wrap: wrap; gap: .5rem; }
 .search { flex: 1 1 18rem; font: inherit; font-size: 1rem; padding: .5rem .75rem; border: 1px solid #cbd5e1; border-radius: .5rem; }
-.strong { font-weight: 700; color: #0f172a; display: block; }
+span.strong, a.strong { font-weight: 700; color: #0f172a; display: block; }
 a.strong:hover { color: #004aad; }
-.muted { color: #94a3b8; }
-td small { display: block; font-size: .75rem; color: #64748b; }
+.lead { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 16rem; }
+.muted { color: #94a3b8; font-weight: 600; }
+td small { display: block; font-size: .75rem; color: #64748b; white-space: nowrap; }
+.nowrap { white-space: nowrap; }
 .num { text-align: right; white-space: nowrap; }
 .actions { text-align: right; white-space: nowrap; }
 .empty { text-align: center; color: #94a3b8; padding: 2rem; }
 :host ::ng-deep th { white-space: nowrap; }
 td:first-child { white-space: nowrap; }
+:host ::ng-deep .p-datatable-tbody > tr > td { padding: .625rem .75rem; vertical-align: middle; }
+:host ::ng-deep .p-datatable-thead > tr > th { padding: .625rem .75rem; }
 @media (max-width: 40rem) { .page { padding: 1rem; } }
+span.strong.muted { color: #94a3b8; }
+@media (max-width: 80rem) { .col-period { display: none; } }

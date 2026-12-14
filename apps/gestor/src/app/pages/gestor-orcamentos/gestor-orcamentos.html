@@ -26,13 +26,13 @@
   @if (loading()) {
     <p-skeleton height="24rem" />
   } @else {
-    <p-table [value]="rows()" dataKey="id" [paginator]="rows().length > 25" [rows]="25" [tableStyle]="{ 'min-width': '56rem' }"
+    <p-table [value]="rows()" dataKey="id" [paginator]="rows().length > 25" [rows]="25" [tableStyle]="{ 'min-width': '44rem' }"
       sortField="createdAt" [sortOrder]="-1" styleClass="p-datatable-sm">
       <ng-template #header>
         <tr>
           <th pSortableColumn="quoteNumber">Orçamento <p-sort-icon field="quoteNumber" /></th>
           <th pSortableColumn="leadName">Lead <p-sort-icon field="leadName" /></th>
-          <th>Período</th>
+          <th class="col-period">Período</th>
           <th pSortableColumn="validUntil">Validade <p-sort-icon field="validUntil" /></th>
           <th class="num" pSortableColumn="totalCents">Total <p-sort-icon field="totalCents" /></th>
           <th>Situação</th>
@@ -43,11 +43,11 @@
         <tr>
           <td><a class="strong" [routerLink]="['/orcamentos', q.id]">{{ q.quoteNumber }}</a>
             <small>{{ q.sellerName || 'Sem vendedor' }}</small></td>
-          <td><span class="strong" [class.muted]="isGeneric(q.leadName) || !q.leadName">{{ leadLabel(q.leadName) }}</span>
+          <td><span class="strong lead" [class.muted]="isGeneric(q.leadName) || !q.leadName">{{ leadLabel(q.leadName) }}</span>
             <small>{{ q.leadPhone || 'Sem contato' }}</small></td>
-          <td>{{ duration(q.billingPeriod, q.rentalPeriodCount) }}<small>a partir de {{ date(q.startDate) }}</small></td>
-          <td>{{ date(q.validUntil) }}</td>
-          <td class="num strong">{{ money(q.totalCents) }}<small>{{ q.items.length }} {{ q.items.length === 1 ? 'item' : 'itens' }}</small></td>
+          <td class="nowrap col-period">{{ duration(q.billingPeriod, q.rentalPeriodCount) }}<small>desde {{ date(q.startDate) }}</small></td>
+          <td class="nowrap">{{ date(q.validUntil) }}</td>
+          <td class="num"><span class="strong">{{ money(q.totalCents) }}</span><small>{{ q.items.length }} {{ q.items.length === 1 ? 'item' : 'itens' }}</small></td>
           <td><p-tag [value]="view(q).label" [severity]="view(q).severity" /></td>
           <td class="actions">
             @if (whatsapp(q) && (q.status === 'draft' || q.status === 'sent')) {
