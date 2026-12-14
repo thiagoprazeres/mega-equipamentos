@@ -29,7 +29,7 @@
       </div>
       <div class="actions">
         <a pButton routerLink="/contratos/novo" [queryParams]="{ cliente: c.id }"><svg [lucideIcon]="Plus" class="size-4"></svg><span pButtonLabel>Novo contrato</span></a>
-        <a pButton severity="secondary" variant="outlined" routerLink="/leads/novo" [queryParams]="{ cliente: c.id }"><span pButtonLabel>Novo atendimento</span></a>
+        <a pButton severity="secondary" variant="outlined" routerLink="/atendimentos/novo" [queryParams]="{ cliente: c.id }"><span pButtonLabel>Novo atendimento</span></a>
         @if (whatsappUrl(); as url) {
           <a pButton severity="secondary" text [href]="url" target="_blank" rel="noopener"><svg [lucideIcon]="Chat" class="size-4"></svg><span pButtonLabel>WhatsApp</span></a>
         }

@@ -1,7 +1,7 @@
 <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-  <a pButton variant="text" routerLink="/leads"><svg [lucideIcon]="ArrowLeft" class="size-4" aria-hidden="true"></svg> Leads</a>
+  <a pButton variant="text" routerLink="/atendimentos"><svg [lucideIcon]="ArrowLeft" class="size-4" aria-hidden="true"></svg> Atendimentos</a>
   @if (loading) {
-    <p class="py-8" role="status">Carregando lead…</p>
+    <p class="py-8" role="status">Carregando atendimento…</p>
   } @else if (errorMessage) {
     <p-message severity="error">{{ errorMessage }}</p-message>
   } @else if (lead; as record) {
@@ -17,7 +17,7 @@
             <svg [lucideIcon]="ReceiptText" class="size-4" aria-hidden="true"></svg> Gerar orçamento
           </a>
         }
-        <a pButton severity="secondary" [routerLink]="['/leads', record.id, 'editar']">
+        <a pButton severity="secondary" [routerLink]="['/atendimentos', record.id, 'editar']">
           <svg [lucideIcon]="Pencil" class="size-4" aria-hidden="true"></svg> Editar
         </a>
       </div>

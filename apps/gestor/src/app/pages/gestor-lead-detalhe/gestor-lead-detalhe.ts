@@ -48,11 +48,11 @@ export class GestorLeadDetalhePage implements OnInit {
       this.interestCategories = categories;
 
       if (!this.lead) {
-        this.errorMessage = 'Lead não encontrado.';
+        this.errorMessage = 'Atendimento não encontrado.';
       }
     } catch (error) {
       this.errorMessage =
-        error instanceof Error && error.message ? error.message : 'Não foi possível carregar o lead.';
+        error instanceof Error && error.message ? error.message : 'Não foi possível carregar o atendimento.';
     } finally {
       this.loading = false;
       this.changeDetector.detectChanges();

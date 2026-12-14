@@ -95,7 +95,7 @@ export class GestorNavComponent {
   protected readonly version = typeof MEGA_VERSION === 'string' ? 'v' + MEGA_VERSION : '';
   protected readonly home = link('Dashboard', '/', LucideLayoutDashboard, true);
   protected readonly groups: NavGroup[] = [
-    { label: 'Comercial', links: [link('Leads', '/leads', LucideUserRound), link('Clientes', '/clientes', LucideUsersRound),
+    { label: 'Comercial', links: [link('Atendimentos', '/atendimentos', LucideUserRound), link('Clientes', '/clientes', LucideUsersRound),
       link('Orçamentos', '/orcamentos', LucideClipboardList)] },
     { label: 'Operacional', links: [link('Contratos', '/contratos', LucideFileText), link('Estoque', '/equipamentos', LucidePackage)] },
     { label: 'Financeiro', links: [link('Visão geral', '/financeiro', LucideBanknote, true),

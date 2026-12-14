@@ -182,7 +182,7 @@ export class GestorLeadsPage implements OnInit {
       this.categoryNames.set(new Map(categories.map((category) => [category.id, category.nome])));
       this.leads.set(leads);
     } catch {
-      this.loadError.set('Não foi possível carregar os leads.');
+      this.loadError.set('Não foi possível carregar os atendimentos.');
     } finally {
       this.loading.set(false);
     }
@@ -212,9 +212,9 @@ export class GestorLeadsPage implements OnInit {
       }
       this.leads.update((leads) => leads.map((item) => item.id === lead.id ? { ...item, status } : item));
       this.first.set(0);
-      this.feedback.set({ severity: 'success', text: status === 'archived' ? 'Lead arquivado.' : 'Lead restaurado.' });
+      this.feedback.set({ severity: 'success', text: status === 'archived' ? 'Atendimento arquivado.' : 'Atendimento restaurado.' });
     } catch {
-      this.feedback.set({ severity: 'error', text: 'Não foi possível atualizar o status do lead.' });
+      this.feedback.set({ severity: 'error', text: 'Não foi possível atualizar o status do atendimento.' });
     } finally {
       this.archiveTarget.set(null);
       this.updating.set(false);

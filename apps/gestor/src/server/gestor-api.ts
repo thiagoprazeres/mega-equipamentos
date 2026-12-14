@@ -244,10 +244,10 @@ async function handleLeads(event: HandlerEvent, id?: string, action?: string) {
     const [row] = await getDb().update(leads).set(crmFields(body))
       .where(and(eq(leads.id, Number(id)), eq(leads.status, 'active'), eq(leads.stage, body.expectedStage)))
       .returning();
-    if (!row) throw httpError(409, 'O lead mudou ou foi arquivado. Atualize a lista.');
+    if (!row) throw httpError(409, 'O atendimento mudou ou foi arquivado. Atualize a lista.');
     return json(mapLeadRow(row));
   }
-  return json({ error: 'Operação de lead não suportada.' }, 405);
+  return json({ error: 'Operação de atendimento não suportada.' }, 405);
 }
 
 async function handleStaffUsers(event: HandlerEvent, id?: string, action?: string) {
@@ -1015,7 +1015,7 @@ async function saveLead(input: Record<string, unknown>) {
   };
 
   if (!payload.nome) {
-    throw httpError(400, 'Informe o nome do lead.');
+    throw httpError(400, 'Informe o nome do atendimento.');
   }
 
   const [row] = id
@@ -1024,7 +1024,7 @@ async function saveLead(input: Record<string, unknown>) {
     : await getDb().insert(leads).values(payload).returning();
 
   if (!row) {
-    throw httpError(409, 'O lead mudou. Reabra o cadastro para atualizar os dados.');
+    throw httpError(409, 'O atendimento mudou. Reabra o cadastro para atualizar os dados.');
   }
 
   return mapLeadRow(row);
@@ -1695,7 +1695,7 @@ async function saveRentalQuote(input: Record<string, unknown>) {
   const leadState = textInput(input.leadState) || lead?.state || '';
 
   if (!leadName) {
-    throw httpError(400, 'Informe o nome do interessado ou selecione um lead.');
+    throw httpError(400, 'Informe o nome do interessado ou selecione um atendimento.');
   }
 
   const payload = {
@@ -1855,7 +1855,7 @@ async function convertRentalQuoteToContract(id: number) {
   const saved = await getDb().transaction(async (tx) => {
     let customerId = lead?.customerId ?? quote.customerId ?? null;
     if (lead && quote.customerId && lead.customerId !== quote.customerId) {
-      throw httpError(409, 'O vínculo do lead mudou. Revise o orçamento antes de converter.');
+      throw httpError(409, 'O vínculo do atendimento mudou. Revise o orçamento antes de converter.');
     }
 
     if (!customerId) {
@@ -1873,7 +1873,7 @@ async function convertRentalQuoteToContract(id: number) {
           state: customerSnapshot.state,
           notes: [
             lead
-              ? `Criado automaticamente a partir do lead #${lead.id}.`
+              ? `Criado automaticamente a partir do atendimento #${lead.id}.`
               : `Criado automaticamente a partir do orçamento ${quote.quoteNumber}.`,
             lead?.notes,
             quote.notes,

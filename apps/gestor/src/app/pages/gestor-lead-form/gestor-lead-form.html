@@ -1,5 +1,5 @@
 <main class="lead-editor">
-  <a routerLink="/leads" class="back"><svg [lucideIcon]="ArrowLeft" class="size-4"></svg> Leads</a>
+  <a routerLink="/atendimentos" class="back"><svg [lucideIcon]="ArrowLeft" class="size-4"></svg> Atendimentos</a>
   <h1>{{pageTitle}}</h1>
   @if (loading) { <p role="status">Carregando cadastro…</p> }
   @else if (loadFailed) { <p role="alert">{{errorMessage}}</p> }
@@ -104,8 +104,8 @@
         </dl></section>
       }
       @if (errorMessage) { <p role="alert">{{errorMessage}}</p> }
-      <footer><a routerLink="/leads" pButton severity="secondary" variant="text">Cancelar</a>
-        <button pButton type="submit" [disabled]="saving"><svg [lucideIcon]="Save" class="size-4"></svg>{{saving ? 'Salvando…' : 'Salvar lead'}}</button></footer>
+      <footer><a routerLink="/atendimentos" pButton severity="secondary" variant="text">Cancelar</a>
+        <button pButton type="submit" [disabled]="saving"><svg [lucideIcon]="Save" class="size-4"></svg>{{saving ? 'Salvando…' : 'Salvar atendimento'}}</button></footer>
     </form>
   }
 </main>

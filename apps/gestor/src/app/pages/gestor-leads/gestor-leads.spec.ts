@@ -19,7 +19,7 @@ const leads: Lead[] = [
   { id: 30, nome: 'Maria Alves', origin: 'loja', status: 'archived' },
 ];
 
-describe('piloto autenticado de Leads', () => {
+describe('piloto autenticado de Atendimentos', () => {
   it('carrega a rota real com tema Mega e verifica a licença quando configurada', async () => {
     TestBed.configureTestingModule({
       providers: [
@@ -30,12 +30,12 @@ describe('piloto autenticado de Leads', () => {
         { provide: CatalogService, useValue: { listCategories: async () => [] } },
       ],
     });
-    const harness = await RouterTestingHarness.create('/leads');
+    const harness = await RouterTestingHarness.create('/atendimentos');
     await harness.fixture.whenStable();
     harness.detectChanges();
 
     const view = harness.routeNativeElement!;
-    expect(view.querySelector('h1')?.textContent?.trim()).toBe('Leads');
+    expect(view.querySelector('h1')?.textContent?.trim()).toBe('Atendimentos');
     expect(view.querySelector('p-table .lead-name')?.textContent).toBe('Ana Melo');
     expect(getComputedStyle(view.querySelector('a[pButton]')!).getPropertyValue('--p-primary-color').trim())
       .not.toBe('');
@@ -185,7 +185,7 @@ describe('GestorLeadsPage', () => {
     confirm!.click();
     await settle();
     expect(service.archiveLead).toHaveBeenCalledOnceWith(20);
-    expect(view.textContent).toContain('Lead arquivado.');
+    expect(view.textContent).toContain('Atendimento arquivado.');
     expect(view.querySelector('a[aria-label="Visualizar Ana Melo"]')).toBeNull();
   });
 });

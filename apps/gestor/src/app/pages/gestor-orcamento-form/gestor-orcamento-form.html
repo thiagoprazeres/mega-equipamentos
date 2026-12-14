@@ -36,7 +36,7 @@
 
           <div class="mt-4 grid gap-4 md:grid-cols-2">
             <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold text-base-content/80">Lead cadastrado</span>
+              <span class="text-sm font-semibold text-base-content/80">Atendimento</span>
               <input
                 class="input input-bordered w-full"
                 type="search"
@@ -44,13 +44,13 @@
                 placeholder="Buscar por nome, CPF/CNPJ, telefone, e-mail ou cidade"
               />
               <select class="select select-bordered w-full" formControlName="leadId" (change)="changeQuoteLead()">
-                <option [value]="0">Sem lead cadastrado</option>
+                <option [value]="0">Sem atendimento</option>
                 @for (lead of filteredLeadOptions(); track lead.id) {
                   <option [value]="lead.id">{{ leadOptionLabel(lead) }}</option>
                 }
               </select>
               <span class="text-xs text-base-content/60">
-                Opcional. Se selecionar um lead, os dados do interessado são preenchidos abaixo.
+                Opcional. Se selecionar um atendimento, os dados do interessado são preenchidos abaixo.
               </span>
             </label>
 
@@ -115,7 +115,7 @@
           <div class="mt-5 rounded-box border border-base-300 bg-base-200/50 p-4">
             <h3 class="font-bold text-primary">Dados do interessado</h3>
             <p class="mt-1 text-sm text-base-content/60">
-              Preencha manualmente quando o orçamento não tiver lead cadastrado.
+              Preencha manualmente quando o orçamento não tiver atendimento.
             </p>
 
             <div class="mt-4 grid gap-4 md:grid-cols-2">

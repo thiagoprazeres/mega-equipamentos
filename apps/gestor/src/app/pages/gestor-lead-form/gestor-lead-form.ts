@@ -153,13 +153,13 @@ export class GestorLeadFormPage implements OnInit {
   }
 
   protected get pageTitle(): string {
-    return this.editingLead ? `Editar lead ${this.editingLead.nome}` : 'Novo lead';
+    return this.editingLead ? `Editar atendimento · ${this.editingLead.nome}` : 'Novo atendimento';
   }
 
   protected async saveLead() {
     if (this.form.invalid || this.saving) {
       this.form.markAllAsTouched();
-      if (this.form.invalid) this.errorMessage = 'Confira o nome do lead e o formato do e-mail.';
+      if (this.form.invalid) this.errorMessage = 'Confira o nome e o formato do e-mail.';
       return;
     }
 
@@ -208,11 +208,11 @@ export class GestorLeadFormPage implements OnInit {
       };
 
       await this.leadService.saveLead(payload);
-      this.successMessage = 'Lead salvo com sucesso.';
-      void this.router.navigateByUrl('/leads');
+      this.successMessage = 'Atendimento salvo com sucesso.';
+      void this.router.navigateByUrl('/atendimentos');
     } catch (error) {
       this.errorMessage =
-        error instanceof Error && error.message ? error.message : 'Não foi possível salvar o lead.';
+        error instanceof Error && error.message ? error.message : 'Não foi possível salvar o atendimento.';
     } finally {
       this.saving = false;
       this.changeDetector.detectChanges();
@@ -261,7 +261,7 @@ export class GestorLeadFormPage implements OnInit {
 
         if (!lead) {
           this.loadFailed = true;
-          this.errorMessage = 'Lead não encontrado.';
+          this.errorMessage = 'Atendimento não encontrado.';
           return;
         }
 
@@ -279,7 +279,7 @@ export class GestorLeadFormPage implements OnInit {
     } catch (error) {
       console.error('lead form load failed', error);
       this.loadFailed = true;
-      this.errorMessage = 'Não foi possível carregar os dados do lead.';
+      this.errorMessage = 'Não foi possível carregar o atendimento.';
     } finally {
       this.loading = false;
       this.changeDetector.detectChanges();

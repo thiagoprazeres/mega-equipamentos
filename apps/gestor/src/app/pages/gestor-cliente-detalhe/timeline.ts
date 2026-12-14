@@ -36,7 +36,7 @@ export function eventTitle(event: TimelineEvent): string {
 
 export function eventLink(event: TimelineEvent): unknown[] | null {
   switch (event.kind) {
-    case 'lead': return ['/leads', event.id];
+    case 'lead': return ['/atendimentos', event.id];
     case 'quote': return ['/orcamentos', event.id];
     case 'contract': return ['/contratos', event.id];
     default: return null;

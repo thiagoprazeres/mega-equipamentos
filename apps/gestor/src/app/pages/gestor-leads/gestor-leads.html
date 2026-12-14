@@ -3,11 +3,11 @@
     <header class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <p class="leads-section">Comercial</p>
-        <h1 id="leads-title">Leads</h1>
+        <h1 id="leads-title">Atendimentos</h1>
       </div>
-      <a pButton routerLink="/leads/novo">
+      <a pButton routerLink="/atendimentos/novo">
         <svg [lucideIcon]="icons.Plus" class="size-4" aria-hidden="true"></svg>
-        <span pButtonLabel>Novo lead</span>
+        <span pButtonLabel>Novo atendimento</span>
       </a>
     </header>
 
@@ -36,7 +36,7 @@
     <div class="leads-list min-w-0">
       <div class="flex flex-wrap items-end gap-4 p-4">
         <div class="grid min-w-0 gap-2">
-          <label class="filter-label" for="lead-search">Buscar leads</label>
+          <label class="filter-label" for="lead-search">Buscar atendimentos</label>
           <p-iconfield>
             <p-inputicon>
               <svg [lucideIcon]="icons.Search" class="size-4" aria-hidden="true"></svg>
@@ -69,7 +69,7 @@
               <h3>{{lane.label}} <span>{{lane.count}}</span></h3>
               @for (lead of lane.cards; track lead.id) {
                 <article class="opportunity">
-                  <a [routerLink]="['/leads',lead.id]" class="lead-name">{{lead.nome}}</a>
+                  <a [routerLink]="['/atendimentos',lead.id]" class="lead-name">{{lead.nome}}</a>
                   @if (lead.contactName) { <p>{{lead.contactName}}</p> }
                   <p>{{lead.interest}}</p>
                   <small>{{lead.ownerName || 'Sem responsável'}}</small>
@@ -117,7 +117,7 @@
           <tr>
             <td>{{ lead.attendedOn ? lead.attendedOn.split('-').reverse().join('/') : '—' }}</td>
             <td>
-              <a class="lead-name cell-text" [title]="lead.nome" [routerLink]="['/leads', lead.id]">{{ lead.nome }}</a>
+              <a class="lead-name cell-text" [title]="lead.nome" [routerLink]="['/atendimentos', lead.id]">{{ lead.nome }}</a>
               <small>{{ lead.personType || 'A identificar' }}</small>
             </td>
             <td><span class="cell-text" [title]="lead.contactName || ''">{{ lead.contactName || '—' }}</span></td>
@@ -143,7 +143,7 @@
             <td><span class="cell-text" [title]="lead.contractNumbers || ''">{{ lead.contractNumbers || '—' }}</span></td>
             <td>
               <div class="row-actions flex items-center justify-end">
-                <a pButton variant="text" size="small" [routerLink]="['/leads', lead.id]"
+                <a pButton variant="text" size="small" [routerLink]="['/atendimentos', lead.id]"
                    pTooltip="Visualizar" [attr.aria-label]="'Visualizar ' + lead.nome">
                   <svg [lucideIcon]="icons.Eye" class="size-4" aria-hidden="true"></svg>
                 </a>
@@ -152,7 +152,7 @@
                    [attr.aria-label]="'Gerar orçamento para ' + lead.nome">
                   <svg [lucideIcon]="icons.ReceiptText" class="size-4" aria-hidden="true"></svg>
                 </a>
-                <a pButton variant="text" size="small" [routerLink]="['/leads', lead.id, 'editar']"
+                <a pButton variant="text" size="small" [routerLink]="['/atendimentos', lead.id, 'editar']"
                    pTooltip="Editar" [attr.aria-label]="'Editar ' + lead.nome">
                   <svg [lucideIcon]="icons.Pencil" class="size-4" aria-hidden="true"></svg>
                 </a>
@@ -175,13 +175,13 @@
         </ng-template>
         <ng-template #emptymessage>
           @if (!loading() && !loadError()) {
-            <tr><td colspan="15" class="empty-state">Nenhum lead encontrado.</td></tr>
+            <tr><td colspan="15" class="empty-state">Nenhum atendimento encontrado.</td></tr>
           }
         </ng-template>
       </p-table>
       }
       <p class="lead-count px-4 py-3" aria-live="polite">
-        {{ loading() ? 'Carregando leads…' : filteredLeads().length + ' de ' + totalLeads() + ' leads' }}
+        {{ loading() ? 'Carregando atendimentos…' : filteredLeads().length + ' de ' + totalLeads() + ' atendimentos' }}
         <button pButton type="button" variant="text" size="small"
           (click)="setStatus(status() === 'archived' ? 'active' : 'archived')">
           {{ status() === 'archived' ? 'Voltar ao funil' : 'Ver arquivados' }}
@@ -215,7 +215,7 @@
 </p-dialog>
 
 <p-dialog
-  header="Arquivar lead" [modal]="true" [visible]="archiveTarget() !== null"
+  header="Arquivar atendimento" [modal]="true" [visible]="archiveTarget() !== null"
   [closable]="!updating()" [closeOnEscape]="!updating()"
   (visibleChange)="!$event && archiveTarget.set(null)"
   [style]="{ width: '26rem', maxWidth: 'calc(100vw - 2rem)' }"

@@ -24,7 +24,7 @@ describe('Dashboard', () => {
       receivables: { openCount: 3, openCents: 900, overdueCount: 2, overdueCents: 500, next30Cents: 0, reviewCount: 1 },
       sales: { openLeads: 4, followUps: 1, sentQuotes: 0, sentQuotesCents: 0 },
     }), money);
-    expect(alerts.map(a => a.label)).toEqual(['2 parcelas vencidas', '1 parcela em revisão', '1 lead para retornar']);
+    expect(alerts.map(a => a.label)).toEqual(['2 parcelas vencidas', '1 parcela em revisão', '1 atendimento para retornar']);
     expect(alerts[0].detail).toBe('R$ 5');
     expect(alerts[0].severity).toBe('danger');
   });
