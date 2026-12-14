@@ -1129,8 +1129,9 @@ async function saveLead(input: Record<string, unknown>) {
   const groupNames = groupIds.map(gid => groups.find(g => g.id === gid)!.nome).join(', ');
   const interestCategoryId = groupIds[0] ?? null;
 
-  if (!id && !groupIds.length && !equipmentIds?.length) {
-    throw httpError(400, 'Selecione um equipamento ou grupo de interesse.');
+  // Sondagem: basta o nome e um contato. Interesse é opcional.
+  if (!id && !input.customerId && ![input.phone, input.whatsapp, input.email].some(v => textInput(v))) {
+    throw httpError(400, 'Informe um contato do lead: WhatsApp, telefone ou e-mail.');
   }
   if (input.closedOn && input.attendedOn && textInput(input.closedOn) < textInput(input.attendedOn)) {
     throw httpError(400, 'O fechamento não pode ser anterior ao atendimento.');
@@ -1211,14 +1212,7 @@ async function listStaffUsers(event: HandlerEvent) {
     filters.push(eq(staffUsers.role, normalizeStaffUserRole(role)));
   }
 
-  const avatarUrl = sql<string | null>`(
-    select coalesce(u.raw_user_meta_data->>'avatar_url', u.raw_user_meta_data->>'picture')
-    from auth.users u
-    where u.id = ${staffUsers.authUserId}
-      or (${staffUsers.authUserId} is null and ${staffUsers.email} <> '' and lower(u.email) = lower(${staffUsers.email}))
-    order by (u.id = ${staffUsers.authUserId}) desc nulls last
-    limit 1
-  )`;
+  const avatarUrl = sql<string | null>`public.staff_avatar_url(${staffUsers.authUserId}, ${staffUsers.email})`;
   const rows = await getDb()
     .select({ user: staffUsers, avatarUrl })
     .from(staffUsers)

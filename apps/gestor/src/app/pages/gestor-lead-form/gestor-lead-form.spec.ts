@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
-import { GestorLeadFormPage } from './gestor-lead-form';
+import { GestorLeadFormPage, defaultFollowUp } from './gestor-lead-form';
 import { AuthService } from '../../services/auth.service';
 import { CatalogService } from '../../services/catalog.service';
 import { CustomerService } from '../../services/customer.service';
@@ -77,5 +77,20 @@ describe('GestorLeadFormPage', () => {
     page['form'].patchValue({ followUpOn: '2026-12-20' });
     await page['saveLead']();
     expect(leads.saveLead).toHaveBeenCalledWith(jasmine.objectContaining({ interestCategoryIds: [1], customerId: 7 }));
+  });
+
+  it('aceita sondagem só com nome e um contato', async () => {
+    page['form'].patchValue({ nome: 'Maria', whatsapp: '', phone: '', email: '' });
+    await page['saveLead']();
+    expect(leads.saveLead).not.toHaveBeenCalled();
+    expect(page['errorMessage']).toContain('contato');
+    page['form'].patchValue({ whatsapp: '81 99999-0000' });
+    await page['saveLead']();
+    expect(leads.saveLead).toHaveBeenCalledWith(jasmine.objectContaining({ nome: 'Maria', equipmentIds: [], interestCategoryIds: [] }));
+  });
+
+  it('lead novo já vem com retorno em 2 dias', () => {
+    expect(page['form'].controls.followUpOn.value).toBe(defaultFollowUp());
+    expect(defaultFollowUp(new Date('2026-12-30T15:00:00Z'))).toBe('2027-01-01');
   });
 });
