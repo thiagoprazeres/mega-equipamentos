@@ -51,7 +51,7 @@
         @if (record.lossReason) { <div><dt>Motivo da perda</dt><dd>{{ record.lossReason }}</dd></div> }
         <div><dt>Origem</dt><dd>{{ leadOrigin(record.origin) }}</dd></div>
         <div><dt>Equipamentos de interesse</dt><dd>{{ value(record.equipmentName || record.history?.originalInterest) }}</dd></div>
-        <div><dt>Grupo de interesse</dt><dd>{{ leadInterestGroup(record) }}</dd></div>
+        <div><dt>Grupos de interesse</dt><dd>{{ leadInterestGroup(record) }}</dd></div>
       </dl>
     </section>
 

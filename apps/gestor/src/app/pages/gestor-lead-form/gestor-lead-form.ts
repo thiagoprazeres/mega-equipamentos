@@ -140,7 +140,7 @@ export class GestorLeadFormPage implements OnInit {
     stage: ['Novo', Validators.required],
     attendedOn: [new Date().toLocaleDateString('sv-SE')],
     closedOn: [''], followUpOn: [''], lossReason: [''], ownerId: [0], equipmentIds: [[] as number[]],
-    interestCategoryId: [0],
+    interestCategoryIds: [[] as number[]],
     notes: [''],
   });
 
@@ -182,8 +182,7 @@ export class GestorLeadFormPage implements OnInit {
 
     try {
       const value = this.form.getRawValue();
-      const interestCategoryId = Number(value.interestCategoryId);
-      if (!value.equipmentIds?.length && !interestCategoryId && !this.editingLead?.interestCategoryName && !this.editingLead?.history) {
+      if (!value.equipmentIds?.length && !value.interestCategoryIds?.length && !this.editingLead?.interestCategoryName && !this.editingLead?.history) {
         this.errorMessage = 'Selecione um equipamento ou grupo de interesse.';
         return;
       }
@@ -215,9 +214,7 @@ export class GestorLeadFormPage implements OnInit {
         city: value.city,
         state: value.state,
         origin: value.origin,
-        interestCategoryId: Number.isFinite(interestCategoryId) && interestCategoryId > 0
-          ? interestCategoryId
-          : null,
+        interestCategoryIds: value.interestCategoryIds ?? [],
         notes: value.notes,
         customerId: value.customerId ?? undefined,
         contactId: value.contactId,
@@ -237,8 +234,8 @@ export class GestorLeadFormPage implements OnInit {
   }
 
   protected get filteredEquipment() {
-    const group = this.form.controls.interestCategoryId.value;
-    return this.equipmentOptions.filter(item => !group || item.equipamentoCategoria.id === group);
+    const groups = this.form.controls.interestCategoryIds.value ?? [];
+    return this.equipmentOptions.filter(item => !groups.length || groups.includes(item.equipamentoCategoria.id));
   }
 
   protected changeGroup() {
@@ -269,7 +266,7 @@ export class GestorLeadFormPage implements OnInit {
           // Busca também pelos dígitos do documento e dos telefones.
           search:[p.nome,p.document,p.phone,p.whatsapp,p.id,[p.document,p.phone,p.whatsapp].map(v=>(v??'').replace(/\D/g,'')).join(' ')].filter(Boolean).join(' ')}));
       this.person = this.people.find(p=>p.id===current?.customerId);
-      this.interestCategories = categories.filter(c => c.status !== 'archived' || c.id === current?.interestCategoryId);
+      this.interestCategories = categories.filter(c => c.status !== 'archived' || c.id === current?.interestCategoryId || !!current?.interestCategoryIds?.includes(c.id));
       this.equipmentOptions = equipments.filter(item => item.status !== 'archived' || item.id === current?.equipmentId || current?.equipmentIds?.includes(item.id));
       this.owners = users.filter(user => user.status !== 'archived' || user.id === current?.ownerId);
 
@@ -321,7 +318,7 @@ export class GestorLeadFormPage implements OnInit {
       city: '',
       state: 'PE',
       origin: 'whatsapp',
-      interestCategoryId: 0,
+      interestCategoryIds: [],
       notes: '',
     });
   }
@@ -344,7 +341,7 @@ export class GestorLeadFormPage implements OnInit {
       city: lead.city ?? '',
       state: lead.state || 'PE',
       origin: lead.origin,
-      interestCategoryId: lead.interestCategoryId ?? 0,
+      interestCategoryIds: lead.interestCategoryIds?.length ? lead.interestCategoryIds : lead.interestCategoryId ? [lead.interestCategoryId] : [],
       notes: lead.notes ?? '',
     });
   }

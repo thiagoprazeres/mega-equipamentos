@@ -26,7 +26,7 @@ export interface LeadEditorInput extends Pick<Lead, 'stage' | 'attendedOn' | 'cl
   city?: string;
   state?: string;
   origin: LeadOrigin;
-  interestCategoryId?: number | null;
+  interestCategoryIds?: number[];
   notes?: string;
   customerId?: number;
   status?: CatalogStatus;
