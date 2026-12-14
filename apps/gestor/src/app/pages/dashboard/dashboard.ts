@@ -7,7 +7,7 @@ import {
   LucideAlarmClock, LucideCalendarClock, LucideCircleAlert, LucideClipboardList, LucideDynamicIcon,
   LucideFileSearch, LucidePhoneCall, LucideTruck, type LucideIcon,
 } from '@lucide/angular';
-import { Button } from 'primeng/button';
+import { ButtonModule } from 'primeng/button';
 import { Message } from 'primeng/message';
 import { ProgressBar } from 'primeng/progressbar';
 import { Skeleton } from 'primeng/skeleton';
@@ -21,6 +21,7 @@ import { init, use, type ComposeOption } from 'echarts/core';
 import { SVGRenderer } from 'echarts/renderers';
 import type { DashboardMonth, DashboardSummary } from '../../interfaces/dashboard-summary';
 import { DashboardService } from '../../services/dashboard.service';
+import { whatsappLink } from '../gestor-leads/lead-attention';
 import { formatCurrencyCents } from '../../../../../../packages/catalogo/prices';
 
 use([BarChart, LineChart, GridComponent, LegendComponent, TooltipComponent, SVGRenderer]);
@@ -33,6 +34,7 @@ export interface DashboardAlert { label: string; detail: string; link: string; i
 /** Itens que pedem ação hoje, do mais urgente ao menos urgente; vazios ficam de fora. */
 export function buildAlerts(s: DashboardSummary, money: (cents: number) => string): DashboardAlert[] {
   const r = s.receivables, o = s.operations, v = s.sales;
+  const endingToday = o.endingSoon.filter(c => c.endDate === s.today).length;
   const alerts: (DashboardAlert | false)[] = [
     r.overdueCount > 0 && { label: plural(r.overdueCount, 'parcela vencida', 'parcelas vencidas'), detail: money(r.overdueCents),
       link: '/financeiro/contas-a-receber', icon: LucideCircleAlert, severity: 'danger' },
@@ -42,7 +44,10 @@ export function buildAlerts(s: DashboardSummary, money: (cents: number) => strin
       link: '/financeiro/contas-a-receber', icon: LucideFileSearch, severity: 'warn' },
     v.followUps > 0 && { label: plural(v.followUps, 'atendimento para retornar', 'atendimentos para retornar'), detail: 'Retorno até hoje',
       link: '/atendimentos', icon: LucidePhoneCall, severity: 'warn' },
-    o.endingSoon.length > 0 && { label: plural(o.endingSoon.length, 'contrato termina', 'contratos terminam'), detail: 'Nos próximos 7 dias',
+    o.endingSoon.length > 0 && { label: endingToday
+        ? plural(endingToday, 'contrato termina hoje', 'contratos terminam hoje')
+        : plural(o.endingSoon.length, 'contrato termina', 'contratos terminam'),
+      detail: endingToday ? `${o.endingSoon.length} até domingo` : 'Até domingo',
       link: '/contratos', icon: LucideCalendarClock, severity: 'info' },
     v.sentQuotes > 0 && { label: plural(v.sentQuotes, 'orçamento aguardando', 'orçamentos aguardando'), detail: money(v.sentQuotesCents),
       link: '/orcamentos', icon: LucideClipboardList, severity: 'info' },
@@ -61,7 +66,7 @@ function plural(n: number, one: string, many: string) {
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, LucideDynamicIcon, Button, Message, ProgressBar, Skeleton, Tag],
+  imports: [RouterLink, LucideDynamicIcon, ButtonModule, Message, ProgressBar, Skeleton, Tag],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,6 +81,14 @@ export class DashboardPage {
   protected readonly money = formatCurrencyCents;
   protected readonly clock = LucideAlarmClock;
   protected readonly summary = signal<DashboardSummary | null>(null);
+  protected readonly whatsapp = whatsappLink;
+  private readonly weekdayFormat = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+  /** Contratos da semana agrupados pelo dia em que encerram. */
+  protected readonly endingDays = computed(() => {
+    const days = new Map<string, DashboardSummary['operations']['endingSoon']>();
+    for (const c of this.summary()?.operations.endingSoon ?? []) days.set(c.endDate, [...(days.get(c.endDate) ?? []), c]);
+    return [...days].map(([date, items]) => ({ date, items }));
+  });
   protected readonly loading = signal(true);
   protected readonly error = signal(false);
 
@@ -121,6 +134,12 @@ export class DashboardPage {
 
   protected monthLabel(key: string) {
     return this.monthFormat.format(new Date(key + '-01T00:00:00Z')).replace('.', '');
+  }
+
+  protected weekdayLabel(date: string, today: string) {
+    const label = this.weekdayFormat.format(new Date(date + 'T00:00:00Z'));
+    const diff = Math.round((Date.parse(date) - Date.parse(today)) / 86400000);
+    return diff === 0 ? `Hoje · ${label}` : diff === 1 ? `Amanhã · ${label}` : label.charAt(0).toUpperCase() + label.slice(1);
   }
 
   protected dayLabel(date: string) {

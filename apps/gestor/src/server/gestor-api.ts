@@ -470,10 +470,17 @@ async function dashboardSummary() {
       (select count(*) from leads where status = 'active' and stage not in ('Fechado', 'Perdido'))::int as "openLeads",
       (select count(*) from rental_quotes where status = 'sent')::int as "sentQuotes",
       (select coalesce(sum(total_cents), 0) from rental_quotes where status = 'sent')::bigint as "sentQuotesCents"`);
+  // Contratos que encerram de hoje até domingo desta semana.
   const ending = await db.execute(sql`
-    select id, contract_number as number, customer_name as customer, end_date::text as "endDate"
-    from rental_contracts where status = 'active' and end_date between ${day}::date and ${day}::date + 7
-    order by end_date, id limit 8`);
+    select c.id, c.contract_number as number, c.customer_id as "customerId",
+      coalesce(p.nome, c.customer_name) as customer, c.end_date::text as "endDate",
+      coalesce(nullif(p.whatsapp, ''), nullif(p.phone, '')) as phone,
+      (select string_agg(i.quantity || '× ' || i.equipment_name, ', ' order by i.id)
+         from public.rental_contract_items i where i.contract_id = c.id) as items
+    from public.rental_contracts c left join public.customers p on p.id = c.customer_id
+    where c.status = 'active'
+      and c.end_date between ${day}::date and date_trunc('week', ${day}::date)::date + 6
+    order by c.end_date, customer, c.id`);
   const months = await db.execute(sql`
     with m as (
       select to_char(d, 'YYYY-MM') as key, d::date as start
@@ -498,7 +505,11 @@ async function dashboardSummary() {
     operations: {
       activeContracts: n(ops, 'activeContracts'), lateReturns: n(ops, 'lateReturns'),
       totalUnits: n(ops, 'totalUnits'), rentedUnits: n(ops, 'rentedUnits'),
-      endingSoon: ending.map(row => ({ id: n(row, 'id'), number: String(row['number']), customer: String(row['customer']), endDate: String(row['endDate']) })),
+      endingSoon: ending.map(row => ({
+        id: n(row, 'id'), number: String(row['number']), customer: String(row['customer'] ?? ''),
+        customerId: row['customerId'] == null ? null : n(row, 'customerId'), endDate: String(row['endDate']),
+        phone: row['phone'] ? String(row['phone']) : null, items: row['items'] ? String(row['items']) : '',
+      })),
     },
     sales: {
       openLeads: n(ops, 'openLeads'), followUps: n(ops, 'followUps'),

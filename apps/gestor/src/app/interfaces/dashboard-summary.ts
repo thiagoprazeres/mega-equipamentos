@@ -5,7 +5,7 @@ export interface DashboardSummary {
   receivables: { openCount: number; openCents: number; overdueCount: number; overdueCents: number; next30Cents: number; reviewCount: number };
   operations: {
     activeContracts: number; lateReturns: number; totalUnits: number; rentedUnits: number;
-    endingSoon: { id: number; number: string; customer: string; endDate: string }[];
+    endingSoon: { id: number; number: string; customer: string; customerId: number | null; endDate: string; phone: string | null; items: string }[];
   };
   sales: { openLeads: number; followUps: number; sentQuotes: number; sentQuotesCents: number };
   months: DashboardMonth[];

@@ -38,3 +38,18 @@
 .values { width: 100%; margin-top: 8px; font-variant-numeric: tabular-nums; }
 .values th, .values td { padding: 6px 8px; text-align: right; border-bottom: 1px solid #f1f5f9; }
 .values th:first-child { text-align: left; }
+
+.count { margin-left: 6px; padding: 0 8px; border-radius: 999px; background: #eef4ff; color: #004aad; font-size: 12px; font-weight: 600; }
+.week-day { padding: 10px 12px; border-radius: 10px; }
+.week-day + .week-day { margin-top: 6px; }
+.week-day h3 { font-size: 13px; font-weight: 700; color: #334155; margin-bottom: 4px; }
+.week-day h3 small { font-weight: 500; color: #64748b; margin-left: 6px; }
+.week-day.today { background: #fff8db; border: 1px solid #ffd200; }
+.week-day.today h3 { color: #004aad; }
+.week-day .ending li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
+.week-day .who { display: block; font-size: 14px; font-weight: 600; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.who:hover { color: #004aad; }
+.week-day small { display: block; font-size: 12px; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.week-day small a { color: inherit; text-decoration: underline; }
+.week-day .ending small a { display: inline; padding: 0; border-radius: 0; }
+.week-day .ending small a:hover { background: none; color: #004aad; }
