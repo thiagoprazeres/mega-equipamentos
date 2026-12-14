@@ -2,6 +2,8 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { findPersonMatches, type PersonMatch } from '../../utils/person-match';
 import { CustomerService } from '../../services/customer.service';
 import type { Customer } from '../../interfaces/customer';
 import { LucideArrowLeft as ArrowLeft, LucideLogOut as LogOut, LucideSave as Save, LucideDynamicIcon } from "@lucide/angular";
@@ -18,6 +20,7 @@ import { Select } from 'primeng/select';
 import { MultiSelect } from 'primeng/multiselect';
 import { AuthService } from '../../services/auth.service';
 import { Textarea } from 'primeng/textarea';
+import { RadioButton } from 'primeng/radiobutton';
 import { CatalogService } from '../../services/catalog.service';
 import { LeadEditorInput, LeadService } from '../../services/lead.service';
 
@@ -29,7 +32,7 @@ const LEAD_FORM_LOAD_TIMEOUT_MS = 6500;
   selector: 'app-gestor-lead-form',
   standalone: true,
   imports: [
-    CommonModule, ButtonModule, InputText, Select, MultiSelect, Textarea,
+    CommonModule, ButtonModule, InputText, Select, MultiSelect, Textarea, RadioButton,
     ReactiveFormsModule,
     RouterLink,
     LucideDynamicIcon,
@@ -40,8 +43,27 @@ const LEAD_FORM_LOAD_TIMEOUT_MS = 6500;
 export class GestorLeadFormPage implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
   private readonly registry = inject(CustomerService);
-  protected people: (Customer & {label:string})[] = [];
+  protected people: (Customer & {label:string; search:string})[] = [];
+  /** Cadastros parecidos com o que está sendo digitado, para evitar duplicatas. */
+  protected matches: PersonMatch[] = [];
+  protected readonly matchReason = { documento: 'mesmo CPF/CNPJ', telefone: 'mesmo telefone', nome: 'mesmo nome' } as const;
   protected person?: Customer;
+  protected readonly personTypeOptions = [
+    { value: 'PF', label: 'Pessoa física' }, { value: 'PJ', label: 'Pessoa jurídica' }
+  ] as const;
+  protected contactOptions() {
+    return [{ id: null, name: 'Outro contato' }, ...(this.person?.contacts ?? [])];
+  }
+
+  /** Volta para "nova pessoa", limpando os dados da pessoa escolhida. */
+  protected clearPerson() {
+    this.choosePerson(0);
+  }
+
+  protected useMatch(id: number) {
+    this.choosePerson(id);
+    this.matches = [];
+  }
   protected choosePerson(id: number) {
     const p = this.people.find(row => row.id === id);
     this.person = p;
@@ -122,6 +144,12 @@ export class GestorLeadFormPage implements OnInit {
     notes: [''],
   });
 
+  private readonly watchMatches = this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(value => {
+    this.matches = value.customerId || this.editingLead
+      ? []
+      : findPersonMatches(this.people, value);
+  });
+
   constructor(
 
     private readonly catalogService: CatalogService,
@@ -138,13 +166,13 @@ export class GestorLeadFormPage implements OnInit {
   }
 
   protected get pageTitle(): string {
-    return this.editingLead ? `Editar lead ${this.editingLead.nome}` : 'Novo lead';
+    return this.editingLead ? `Editar atendimento · ${this.editingLead.nome}` : 'Novo atendimento';
   }
 
   protected async saveLead() {
     if (this.form.invalid || this.saving) {
       this.form.markAllAsTouched();
-      if (this.form.invalid) this.errorMessage = 'Confira o nome do lead e o formato do e-mail.';
+      if (this.form.invalid) this.errorMessage = 'Confira o nome e o formato do e-mail.';
       return;
     }
 
@@ -157,6 +185,10 @@ export class GestorLeadFormPage implements OnInit {
       const interestCategoryId = Number(value.interestCategoryId);
       if (!value.equipmentIds?.length && !interestCategoryId && !this.editingLead?.interestCategoryName && !this.editingLead?.history) {
         this.errorMessage = 'Selecione um equipamento ou grupo de interesse.';
+        return;
+      }
+      if (!isClosedLead(value.stage) && !value.followUpOn) {
+        this.errorMessage = 'Agende a data do próximo retorno.';
         return;
       }
       if (value.stage === 'Perdido' && !value.lossReason && this.editingLead?.stage !== 'Perdido') {
@@ -193,11 +225,11 @@ export class GestorLeadFormPage implements OnInit {
       };
 
       await this.leadService.saveLead(payload);
-      this.successMessage = 'Lead salvo com sucesso.';
-      void this.router.navigateByUrl('/leads');
+      this.successMessage = 'Atendimento salvo com sucesso.';
+      void this.router.navigateByUrl('/atendimentos');
     } catch (error) {
       this.errorMessage =
-        error instanceof Error && error.message ? error.message : 'Não foi possível salvar o lead.';
+        error instanceof Error && error.message ? error.message : 'Não foi possível salvar o atendimento.';
     } finally {
       this.saving = false;
       this.changeDetector.detectChanges();
@@ -233,7 +265,9 @@ export class GestorLeadFormPage implements OnInit {
 
       const current = leads.find(row => row.id === editingId);
       this.people = people.filter(p=>p.status !== 'archived' || p.id === current?.customerId)
-        .map(p=>({...p,label:[p.nome,p.document || p.phone,p.isCustomer?'Cliente':'Prospect', '#' + p.id].filter(Boolean).join(' · ')}));
+        .map(p=>({...p,label:[p.nome,p.document || p.whatsapp || p.phone,p.isCustomer?'Cliente':'Prospect', '#' + p.id].filter(Boolean).join(' · '),
+          // Busca também pelos dígitos do documento e dos telefones.
+          search:[p.nome,p.document,p.phone,p.whatsapp,p.id,[p.document,p.phone,p.whatsapp].map(v=>(v??'').replace(/\D/g,'')).join(' ')].filter(Boolean).join(' ')}));
       this.person = this.people.find(p=>p.id===current?.customerId);
       this.interestCategories = categories.filter(c => c.status !== 'archived' || c.id === current?.interestCategoryId);
       this.equipmentOptions = equipments.filter(item => item.status !== 'archived' || item.id === current?.equipmentId || current?.equipmentIds?.includes(item.id));
@@ -244,7 +278,7 @@ export class GestorLeadFormPage implements OnInit {
 
         if (!lead) {
           this.loadFailed = true;
-          this.errorMessage = 'Lead não encontrado.';
+          this.errorMessage = 'Atendimento não encontrado.';
           return;
         }
 
@@ -262,7 +296,7 @@ export class GestorLeadFormPage implements OnInit {
     } catch (error) {
       console.error('lead form load failed', error);
       this.loadFailed = true;
-      this.errorMessage = 'Não foi possível carregar os dados do lead.';
+      this.errorMessage = 'Não foi possível carregar o atendimento.';
     } finally {
       this.loading = false;
       this.changeDetector.detectChanges();

@@ -127,3 +127,13 @@ h1 {
 .move-fields, .move-fields label { display: grid; gap: .35rem; }
 .move-fields { gap: 1rem; }
 .move-fields select, #owner-filter { background: white; border: 1px solid #aebdc5; border-radius: .375rem; padding: .5rem; min-height: 2.5rem; max-width: 100%; }
+
+.view-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.stale-note { display: flex; align-items: center; gap: .75rem; font-size: .875rem; color: #92400e; }
+.leads-list td small { display: block; font-size: .75rem; color: #64748b; overflow: hidden; text-overflow: ellipsis; }
+.leads-list td small.warn { color: #b45309; }
+.leads-list .num { text-align: right; font-variant-numeric: tabular-nums; }
+.leads-list .muted { color: #94a3b8; }
+.move-fields label { font-size: .875rem; font-weight: 600; }
+:host ::ng-deep .owner-select { min-width: 12rem; }
+.leads-list td .lead-name { display: block; max-width: 22rem; }

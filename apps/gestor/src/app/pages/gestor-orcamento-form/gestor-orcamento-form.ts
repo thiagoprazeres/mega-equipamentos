@@ -377,7 +377,7 @@ export class GestorOrcamentoFormPage implements OnInit {
     const seller = this.sellers.find((item) => item.id === Number(value.sellerId)) ?? null;
 
     if (!value.leadName.trim()) {
-      this.errorMessage = 'Informe o nome do interessado ou selecione um lead.';
+      this.errorMessage = 'Informe o nome do interessado ou selecione um atendimento.';
       return;
     }
 

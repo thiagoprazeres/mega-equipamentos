@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Mega Gestor">
+  <rect width="64" height="64" rx="14" fill="#004aad"/>
+  <path fill="#fff" d="M14 42V16l3-3h5l10 13 10-13h5l3 3v26h-7V25l-8 10h-6l-8-10v17z"/>
+  <path fill="#ffd200" d="M14 47h36v5H14z"/>
+</svg>

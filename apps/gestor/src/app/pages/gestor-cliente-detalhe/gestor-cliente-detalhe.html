@@ -1,171 +1,116 @@
-<section class="client-detail-page min-h-[80vh] bg-base-200 px-3 py-8">
-  <div class="client-print-shell mx-auto max-w-5xl space-y-6">
-    <div class="screen-only flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-      <a class="btn btn-ghost w-fit" routerLink="/clientes">
-        <svg [lucideIcon]="ArrowLeft" class="h-4 w-4"></svg>
-        Clientes
-      </a>
+<main class="page">
+  <a routerLink="/clientes" class="back"><svg [lucideIcon]="ArrowLeft" class="size-4"></svg> Clientes</a>
 
-      @if (customer) {
-        <div class="flex flex-wrap gap-2">
-          <a
-            class="btn btn-primary w-fit"
-            routerLink="/contratos/novo"
-            [queryParams]="{ cliente: customer.id }"
-          >
-            <svg [lucideIcon]="Plus" class="h-4 w-4"></svg>
-            Novo contrato
-          </a>
-          <button class="btn btn-outline w-fit" type="button" (click)="printPage()">
-            <svg [lucideIcon]="Printer" class="h-4 w-4"></svg>
-            Imprimir ficha
-          </button>
+  @if (loading()) {
+    <p-skeleton height="7rem" /><p-skeleton height="5rem" /><p-skeleton height="20rem" />
+  } @else if (error()) {
+    <p-message severity="error">{{ error() }}</p-message>
+  } @else if (data(); as d) {
+    @let c = d.customer;
+    <header class="card head">
+      <div class="who">
+        <div class="title-row">
+          <h1>{{ c.nome }}</h1>
+          @if (c.status === 'archived') { <p-tag value="Arquivado" severity="secondary" /> }
+          @else if (c.isCustomer) { <p-tag [value]="situationLabel[c.situation ?? 'sem-contrato']" [severity]="situationSeverity[c.situation ?? 'sem-contrato']" /> }
+          @else { <p-tag value="Prospect" severity="info" /> }
         </div>
-      }
-    </div>
-
-    @if (loading) {
-      <div class="screen-only flex justify-center py-16">
-        <span class="loading loading-spinner loading-lg text-primary"></span>
+        <p class="meta">#{{ c.id }}{{ c.personType ? ' · ' + c.personType : '' }}{{ c.document ? ' · ' + c.document : '' }}
+          @if (d.firstContractOn) { · cliente desde {{ d.firstContractOn | date:'MM/yyyy' }} }</p>
+        <dl class="contact">
+          <div><dt>Telefone</dt><dd>{{ c.whatsapp || c.phone || '—' }}</dd></div>
+          <div><dt>E-mail</dt><dd>{{ c.email || '—' }}</dd></div>
+          <div><dt>Endereço</dt><dd>{{ address(c) || '—' }}</dd></div>
+          @if (c.contacts?.length) {
+            <div><dt>Contatos</dt><dd>{{ contactNames(c) }}</dd></div>
+          }
+        </dl>
+        @if (c.notes) { <p class="notes">{{ c.notes }}</p> }
       </div>
-    } @else if (errorMessage) {
-      <div class="screen-only alert alert-error">{{ errorMessage }}</div>
-    } @else if (customer) {
-      <article class="client-print-document rounded-box border border-base-300 bg-base-100 p-5 shadow-sm">
-        <header class="client-print-header flex flex-col gap-5 border-b border-base-300 pb-5 md:flex-row md:items-center md:justify-between">
-          <img
-            class="client-print-logo h-12 w-auto"
-            src="logo-mega-equipamentos-preto.png"
-            alt="Mega Equipamentos"
-          />
+      <div class="actions">
+        <a pButton routerLink="/contratos/novo" [queryParams]="{ cliente: c.id }"><svg [lucideIcon]="Plus" class="size-4"></svg><span pButtonLabel>Novo contrato</span></a>
+        <a pButton severity="secondary" variant="outlined" routerLink="/atendimentos/novo" [queryParams]="{ cliente: c.id }"><span pButtonLabel>Novo atendimento</span></a>
+        @if (whatsappUrl(); as url) {
+          <a pButton severity="secondary" text [href]="url" target="_blank" rel="noopener"><svg [lucideIcon]="Chat" class="size-4"></svg><span pButtonLabel>WhatsApp</span></a>
+        }
+      </div>
+    </header>
 
-          <div class="min-w-0 flex-1">
-            <p class="client-print-eyebrow text-sm uppercase tracking-[0.2em] text-primary/70">
-              Ficha cadastral
-            </p>
-            <h1 class="client-print-title mt-1 text-3xl font-extrabold text-primary md:text-4xl">
-              Detalhe do cliente
-            </h1>
-            <p class="client-print-subtitle mt-2 text-sm text-base-content/65">
-              MEGA EQUIPAMENTOS LTDA • CNPJ 58.471.366/0001-29
-            </p>
-            <p class="client-print-meta mt-1 text-xs text-base-content/55">
-              Emitido em {{ formatDateTime(issuedAt) }}
-            </p>
-          </div>
+    <section class="stats" aria-label="Resumo">
+      <div class="card stat"><span>Contratos</span><strong>{{ c.contractCount ?? 0 }}</strong><small>{{ c.activeContracts ?? 0 }} vigente(s)</small></div>
+      <div class="card stat"><span>Total contratado</span><strong>{{ d.rentedCents / 100 | currency:'BRL':'symbol':'1.0-0' }}</strong>
+        <small>{{ c.lastContractOn ? 'último em ' + (c.lastContractOn | date:'dd/MM/yyyy') : 'nenhum contrato' }}</small></div>
+      <div class="card stat" [class.bad]="c.overdueCents"><span>Em atraso</span><strong>{{ (c.overdueCents ?? 0) / 100 | currency:'BRL' }}</strong>
+        <small>{{ (c.openCents ?? 0) / 100 | currency:'BRL' }} em aberto</small></div>
+    </section>
 
-          <span class="client-print-status badge" [class.badge-success]="customer.status !== 'archived'">
-            {{ statusLabel(customer) }}
-          </span>
-        </header>
-
-        <section class="client-print-summary mt-5 rounded-box bg-primary/5 p-5">
-          <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-            <div class="min-w-0">
-              <p class="client-print-eyebrow text-sm uppercase tracking-[0.2em] text-primary/70">Cliente</p>
-              <h2 class="client-print-name mt-1 text-2xl font-extrabold text-primary md:text-3xl">
-                {{ customer.nome }}
-              </h2>
-              <p class="mt-2 text-base-content/70">{{ value(customer.document) }}</p>
-            </div>
-
-            <div class="md:text-right">
-              <p class="client-print-eyebrow text-sm uppercase tracking-[0.2em] text-primary/70">Código</p>
-              <p class="client-print-code mt-1 font-mono text-2xl font-bold text-base-content">
-                {{ customerCode(customer) }}
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <div class="client-print-grid mt-5 grid gap-4 md:grid-cols-2">
-          <section class="client-print-section rounded-box border border-base-300 bg-base-100 p-5">
-            <h3 class="client-print-section-title text-xl font-bold text-primary">Identificação</h3>
-            <dl class="client-print-fields mt-4 grid gap-4">
-              <div class="client-print-field">
-                <dt class="font-semibold">Nome/Razão social</dt>
-                <dd class="mt-1 text-base-content/70">{{ customer.nome }}</dd>
-              </div>
-              <div class="client-print-field">
-                <dt class="font-semibold">{{ customer.personType || 'A identificar' }} · CPF/CNPJ</dt>
-                <dd class="mt-1 text-base-content/70">{{ value(customer.document) }}</dd>
-              </div>
-              <div class="client-print-field">
-                <dt class="font-semibold">Status</dt>
-                <dd class="mt-1 text-base-content/70">{{ statusLabel(customer) }}</dd>
-              </div>
-            </dl>
-          </section>
-
-          <section class="client-print-section rounded-box border border-base-300 bg-base-100 p-5">
-            <h3 class="client-print-section-title text-xl font-bold text-primary">Contato</h3>
-            @for (contact of customer.contacts; track contact.id) { <p>{{contact.name}}</p> }
-            <a class="link print:hidden" routerLink="/leads/novo" [queryParams]="{cliente:customer.id}">Nova oportunidade</a>
-            <dl class="client-print-fields mt-4 grid gap-4">
-              <div class="client-print-field">
-                <dt class="font-semibold">E-mail</dt>
-                <dd class="mt-1 text-base-content/70">{{ value(customer.email) }}</dd>
-              </div>
-              <div class="client-print-field">
-                <dt class="font-semibold">Telefone</dt>
-                <dd class="mt-1 text-base-content/70">{{ value(customer.phone) }}</dd>
-              </div>
-              <div class="client-print-field">
-                <dt class="font-semibold">WhatsApp</dt>
-                <dd class="mt-1 text-base-content/70">{{ value(customer.whatsapp) }}</dd>
-              </div>
-            </dl>
-          </section>
-
-          <section class="client-print-section client-print-section-full rounded-box border border-base-300 bg-base-100 p-5">
-            <h3 class="client-print-section-title text-xl font-bold text-primary">Endereço</h3>
-            <dl class="client-print-fields mt-4 grid gap-4 md:grid-cols-2">
-              <div class="client-print-field">
-                <dt class="font-semibold">Endereço</dt>
-                <dd class="mt-1 text-base-content/70">{{ value(customer.address) }}</dd>
-              </div>
-              <div class="client-print-field">
-                <dt class="font-semibold">CEP</dt>
-                <dd class="mt-1 text-base-content/70">{{ value(customer.zipCode) }}</dd>
-              </div>
-              <div class="client-print-field">
-                <dt class="font-semibold">Cidade</dt>
-                <dd class="mt-1 text-base-content/70">{{ value(customer.city) }}</dd>
-              </div>
-              <div class="client-print-field">
-                <dt class="font-semibold">UF</dt>
-                <dd class="mt-1 text-base-content/70">{{ value(customer.state) }}</dd>
-              </div>
-            </dl>
-          </section>
-
-          <section class="client-print-section client-print-section-full rounded-box border border-base-300 bg-base-100 p-5">
-            <h3 class="client-print-section-title text-xl font-bold text-primary">Observações</h3>
-            <p class="client-print-notes mt-3 whitespace-pre-line text-base-content/70">
-              {{ value(customer.notes) }}
-            </p>
-          </section>
-
-          <section class="client-print-section client-print-section-full rounded-box border border-base-300 bg-base-100 p-5">
-            <h3 class="client-print-section-title text-xl font-bold text-primary">Registro</h3>
-            <dl class="client-print-fields mt-4 grid gap-4 md:grid-cols-2">
-              <div class="client-print-field">
-                <dt class="font-semibold">Criado em</dt>
-                <dd class="mt-1 text-base-content/70">{{ formatDateTime(customer.createdAt) }}</dd>
-              </div>
-              <div class="client-print-field">
-                <dt class="font-semibold">Atualizado em</dt>
-                <dd class="mt-1 text-base-content/70">{{ formatDateTime(customer.updatedAt) }}</dd>
-              </div>
-            </dl>
-          </section>
+    <section class="card links" aria-labelledby="links-title">
+      <div class="links-head">
+        <h2 id="links-title">{{ c.personType === 'PJ' ? 'Pessoas da empresa' : 'Empresas em que atua' }}</h2>
+        @if (!adding()) {
+          <button pButton type="button" size="small" severity="secondary" variant="outlined" (click)="openAdd(c)">
+            <svg [lucideIcon]="Plus" class="size-4"></svg><span pButtonLabel>Vincular</span></button>
+        }
+      </div>
+      @if (adding()) {
+        <div class="link-form">
+          <p-select [options]="candidates()" optionLabel="label" optionValue="id" [(ngModel)]="newOther" [filter]="true" filterBy="search"
+            [placeholder]="c.personType === 'PJ' ? 'Buscar pessoa' : 'Buscar empresa (PJ)'" appendTo="body" styleClass="link-pick" [loading]="!candidates().length" />
+          <input pInputText type="text" [(ngModel)]="newRole" maxlength="60" placeholder="Papel (sócio, comprador, engenheiro…)" />
+          <button pButton type="button" size="small" [disabled]="!newOther || saving()" (click)="addLink(c.id)"><span pButtonLabel>Salvar</span></button>
+          <button pButton type="button" size="small" variant="text" severity="secondary" (click)="adding.set(false)"><span pButtonLabel>Cancelar</span></button>
         </div>
+        @if (c.personType !== 'PJ') { <p class="hint">Só aparecem empresas cadastradas como pessoa jurídica.</p> }
+      }
+      @if (linkError()) { <p-message severity="error" size="small">{{ linkError() }}</p-message> }
+      <ul class="link-list">
+        @for (l of d.links; track l.id) {
+          <li>
+            <a [routerLink]="['/clientes', l.id]" class="link-name">{{ l.nome }}</a>
+            <span class="link-meta">{{ [l.role, l.isCustomer ? 'Cliente' : 'Prospect', l.phone].filter(isText).join(' · ') }}</span>
+            <button pButton type="button" size="small" variant="text" severity="secondary" [disabled]="saving()"
+              [attr.aria-label]="'Desvincular ' + l.nome" (click)="removeLink(c.id, l.id)"><span pButtonLabel>Desvincular</span></button>
+          </li>
+        } @empty {
+          @if (!adding()) { <li class="empty">Nenhum vínculo.</li> }
+        }
+      </ul>
+    </section>
 
-        <footer class="client-print-footer hidden">
-          <span>Mega Equipamentos • Ficha cadastral de cliente</span>
-          <span>{{ customerCode(customer) }} • {{ customer.nome }}</span>
-        </footer>
-      </article>
-    }
-  </div>
-</section>
+    <section class="card timeline">
+      <div class="timeline-head">
+        <h2>Histórico</h2>
+        <p-selectbutton [options]="filterOptions()" [(ngModel)]="filter" (ngModelChange)="filterValue.set($event)"
+          optionLabel="label" optionValue="value" [allowEmpty]="false" size="small" aria-label="Filtrar histórico" />
+      </div>
+      @for (group of groups(); track group.year) {
+        <h3 class="year">{{ group.year }}</h3>
+        <ol>
+          @for (e of group.events; track e.kind + e.id) {
+            @let st = status(e, today);
+            <li class="event" [attr.data-kind]="e.kind">
+              <span class="dot"><svg [lucideIcon]="$any(icons[e.kind])" class="size-4"></svg></span>
+              <div class="body">
+                <div class="line">
+                  @if (link(e); as l) { <a [routerLink]="l" class="ev-title">{{ title(e) }}</a> }
+                  @else { <span class="ev-title">{{ title(e) }}</span> }
+                  <p-tag [value]="st.label" [severity]="st.severity" />
+                  @if (e.cents != null) { <span class="money">{{ e.cents / 100 | currency:'BRL' }}</span> }
+                </div>
+                <p class="sub">
+                  {{ e.date ? (e.date | date:'dd/MM/yyyy') : 'Sem data' }}
+                  @if (e.kind === 'contract' && e.until) { até {{ e.until | date:'dd/MM/yyyy' }} }
+                  @if (e.kind === 'quote' && e.until) { · válido até {{ e.until | date:'dd/MM/yyyy' }} }
+                  @if ((e.kind === 'charge' || e.kind === 'receivable') && e.until && e.until !== e.date) { · vence {{ e.until | date:'dd/MM/yyyy' }} }
+                  @if (e.detail) { · {{ e.detail }} }
+                </p>
+              </div>
+            </li>
+          }
+        </ol>
+      } @empty {
+        <p class="empty">Nada registrado para este filtro.</p>
+      }
+    </section>
+  }
+</main>

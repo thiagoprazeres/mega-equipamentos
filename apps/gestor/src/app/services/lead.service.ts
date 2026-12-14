@@ -48,6 +48,10 @@ export class LeadService {
     await this.updateLeadStatus(id, 'archived');
   }
 
+  closeStale(): Promise<{ closed: number }> {
+    return this.api.request<{ closed: number }>('/leads/close-stale', { method: 'POST', body: {} });
+  }
+
   async moveLead(id: number, input: LeadStageInput): Promise<Lead> {
     return this.api.request<Lead>(`/leads/${id}/stage`, { method: 'PATCH', body: input });
   }

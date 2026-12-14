@@ -20,6 +20,19 @@ export interface CustomerEditorInput {
   status?: CatalogStatus;
 }
 
+export type TimelineKind = 'lead' | 'quote' | 'contract' | 'charge' | 'receivable';
+export interface TimelineEvent {
+  kind: TimelineKind; id: number; date: string | null; status: string; cents: number | null;
+  number: string | null; until: string | null; detail: string;
+}
+export interface PersonLink {
+  id: number; nome: string; personType: 'PF' | 'PJ' | null; isCustomer: boolean; phone: string | null; role: string;
+}
+export interface CustomerTimeline {
+  links: PersonLink[];
+  customer: Customer; rentedCents: number; firstContractOn: string | null; events: TimelineEvent[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class CustomerService {
   private readonly api = inject(GestorApiService);
@@ -28,8 +41,20 @@ export class CustomerService {
     return this.api.request<Customer[]>('/customers?people=1&includeArchived=1');
   }
 
+  linkPerson(id: number, otherId: number, role: string): Promise<PersonLink[]> {
+    return this.api.request<PersonLink[]>(`/customers/${id}/links`, { method: 'POST', body: { otherId, role } });
+  }
+
+  unlinkPerson(id: number, otherId: number): Promise<PersonLink[]> {
+    return this.api.request<PersonLink[]>(`/customers/${id}/links?other=${otherId}`, { method: 'DELETE' });
+  }
+
   async listCustomers(includeArchived = false): Promise<Customer[]> {
     return this.api.request<Customer[]>(`/customers${includeArchived ? '?includeArchived=1' : ''}`);
+  }
+
+  getTimeline(id: number): Promise<CustomerTimeline> {
+    return this.api.request<CustomerTimeline>(`/customers/${id}/timeline`);
   }
 
   async saveCustomer(input: CustomerEditorInput): Promise<Customer> {

@@ -71,6 +71,8 @@ export class AuthService {
       provider: 'google',
       options: {
         redirectTo,
+        // Sempre pergunta a conta, para quem usa mais de uma conta Google.
+        queryParams: { prompt: 'select_account' },
       },
     });
 
@@ -110,8 +112,11 @@ export class AuthService {
       return session;
     }
 
+    const email = session.user?.email;
     await this.signOut();
-    throw new Error('Este e-mail não está autorizado para a área gestora.');
+    throw new Error(email
+      ? `A conta ${email} não tem acesso ao Mega Gestor. Peça acesso ao administrador ou entre com outra conta.`
+      : 'Esta conta não tem acesso ao Mega Gestor. Peça acesso ao administrador ou entre com outra conta.');
   }
 
   private async isAuthorizedStaffSession(): Promise<boolean> {

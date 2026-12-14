@@ -16,7 +16,7 @@ export const leadsRoutes: Routes = [{
   ],
   children: [
     { path: '', pathMatch: 'full', loadComponent: () => import('./gestor-leads').then(m => m.GestorLeadsPage) },
-    { path: 'novo', title: 'Novo lead | Mega Gestor Rental', loadComponent: () => import('../gestor-lead-form/gestor-lead-form').then(m => m.GestorLeadFormPage) },
-    { path: ':id/editar', title: 'Editar lead | Mega Gestor Rental', loadComponent: () => import('../gestor-lead-form/gestor-lead-form').then(m => m.GestorLeadFormPage) },
+    { path: 'novo', title: 'Novo atendimento | Mega Gestor Rental', loadComponent: () => import('../gestor-lead-form/gestor-lead-form').then(m => m.GestorLeadFormPage) },
+    { path: ':id/editar', title: 'Editar atendimento | Mega Gestor Rental', loadComponent: () => import('../gestor-lead-form/gestor-lead-form').then(m => m.GestorLeadFormPage) },
   ],
 }];

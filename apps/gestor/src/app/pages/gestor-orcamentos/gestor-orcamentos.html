@@ -26,7 +26,7 @@
         <input
           class="grow"
           type="search"
-          placeholder="Buscar por nº do orçamento, lead, origem, grupo, vendedor, contato ou equipamento"
+          placeholder="Buscar por nº do orçamento, atendimento, origem, grupo, vendedor, contato ou equipamento"
           [value]="query"
           (input)="query = $any($event.target).value"
         />
@@ -90,7 +90,7 @@
                 </th>
                 <th>
                   <button class="flex items-center gap-1 font-bold" type="button" (click)="setSort('lead')">
-                    Lead <span class="text-xs">{{ sortIndicator('lead') }}</span>
+                    Atendimento <span class="text-xs">{{ sortIndicator('lead') }}</span>
                   </button>
                 </th>
                 <th>

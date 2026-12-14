@@ -206,6 +206,19 @@ async function handleCustomers(event: HandlerEvent, id?: string, action?: string
     }
   }
 
+  if (id && action === 'timeline' && event.httpMethod === 'GET') {
+    return json(await customerTimeline(Number(id)));
+  }
+
+  if (id && action === 'links' && event.httpMethod === 'POST') {
+    return json(await savePersonLink(Number(id), await readJson(event)));
+  }
+
+  if (id && action === 'links' && event.httpMethod === 'DELETE') {
+    const other = Number(event.queryStringParameters?.['other']);
+    return json(await deletePersonLink(Number(id), other));
+  }
+
   if (id && action === 'status' && event.httpMethod === 'PATCH') {
     const body = await readJson(event);
     await updateCustomerStatus(Number(id), normalizeCatalogStatus(body.status));
@@ -232,6 +245,14 @@ async function handleLeads(event: HandlerEvent, id?: string, action?: string) {
     return json({ ok: true });
   }
 
+  if (id === 'attention-count' && !action && event.httpMethod === 'GET') {
+    return json(await leadAttentionCount());
+  }
+
+  if (id === 'close-stale' && !action && event.httpMethod === 'POST') {
+    return json(await closeStaleLeads());
+  }
+
   if (id && action === 'stage' && event.httpMethod === 'PATCH') {
     const body = await readJson(event);
     if (!isLeadStage(body.expectedStage) || !isLeadStage(body.stage)) {
@@ -240,10 +261,10 @@ async function handleLeads(event: HandlerEvent, id?: string, action?: string) {
     const [row] = await getDb().update(leads).set(crmFields(body))
       .where(and(eq(leads.id, Number(id)), eq(leads.status, 'active'), eq(leads.stage, body.expectedStage)))
       .returning();
-    if (!row) throw httpError(409, 'O lead mudou ou foi arquivado. Atualize a lista.');
+    if (!row) throw httpError(409, 'O atendimento mudou ou foi arquivado. Atualize a lista.');
     return json(mapLeadRow(row));
   }
-  return json({ error: 'Operação de lead não suportada.' }, 405);
+  return json({ error: 'Operação de atendimento não suportada.' }, 405);
 }
 
 async function handleStaffUsers(event: HandlerEvent, id?: string, action?: string) {
@@ -751,7 +772,148 @@ async function listCustomers(event: HandlerEvent) {
     list.push({id:Number(c.id),name:String(c.name)});
     grouped.set(key,list);
   }
-  return rows.map(row => ({...mapCustomerRow(row), contacts: grouped.get(row.id) ?? []}));
+  const stats = booleanQuery(event, 'people') ? new Map<number, CustomerStats>() : await customerStats();
+  return rows.map(row => ({...mapCustomerRow(row), contacts: grouped.get(row.id) ?? [], ...stats.get(row.id)}));
+}
+
+interface CustomerStats {
+  lastContractOn: string | null;
+  contractCount: number;
+  activeContracts: number;
+  openCents: number;
+  overdueCents: number;
+  situation: 'ativo' | 'inativo' | 'sem-contrato';
+}
+
+/** Resumo comercial por cliente: contratos, situação e parcelas em aberto. */
+async function customerStats() {
+  const db = getDb();
+  const [today] = await db.execute(sql`select (now() at time zone 'America/Recife')::date::text as d`);
+  const day = String(today['d']);
+  const rows = await db.execute(sql`
+    with c as (
+      select customer_id, count(*)::int as n, max(start_date)::text as last_on,
+        count(*) filter (where status = 'active' and end_date >= ${day}::date)::int as active_now,
+        bool_or(start_date >= ${day}::date - 90 or (status = 'active' and end_date >= ${day}::date)) as recent
+      from public.rental_contracts where status not in ('cancelled', 'draft') and customer_id is not null
+      group by customer_id),
+    r as (
+      select customer_id, sum(original_amount_cents)::bigint as open_cents,
+        coalesce(sum(original_amount_cents) filter (where due_date < ${day}::date), 0)::bigint as overdue_cents
+      from reconciliation.open_receivables where not paid and customer_id is not null group by customer_id)
+    select coalesce(c.customer_id, r.customer_id) as id, c.n, c.last_on, c.active_now, c.recent,
+      r.open_cents, r.overdue_cents
+    from c full join r on r.customer_id = c.customer_id`);
+  const stats = new Map<number, CustomerStats>();
+  for (const row of rows) {
+    const count = Number(row['n'] ?? 0);
+    stats.set(Number(row['id']), {
+      lastContractOn: row['last_on'] ? String(row['last_on']) : null,
+      contractCount: count,
+      activeContracts: Number(row['active_now'] ?? 0),
+      openCents: Number(row['open_cents'] ?? 0),
+      overdueCents: Number(row['overdue_cents'] ?? 0),
+      situation: !count ? 'sem-contrato' : row['recent'] ? 'ativo' : 'inativo',
+    });
+  }
+  return stats;
+}
+
+/** Ficha do cliente: cadastro, resumo e eventos (leads, orçamentos, contratos, cobranças). */
+async function customerTimeline(id: number) {
+  if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) throw httpError(400, 'Cliente inválido.');
+  const db = getDb();
+  const [row] = await db.select().from(customers).where(eq(customers.id, id));
+  if (!row) throw httpError(404, 'Cliente não encontrado.');
+  const contacts = await db.execute(sql`select id, name from public.person_contacts where person_id = ${id} order by name`);
+  const stats = (await customerStats()).get(id);
+  const [totals] = await db.execute(sql`
+    select coalesce(sum(total_cents), 0)::bigint as "rentedCents", min(start_date)::text as "firstContractOn"
+    from public.rental_contracts where customer_id = ${id} and status not in ('cancelled', 'draft')`);
+  const events = await db.execute(sql`
+    select * from (
+      select 'lead' as kind, l.id, coalesce(l.attended_on, l.created_at::date)::text as date,
+        l.stage as status, null::bigint as cents, null::text as number, null::text as until,
+        concat_ws(' · ', nullif(l.interest_category_name, ''), nullif(l.origin, ''),
+          nullif(l.contact_name, ''), nullif(l.loss_reason, '')) as detail
+      from public.leads l where l.customer_id = ${id}
+      union all
+      select 'quote', q.id, q.created_at::date::text, q.status, q.total_cents::bigint, q.quote_number::text,
+        q.valid_until::text, nullif(q.worksite_address, '')
+      from public.rental_quotes q where q.customer_id = ${id}
+      union all
+      select 'contract', c.id, c.start_date::text, c.status, c.total_cents::bigint, c.contract_number::text,
+        c.end_date::text, nullif(coalesce(nullif(c.worksite_address, ''), c.delivery_address), '')
+      from public.rental_contracts c where c.customer_id = ${id}
+      union all
+      select 'charge', p.id, coalesce(p.paid_at::date, p.due_date)::text, p.status,
+        coalesce(p.paid_amount_cents, p.amount_cents)::bigint, c.contract_number::text, p.due_date::text,
+        nullif(p.invoice_number, '')
+      from public.invoice_pix_charges p join public.rental_contracts c on c.id = p.contract_id
+      where c.customer_id = ${id}
+      union all
+      select 'receivable', a.id, a.due_date::text, case when a.paid then 'paid' else 'open' end,
+        a.original_amount_cents::bigint, a.contract_number::text, a.due_date::text, null
+      from reconciliation.open_receivables a where a.customer_id = ${id}
+    ) e order by date desc nulls last, kind, id desc`);
+  const links = await personLinks(id);
+  return {
+    links,
+    customer: { ...mapCustomerRow(row), contacts: contacts.map(c => ({ id: Number(c['id']), name: String(c['name']) })), ...stats },
+    rentedCents: Number(totals?.['rentedCents'] ?? 0),
+    firstContractOn: totals?.['firstContractOn'] ? String(totals['firstContractOn']) : null,
+    events: events.map(e => ({
+      kind: String(e['kind']), id: Number(e['id']), date: e['date'] ? String(e['date']) : null,
+      status: String(e['status'] ?? ''), cents: e['cents'] == null ? null : Number(e['cents']),
+      number: e['number'] ? String(e['number']) : null, until: e['until'] ? String(e['until']) : null,
+      detail: e['detail'] ? String(e['detail']) : '',
+    })),
+  };
+}
+
+function personId(value: unknown) {
+  const id = Number(value);
+  if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) throw httpError(400, 'Cadastro inválido.');
+  return id;
+}
+
+/** Vínculos PF–PJ vistos do lado do cadastro `id` (empresas dele, ou pessoas da empresa). */
+async function personLinks(id: number) {
+  const rows = await getDb().execute(sql`
+    select o.id, o.nome, o.person_type as "personType", o.is_customer as "isCustomer",
+      coalesce(nullif(o.whatsapp, ''), nullif(o.phone, '')) as phone, l.role
+    from public.person_links l
+    join public.customers o on o.id = case when l.company_id = ${id} then l.person_id else l.company_id end
+    where ${id} in (l.company_id, l.person_id)
+    order by o.nome`);
+  return rows.map(r => ({
+    id: Number(r['id']), nome: String(r['nome']), personType: r['personType'] ? String(r['personType']) : null,
+    isCustomer: Boolean(r['isCustomer']), phone: r['phone'] ? String(r['phone']) : null, role: String(r['role'] ?? ''),
+  }));
+}
+
+async function savePersonLink(id: number, input: Record<string, unknown>) {
+  const self = personId(id), other = personId(input.otherId);
+  if (self === other) throw httpError(400, 'Escolha outro cadastro.');
+  const role = String(input.role ?? '').trim().slice(0, 60);
+  const people = await getDb().execute(sql`select id, person_type from public.customers where id in (${self}, ${other})`);
+  if (people.length !== 2) throw httpError(404, 'Cadastro não encontrado.');
+  const type = (pid: number) => people.find(p => Number(p['id']) === pid)?.['person_type'];
+  const [company, person] = type(self) === 'PJ' ? [self, other] : [other, self];
+  if (type(company) !== 'PJ') throw httpError(400, 'Um dos cadastros precisa ser pessoa jurídica.');
+  if (type(person) === 'PJ') throw httpError(400, 'Vincule uma pessoa física (ou a identificar) a uma empresa.');
+  await getDb().execute(sql`
+    insert into public.person_links(company_id, person_id, role) values (${company}, ${person}, ${role})
+    on conflict (company_id, person_id) do update set role = excluded.role`);
+  return personLinks(self);
+}
+
+async function deletePersonLink(id: number, other: number) {
+  const self = personId(id), them = personId(other);
+  await getDb().execute(sql`
+    delete from public.person_links
+    where (company_id = ${self} and person_id = ${them}) or (company_id = ${them} and person_id = ${self})`);
+  return personLinks(self);
 }
 
 function documentType(document: string) {
@@ -852,13 +1014,26 @@ function crmFields(input: Record<string, unknown>) {
       throw httpError(400, 'Data do funil inválida.');
     return text;
   };
+  const followUpOn = terminal ? null : date(input.followUpOn);
+  if (!terminal && !followUpOn) throw httpError(400, 'Agende a data do próximo retorno.');
   return {
     stage,
     closedOn: terminal ? date(input.closedOn) ?? (stage === input.expectedStage
       ? undefined : sql`(now() at time zone 'America/Recife')::date`) : null,
-    followUpOn: terminal ? null : date(input.followUpOn),
+    followUpOn,
     lossReason: stage === 'Perdido' ? reason : '',
   };
+}
+
+const STALE_LEAD_DAYS = 60;
+
+/** Mesma regra da visão "Para hoje": sem retorno, retorno vencido ou parado. */
+async function leadAttentionCount() {
+  const [row] = await getDb().execute(sql`
+    select count(*)::int as n from public.leads
+    where status = 'active' and stage not in ('Fechado', 'Perdido')
+      and (follow_up_on is null or follow_up_on <= (now() at time zone 'America/Recife')::date)`);
+  return Number(row?.['n'] ?? 0);
 }
 
 async function saveLead(input: Record<string, unknown>) {
@@ -917,7 +1092,7 @@ async function saveLead(input: Record<string, unknown>) {
   };
 
   if (!payload.nome) {
-    throw httpError(400, 'Informe o nome do lead.');
+    throw httpError(400, 'Informe o nome do atendimento.');
   }
 
   const [row] = id
@@ -926,10 +1101,25 @@ async function saveLead(input: Record<string, unknown>) {
     : await getDb().insert(leads).values(payload).returning();
 
   if (!row) {
-    throw httpError(409, 'O lead mudou. Reabra o cadastro para atualizar os dados.');
+    throw httpError(409, 'O atendimento mudou. Reabra o cadastro para atualizar os dados.');
   }
 
   return mapLeadRow(row);
+}
+
+/**
+ * Encerra como perdidos (motivo "Sem retorno") os atendimentos em aberto sem
+ * movimento há mais de 60 dias: retorno, atendimento ou criação antes disso e
+ * nenhum retorno agendado para hoje ou depois.
+ */
+async function closeStaleLeads() {
+  const rows = await getDb().execute(sql`
+    update public.leads set stage = 'Perdido', loss_reason = 'Sem retorno', follow_up_on = null,
+      closed_on = (now() at time zone 'America/Recife')::date
+    where status = 'active' and stage not in ('Fechado', 'Perdido')
+      and coalesce(follow_up_on, attended_on, created_at::date) < (now() at time zone 'America/Recife')::date - ${STALE_LEAD_DAYS}::int
+    returning id`);
+  return { closed: rows.length };
 }
 
 async function updateLeadStatus(id: number, status: CatalogStatus) {
@@ -1597,7 +1787,7 @@ async function saveRentalQuote(input: Record<string, unknown>) {
   const leadState = textInput(input.leadState) || lead?.state || '';
 
   if (!leadName) {
-    throw httpError(400, 'Informe o nome do interessado ou selecione um lead.');
+    throw httpError(400, 'Informe o nome do interessado ou selecione um atendimento.');
   }
 
   const payload = {
@@ -1757,7 +1947,7 @@ async function convertRentalQuoteToContract(id: number) {
   const saved = await getDb().transaction(async (tx) => {
     let customerId = lead?.customerId ?? quote.customerId ?? null;
     if (lead && quote.customerId && lead.customerId !== quote.customerId) {
-      throw httpError(409, 'O vínculo do lead mudou. Revise o orçamento antes de converter.');
+      throw httpError(409, 'O vínculo do atendimento mudou. Revise o orçamento antes de converter.');
     }
 
     if (!customerId) {
@@ -1775,7 +1965,7 @@ async function convertRentalQuoteToContract(id: number) {
           state: customerSnapshot.state,
           notes: [
             lead
-              ? `Criado automaticamente a partir do lead #${lead.id}.`
+              ? `Criado automaticamente a partir do atendimento #${lead.id}.`
               : `Criado automaticamente a partir do orçamento ${quote.quoteNumber}.`,
             lead?.notes,
             quote.notes,

@@ -1,16 +1,8 @@
-import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import {
-  LucideBox as Box,
-  LucideExternalLink as ExternalLink,
-  LucideFilePenLine as FilePenLine,
-  LucideFileText as FileText,
-  LucideLockKeyhole as LockKeyhole,
-  LucideShieldCheck as ShieldCheck,
-  LucideUserRound as UserRound,
-  LucideDynamicIcon,
-} from "@lucide/angular";
+import { LucideDynamicIcon, LucideExternalLink as ExternalLink } from '@lucide/angular';
+import { ButtonModule } from 'primeng/button';
+import { Message } from 'primeng/message';
 
 import { AuthService } from '../../services/auth.service';
 import { SupabaseClientService } from '../../services/supabase-client.service';
@@ -22,18 +14,13 @@ const LOGIN_DESTINATION_KEY = 'gestor-login-destination';
 @Component({
   selector: 'app-gestor-login',
   standalone: true,
-  imports: [CommonModule, LucideDynamicIcon],
+  imports: [LucideDynamicIcon, ButtonModule, Message],
   templateUrl: './gestor-login.html',
+  styleUrl: './gestor-login.css',
 })
 export class GestorLoginPage implements OnInit {
   private readonly changeDetector = inject(ChangeDetectorRef);
-  protected readonly Box = Box;
   protected readonly ExternalLink = ExternalLink;
-  protected readonly FilePenLine = FilePenLine;
-  protected readonly FileText = FileText;
-  protected readonly LockKeyhole = LockKeyhole;
-  protected readonly ShieldCheck = ShieldCheck;
-  protected readonly UserRound = UserRound;
 
   protected loading = false;
   protected errorMessage = '';

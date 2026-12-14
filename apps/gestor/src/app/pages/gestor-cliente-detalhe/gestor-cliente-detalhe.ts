@@ -1,265 +1,148 @@
-import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { LucideArrowLeft as ArrowLeft, LucidePlus as Plus, LucidePrinter as Printer, LucideDynamicIcon } from "@lucide/angular";
+import {
+  LucideArrowLeft as ArrowLeft, LucideDynamicIcon, LucideFileSignature as ContractIcon, LucideFileText as QuoteIcon,
+  LucideHandshake as LeadIcon, LucideMessageCircle as Chat, LucidePlus as Plus, LucideQrCode as PixIcon,
+  LucideReceipt as ReceivableIcon,
+} from '@lucide/angular';
+import { ButtonModule } from 'primeng/button';
+import { Message } from 'primeng/message';
+import { SelectButton } from 'primeng/selectbutton';
+import { Skeleton } from 'primeng/skeleton';
+import { Tag } from 'primeng/tag';
+import { Select } from 'primeng/select';
+import { InputText } from 'primeng/inputtext';
+import { FormsModule } from '@angular/forms';
 
-import type { Customer } from '../../interfaces/customer';
-import { CustomerService } from '../../services/customer.service';
+import type { Customer, CustomerSituation } from '../../interfaces/customer';
+import { CustomerService, type CustomerTimeline, type TimelineKind } from '../../services/customer.service';
+import { eventLink, eventStatus, eventTitle, groupByYear } from './timeline';
+
+type KindFilter = 'todos' | 'comercial' | 'contratos' | 'financeiro';
+const FILTER_KINDS: Record<KindFilter, TimelineKind[] | null> = {
+  todos: null, comercial: ['lead', 'quote'], contratos: ['contract'], financeiro: ['charge', 'receivable'],
+};
 
 @Component({
   selector: 'app-gestor-cliente-detalhe',
-  standalone: true,
-  imports: [CommonModule, RouterLink, LucideDynamicIcon],
+  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, LucideDynamicIcon, ButtonModule, Message, Select, InputText, SelectButton, Skeleton, Tag],
   templateUrl: './gestor-cliente-detalhe.html',
-  styles: [`
-    @media print {
-      @page {
-        size: A4;
-        margin: 12mm;
-      }
-
-      :host {
-        display: block;
-        color: #111827;
-        background: #ffffff;
-        font-family: Arial, Helvetica, sans-serif;
-      }
-
-      .client-detail-page {
-        min-height: auto !important;
-        background: #ffffff !important;
-        padding: 0 !important;
-      }
-
-      .client-print-shell {
-        max-width: none !important;
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-
-      .screen-only {
-        display: none !important;
-      }
-
-      .client-print-document {
-        border: 0 !important;
-        border-radius: 0 !important;
-        background: #ffffff !important;
-        box-shadow: none !important;
-        padding: 0 !important;
-      }
-
-      .client-print-header {
-        display: grid !important;
-        grid-template-columns: 42mm 1fr 32mm;
-        align-items: center;
-        gap: 8mm;
-        border: 1px solid #111827 !important;
-        border-radius: 3mm;
-        padding: 7mm;
-        break-inside: avoid;
-      }
-
-      .client-print-logo {
-        width: 38mm !important;
-        height: auto !important;
-      }
-
-      .client-print-eyebrow {
-        color: #004aad !important;
-        font-size: 8pt !important;
-        font-weight: 700 !important;
-        letter-spacing: 0.12em !important;
-        text-transform: uppercase !important;
-      }
-
-      .client-print-title {
-        color: #111827 !important;
-        font-size: 18pt !important;
-        line-height: 1.15 !important;
-      }
-
-      .client-print-subtitle,
-      .client-print-meta {
-        color: #374151 !important;
-        font-size: 9pt !important;
-      }
-
-      .client-print-status {
-        justify-self: end;
-        border: 1px solid #111827 !important;
-        border-radius: 999px !important;
-        color: #111827 !important;
-        background: #ffffff !important;
-        padding: 2mm 5mm !important;
-        font-size: 9pt !important;
-        font-weight: 700 !important;
-      }
-
-      .client-print-summary {
-        margin-top: 7mm !important;
-        border: 1px solid #d1d5db !important;
-        border-radius: 3mm !important;
-        padding: 6mm !important;
-        break-inside: avoid;
-      }
-
-      .client-print-name {
-        color: #004aad !important;
-        font-size: 17pt !important;
-        line-height: 1.2 !important;
-      }
-
-      .client-print-code {
-        color: #111827 !important;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
-        font-size: 14pt !important;
-      }
-
-      .client-print-grid {
-        display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 5mm;
-        margin-top: 5mm !important;
-      }
-
-      .client-print-section {
-        border: 1px solid #d1d5db !important;
-        border-radius: 3mm !important;
-        background: #ffffff !important;
-        padding: 5mm !important;
-        break-inside: avoid;
-      }
-
-      .client-print-section-full {
-        grid-column: 1 / -1;
-      }
-
-      .client-print-section-title {
-        color: #004aad !important;
-        border-bottom: 1px solid #d1d5db !important;
-        padding-bottom: 2mm !important;
-        font-size: 11pt !important;
-        font-weight: 700 !important;
-      }
-
-      .client-print-fields {
-        margin-top: 3mm !important;
-        display: grid !important;
-        gap: 2.5mm !important;
-      }
-
-      .client-print-field {
-        border-bottom: 1px solid #e5e7eb !important;
-        padding-bottom: 2mm !important;
-      }
-
-      .client-print-field:last-child {
-        border-bottom: 0 !important;
-        padding-bottom: 0 !important;
-      }
-
-      .client-print-field dt {
-        color: #6b7280 !important;
-        font-size: 8pt !important;
-        font-weight: 700 !important;
-        letter-spacing: 0.05em !important;
-        text-transform: uppercase !important;
-      }
-
-      .client-print-field dd {
-        color: #111827 !important;
-        margin-top: 1mm !important;
-        font-size: 10.5pt !important;
-        line-height: 1.35 !important;
-        word-break: break-word;
-      }
-
-      .client-print-notes {
-        min-height: 24mm;
-        white-space: pre-line;
-      }
-
-      .client-print-footer {
-        display: flex !important;
-        justify-content: space-between;
-        gap: 5mm;
-        margin-top: 7mm !important;
-        border-top: 1px solid #d1d5db !important;
-        padding-top: 3mm !important;
-        color: #6b7280 !important;
-        font-size: 8pt !important;
-      }
-    }
-  `],
+  styleUrl: './gestor-cliente-detalhe.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GestorClienteDetalhePage implements OnInit {
+  private readonly customers = inject(CustomerService);
+  private readonly route = inject(ActivatedRoute);
+
   protected readonly ArrowLeft = ArrowLeft;
   protected readonly Plus = Plus;
-  protected readonly Printer = Printer;
+  protected readonly Chat = Chat;
+  protected readonly icons: Record<TimelineKind, unknown> = {
+    lead: LeadIcon, quote: QuoteIcon, contract: ContractIcon, charge: PixIcon, receivable: ReceivableIcon,
+  };
+  protected readonly situationLabel: Record<CustomerSituation, string> = { ativo: 'Ativo', inativo: 'Inativo', 'sem-contrato': 'Sem contrato' };
+  protected readonly situationSeverity: Record<CustomerSituation, 'success' | 'secondary' | 'contrast'> = {
+    ativo: 'success', inativo: 'secondary', 'sem-contrato': 'contrast',
+  };
+  protected readonly today = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Recife' });
+  protected readonly status = eventStatus;
+  protected readonly title = eventTitle;
+  protected readonly link = eventLink;
 
-  protected customer: Customer | null = null;
-  protected loading = true;
-  protected errorMessage = '';
-  protected readonly issuedAt = new Date();
+  protected readonly data = signal<CustomerTimeline | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly error = signal('');
+  protected filter: KindFilter = 'todos';
+  protected readonly filterValue = signal<KindFilter>('todos');
 
-  constructor(
-    private readonly changeDetector: ChangeDetectorRef,
-    private readonly customerService: CustomerService,
-    private readonly route: ActivatedRoute
-  ) {}
+  protected readonly filterOptions = computed(() => {
+    const events = this.data()?.events ?? [];
+    const count = (f: KindFilter) => events.filter(e => !FILTER_KINDS[f] || FILTER_KINDS[f]!.includes(e.kind)).length;
+    return ([['todos', 'Tudo'], ['comercial', 'Comercial'], ['contratos', 'Contratos'], ['financeiro', 'Financeiro']] as const)
+      .map(([value, label]) => ({ value, label: `${label} (${count(value)})` }));
+  });
+  protected readonly groups = computed(() => {
+    const kinds = FILTER_KINDS[this.filterValue()];
+    return groupByYear((this.data()?.events ?? []).filter(e => !kinds || kinds.includes(e.kind)));
+  });
+  protected readonly whatsappUrl = computed(() => {
+    const c = this.data()?.customer;
+    let digits = (c?.whatsapp || c?.phone || '').replace(/\D/g, '');
+    if (digits.length === 10 || digits.length === 11) digits = '55' + digits;
+    return digits.length >= 12 ? `https://wa.me/${digits}` : null;
+  });
 
-  async ngOnInit() {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
+  protected address(c: Customer) {
+    return [c.address, c.city, c.state].filter(Boolean).join(' · ');
+  }
 
+  protected contactNames(c: Customer) {
+    return (c.contacts ?? []).map(x => x.name).join(', ');
+  }
+
+  protected readonly adding = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly linkError = signal('');
+  protected readonly candidates = signal<{ id: number; label: string; search: string }[]>([]);
+  protected newOther: number | null = null;
+  protected newRole = '';
+
+  protected isText(value: unknown): boolean {
+    return typeof value === 'string' && value.length > 0;
+  }
+
+  protected async openAdd(c: Customer) {
+    this.adding.set(true);
+    this.newOther = null;
+    this.newRole = '';
+    this.linkError.set('');
+    const taken = new Set([c.id, ...(this.data()?.links ?? []).map(l => l.id)]);
+    const people = await this.customers.listPeople();
+    this.candidates.set(people
+      .filter(p => !taken.has(p.id) && p.status !== 'archived' && (c.personType === 'PJ' ? p.personType !== 'PJ' : p.personType === 'PJ'))
+      .map(p => ({ id: p.id, label: `${p.nome} · #${p.id}`, search: [p.nome, p.document, p.whatsapp, p.phone, p.id].filter(Boolean).join(' ') })));
+  }
+
+  protected async addLink(id: number) {
+    if (!this.newOther) return;
+    await this.updateLinks(() => this.customers.linkPerson(id, this.newOther!, this.newRole));
+    if (!this.linkError()) this.adding.set(false);
+  }
+
+  protected removeLink(id: number, other: number) {
+    return this.updateLinks(() => this.customers.unlinkPerson(id, other));
+  }
+
+  private async updateLinks(call: () => Promise<CustomerTimeline['links']>) {
+    this.saving.set(true);
+    this.linkError.set('');
     try {
-      const customers = await this.customerService.listCustomers(true);
-      this.customer = customers.find((item) => item.id === id) ?? null;
-
-      if (!this.customer) {
-        this.errorMessage = 'Cliente não encontrado.';
-      }
-    } catch (error) {
-      this.errorMessage =
-        error instanceof Error && error.message ? error.message : 'Não foi possível carregar o cliente.';
+      const links = await call();
+      const d = this.data();
+      if (d) this.data.set({ ...d, links });
+    } catch (e) {
+      this.linkError.set(e instanceof Error && e.message ? e.message : 'Não foi possível salvar o vínculo.');
     } finally {
-      this.loading = false;
-      this.changeDetector.detectChanges();
+      this.saving.set(false);
     }
   }
 
-  protected value(value?: string): string {
-    return value || '-';
+  ngOnInit() {
+    // A ficha troca de pessoa sem recriar o componente ao seguir um vínculo.
+    this.route.paramMap.subscribe(params => void this.load(Number(params.get('id'))));
   }
 
-  protected customerCode(customer: Customer): string {
-    return `#${String(customer.id).padStart(6, '0')}`;
-  }
-
-  protected statusLabel(customer: Customer): string {
-    return customer.status === 'archived' ? 'Arquivado' : 'Ativo';
-  }
-
-  protected formatDateTime(value?: string | Date): string {
-    if (!value) {
-      return '-';
-    }
-
-    const date = value instanceof Date ? value : new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-      return '-';
-    }
-
-    return new Intl.DateTimeFormat('pt-BR', {
-      dateStyle: 'short',
-      timeStyle: 'short',
-    }).format(date);
-  }
-
-  protected printPage() {
-    if (typeof window !== 'undefined') {
-      window.print();
+  private async load(id: number) {
+    this.loading.set(true);
+    this.adding.set(false);
+    this.error.set('');
+    try {
+      this.data.set(await this.customers.getTimeline(id));
+    } catch (e) {
+      this.error.set(e instanceof Error && e.message ? e.message : 'Não foi possível carregar o cliente.');
+    } finally {
+      this.loading.set(false);
     }
   }
 }

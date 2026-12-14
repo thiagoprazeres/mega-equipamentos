@@ -1,0 +1,54 @@
+:host { display: block; }
+.page { max-width: 64rem; margin: auto; padding: 2rem 1.25rem; display: grid; gap: 1rem; color: #0f172a; }
+.back { display: inline-flex; align-items: center; gap: .4rem; color: var(--p-primary-color); width: fit-content; font-size: .875rem; }
+.card { background: #fff; border: 1px solid #e2e8f0; border-radius: .75rem; padding: 1.25rem; }
+.head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.25rem; align-items: start; }
+.who { min-width: 0; }
+.title-row { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+h1 { font-size: 1.625rem; font-weight: 700; overflow-wrap: anywhere; }
+.meta { color: #64748b; font-size: .875rem; margin-top: .25rem; }
+.contact { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .75rem 1.5rem; margin-top: 1rem; font-size: .875rem; }
+.contact dt { color: #64748b; font-size: .75rem; }
+.contact dd { overflow-wrap: anywhere; }
+.notes { margin-top: .75rem; font-size: .875rem; color: #475569; white-space: pre-line; }
+.actions { display: flex; flex-direction: column; gap: .5rem; align-items: stretch; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.stat { display: grid; gap: .15rem; }
+.stat span { font-size: .8125rem; color: #64748b; }
+.stat strong { font-size: 1.375rem; font-weight: 700; }
+.stat small { font-size: .75rem; color: #64748b; }
+.stat.bad strong { color: #b91c1c; }
+.timeline-head { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap; margin-bottom: .5rem; }
+h2 { font-size: 1.125rem; font-weight: 700; }
+.year { font-size: .75rem; font-weight: 700; letter-spacing: .12em; color: #94a3b8; margin: 1rem 0 .5rem; }
+ol { position: relative; display: grid; gap: .25rem; }
+ol::before { content: ''; position: absolute; left: 1rem; top: .5rem; bottom: .5rem; width: 2px; background: #e2e8f0; }
+.event { position: relative; display: grid; grid-template-columns: 2rem 1fr; gap: .75rem; padding: .4rem 0; }
+.dot { position: relative; z-index: 1; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%;
+  background: #fff; border: 2px solid #e2e8f0; color: #64748b; }
+.event[data-kind=contract] .dot { border-color: var(--p-primary-color); color: var(--p-primary-color); }
+.event[data-kind=quote] .dot { border-color: #0ea5e9; color: #0369a1; }
+.event[data-kind=lead] .dot { border-color: #a78bfa; color: #6d28d9; }
+.event[data-kind=charge] .dot, .event[data-kind=receivable] .dot { border-color: #34d399; color: #047857; }
+.body { min-width: 0; padding-top: .2rem; }
+.line { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.ev-title { font-weight: 600; font-size: .9375rem; }
+a.ev-title { color: #0f172a; }
+a.ev-title:hover { color: var(--p-primary-color); text-decoration: underline; }
+.money { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sub { font-size: .8125rem; color: #64748b; overflow-wrap: anywhere; }
+.empty { padding: 2rem; text-align: center; color: #64748b; }
+@media (max-width: 40rem) { .head { grid-template-columns: 1fr; } .stats { grid-template-columns: 1fr; } .actions { flex-direction: row; flex-wrap: wrap; } }
+
+.links { display: grid; gap: .75rem; }
+.links-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.links-head h2 { font-size: 1rem; font-weight: 700; }
+.link-form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.link-form input { flex: 1 1 14rem; }
+:host ::ng-deep .link-pick { flex: 2 1 18rem; min-width: 0; }
+.link-list { display: grid; }
+.link-list li { display: flex; align-items: center; gap: .75rem; padding: .5rem 0; border-top: 1px solid #f1f5f9; }
+.link-list li:first-child { border-top: 0; }
+.link-name { font-weight: 600; color: var(--p-primary-color); }
+.link-meta { flex: 1; min-width: 0; font-size: .8125rem; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-list .empty, .hint { font-size: .875rem; color: #64748b; }

@@ -58,17 +58,22 @@ export const routes: Routes = [
     title: 'Clientes | Área Gestora Mega Equipamentos',
   },
   {
-    path: 'leads',
+    path: 'atendimentos',
     canActivate: [gestorAuthGuard],
     loadChildren: () => import('./pages/gestor-leads/gestor-leads.routes').then(m => m.leadsRoutes),
-    title: 'Leads | Área Gestora Mega Equipamentos',
+    title: 'Atendimentos | Área Gestora Mega Equipamentos',
   },
+  // Endereços antigos continuam funcionando.
+  { path: 'leads', redirectTo: 'atendimentos', pathMatch: 'full' },
+  { path: 'leads/novo', redirectTo: 'atendimentos/novo' },
+  { path: 'leads/:id/editar', redirectTo: 'atendimentos/:id/editar' },
+  { path: 'leads/:id', redirectTo: 'atendimentos/:id' },
 
   {
-    path: 'leads/:id',
+    path: 'atendimentos/:id',
     canActivate: [gestorAuthGuard],
     loadComponent: () => import('./pages/gestor-lead-detalhe/gestor-lead-detalhe').then(m => m.GestorLeadDetalhePage),
-    title: 'Detalhes do Lead | Área Gestora Mega Equipamentos',
+    title: 'Atendimento | Área Gestora Mega Equipamentos',
   },
   {
     path: 'clientes/:id',
