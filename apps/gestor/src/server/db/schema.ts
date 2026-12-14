@@ -177,6 +177,7 @@ export const leads = pgTable('leads', {
   city: text('city').notNull().default(''),
   state: text('state').notNull().default(''),
   origin: text('origin').notNull().default('whatsapp').$type<LeadOrigin>(),
+  interestCategoryIds: integer('interest_category_ids').array().notNull().default(sql`'{}'`),
   interestCategoryId: integer('interest_category_id').references(() => categories.id, { onUpdate: 'cascade' }),
   interestCategoryName: text('interest_category_name').notNull().default(''),
   notes: text('notes').notNull().default(''),

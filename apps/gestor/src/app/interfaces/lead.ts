@@ -67,6 +67,7 @@ export interface Lead {
   state?: string;
   origin: LeadOrigin;
   interestCategoryId?: number;
+  interestCategoryIds?: number[];
   interestCategoryName?: string;
   notes?: string;
   customerId?: number;

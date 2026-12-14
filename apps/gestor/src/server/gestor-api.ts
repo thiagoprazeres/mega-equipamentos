@@ -1038,7 +1038,12 @@ async function leadAttentionCount() {
 
 async function saveLead(input: Record<string, unknown>) {
   const id = optionalNumber(input.id);
-  let interestCategoryId = optionalNumber(input.interestCategoryId) || null;
+  const rawGroups = Array.isArray(input.interestCategoryIds) ? input.interestCategoryIds
+    : input.interestCategoryId ? [input.interestCategoryId] : [];
+  const groupIds = [...new Set(rawGroups.map(value => Number(value)))];
+  if (groupIds.some(value => !Number.isSafeInteger(value) || value <= 0 || value > 2147483647)) {
+    throw httpError(400, 'Grupo de interesse inválido.');
+  }
   const equipmentIds = Array.isArray(input.equipmentIds)
     ? [...new Set(input.equipmentIds.map(value => Number(value)))]
     : input.equipmentId === undefined ? undefined : [optionalNumber(input.equipmentId)].filter((value): value is number => !!value);
@@ -1047,21 +1052,24 @@ async function saveLead(input: Record<string, unknown>) {
       throw httpError(400, 'Equipamento inválido.');
     }
     const items = await getDb().select({categoryId: equipments.categoryId}).from(equipments).where(inArray(equipments.id, equipmentIds));
-    if (items.length !== equipmentIds.length || (interestCategoryId && items.some(item => item.categoryId !== interestCategoryId))) {
-      throw httpError(400, 'Equipamento incompatível com o grupo selecionado.');
+    if (items.length !== equipmentIds.length || (groupIds.length && items.some(item => !groupIds.includes(item.categoryId)))) {
+      throw httpError(400, 'Equipamento incompatível com os grupos selecionados.');
     }
-    if (items.every(item => item.categoryId === items[0].categoryId)) interestCategoryId = items[0].categoryId;
+    // Sem grupo escolhido, os grupos vêm dos equipamentos.
+    if (!groupIds.length) groupIds.push(...new Set(items.map(item => item.categoryId)));
   }
-  const interestCategory = interestCategoryId ? await loadCategoryById(interestCategoryId) : null;
+  const groups = groupIds.length
+    ? await getDb().select({id: categories.id, nome: categories.nome}).from(categories).where(inArray(categories.id, groupIds))
+    : [];
+  if (groups.length !== groupIds.length) throw httpError(400, 'Grupo de interesse inválido.');
+  const groupNames = groupIds.map(gid => groups.find(g => g.id === gid)!.nome).join(', ');
+  const interestCategoryId = groupIds[0] ?? null;
 
-  if (!id && !interestCategoryId && !equipmentIds?.length) {
+  if (!id && !groupIds.length && !equipmentIds?.length) {
     throw httpError(400, 'Selecione um equipamento ou grupo de interesse.');
   }
   if (input.closedOn && input.attendedOn && textInput(input.closedOn) < textInput(input.attendedOn)) {
     throw httpError(400, 'O fechamento não pode ser anterior ao atendimento.');
-  }
-  if (interestCategoryId && !interestCategory) {
-    throw httpError(400, 'Grupo de interesse inválido.');
   }
 
   const payload = {
@@ -1084,7 +1092,8 @@ async function saveLead(input: Record<string, unknown>) {
     ownerId: input.ownerId === undefined ? undefined : optionalNumber(input.ownerId) || null,
     origin: normalizeLeadOrigin(input.origin),
     interestCategoryId,
-    interestCategoryName: interestCategory?.nome ?? (id && !interestCategoryId
+    interestCategoryIds: groupIds,
+    interestCategoryName: groupNames || (id && !interestCategoryId
       ? sql`case when ${leads.interestCategoryId} is null then ${leads.interestCategoryName} else '' end` : ''),
     notes: textInput(input.notes),
     customerId: optionalNumber(input.customerId) || undefined,
@@ -2423,6 +2432,7 @@ function mapLeadRow(row: LeadRow) {
     ownerId: row.ownerId, equipmentId: row.equipmentId, nextAction: row.nextAction,
     origin: normalizeLeadOrigin(row.origin),
     interestCategoryId: row.interestCategoryId ?? undefined,
+    interestCategoryIds: row.interestCategoryIds ?? [],
     interestCategoryName: row.interestCategoryName || undefined,
     notes: row.notes || undefined,
     customerId: row.customerId ?? undefined,
