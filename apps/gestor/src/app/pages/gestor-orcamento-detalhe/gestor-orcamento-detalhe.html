@@ -1,191 +1,121 @@
-<section class="min-h-[80vh] bg-base-200 px-3 py-8">
-  <div class="mx-auto max-w-6xl space-y-6">
-    <a class="btn btn-ghost w-fit" routerLink="/orcamentos">
-      <svg [lucideIcon]="ArrowLeft" class="h-4 w-4"></svg>
-      Orçamentos
-    </a>
+<section class="page">
+  <a class="back" routerLink="/orcamentos">← Orçamentos</a>
 
-    @if (loading) {
-      <div class="flex justify-center py-16">
-        <span class="loading loading-spinner loading-lg text-primary"></span>
+  @if (error()) { <p-message severity="error">{{ error() }}</p-message> }
+  @if (notice()) { <p-message severity="success">{{ notice() }}</p-message> }
+
+  @if (quote(); as q) {
+    <header class="head">
+      <div>
+        <div class="title"><h1>{{ q.quoteNumber }}</h1>@if (view(); as v) { <p-tag [value]="v.label" [severity]="v.severity" /> }</div>
+        <p class="who" [class.muted]="isGeneric(q.leadName || q.customerName)">{{ leadLabel(q.leadName || q.customerName) }}</p>
       </div>
-    } @else if (errorMessage && !quote) {
-      <div class="alert alert-error">{{ errorMessage }}</div>
-    } @else if (quote) {
-      @if (errorMessage) {
-        <div class="alert alert-error">{{ errorMessage }}</div>
-      }
+      <div class="head-actions">
+        @if (open() && whatsapp()) {
+          <button pButton type="button" [disabled]="busy()" (click)="sendWhatsapp()"><span pButtonLabel>Enviar pelo WhatsApp</span></button>
+        }
+        @if (canConvert()) {
+          <button pButton type="button" [severity]="open() && whatsapp() ? 'secondary' : 'primary'" [disabled]="busy()" (click)="openConvert()"><span pButtonLabel>Gerar contrato</span></button>
+        }
+        <a pButton severity="secondary" variant="outlined" [routerLink]="['/orcamentos', q.id, 'editar']"><span pButtonLabel>Editar</span></a>
+        <button pButton type="button" severity="secondary" variant="outlined" [disabled]="busy()" (click)="pdf()"><span pButtonLabel>PDF</span></button>
+        <button pButton type="button" severity="secondary" variant="outlined" [disabled]="busy()" (click)="duplicate()"><span pButtonLabel>Duplicar</span></button>
+      </div>
+    </header>
 
-      @if (successMessage) {
-        <div class="alert alert-success">{{ successMessage }}</div>
-      }
-
-      <header class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div class="flex items-start gap-4">
-          <div class="grid h-20 w-20 place-items-center rounded-box bg-primary/10 text-primary">
-            <svg [lucideIcon]="ClipboardList" class="h-8 w-8"></svg>
-          </div>
-          <div>
-            <p class="text-sm uppercase tracking-[0.2em] text-primary/70">Orçamento</p>
-            <h1 class="text-3xl font-extrabold text-primary md:text-4xl">{{ quote.quoteNumber }}</h1>
-            <p class="mt-2 text-base-content/65">{{ leadLabel(quote.leadName || quote.customerName) }}</p>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="badge" [class.badge-success]="quote.status === 'approved'">
-            {{ statusLabel(quote.status) }}
-          </span>
-          <a class="btn btn-outline" [routerLink]="['/orcamentos', quote.id, 'editar']">
-            <svg [lucideIcon]="FilePenLine" class="h-4 w-4"></svg>
-            Editar
-          </a>
-          <button
-            class="btn btn-outline"
-            type="button"
-            [disabled]="!canConvertQuote(quote) || converting"
-            (click)="openConvert()"
-          >
-            @if (converting) {
-              <span class="loading loading-spinner loading-sm"></span>
-            } @else {
-              <svg [lucideIcon]="FileText" class="h-4 w-4"></svg>
-            }
-            Gerar contrato
-          </button>
-          <button class="btn btn-primary" type="button" [disabled]="exporting" (click)="exportPdf()">
-            @if (exporting) {
-              <span class="loading loading-spinner loading-sm"></span>
-            } @else {
-              <svg [lucideIcon]="Download" class="h-4 w-4"></svg>
-            }
-            PDF
-          </button>
-        </div>
-      </header>
-
-      <section class="grid gap-4 md:grid-cols-4">
-        <div class="rounded-box border border-base-300 bg-base-100 p-4">
-          <p class="text-xs uppercase text-base-content/60">Início previsto</p>
-          <p class="mt-1 text-xl font-bold">{{ formatDate(quote.startDate) }}</p>
-        </div>
-        <div class="rounded-box border border-base-300 bg-base-100 p-4">
-          <p class="text-xs uppercase text-base-content/60">Validade</p>
-          <p class="mt-1 text-xl font-bold">{{ formatDate(quote.validUntil) }}</p>
-        </div>
-        <div class="rounded-box border border-base-300 bg-base-100 p-4">
-          <p class="text-xs uppercase text-base-content/60">Período</p>
-          <p class="mt-1 text-xl font-bold">{{ rentalDurationLabel(quote) }}</p>
-        </div>
-        <div class="rounded-box border border-base-300 bg-base-100 p-4">
-          <p class="text-xs uppercase text-base-content/60">Total</p>
-          <p class="mt-1 text-xl font-bold">{{ formatMoney(quote.totalCents) }}</p>
-        </div>
-      </section>
-
-      <section class="grid gap-4 lg:grid-cols-2">
-        <div class="rounded-box border border-base-300 bg-base-100 p-5">
-          <h2 class="text-xl font-bold text-primary">Interessado</h2>
-          <dl class="mt-4 grid gap-3">
-            <div><dt class="font-semibold">Nome</dt><dd class="text-base-content/70">{{ value(quote.leadName || quote.customerName) }}</dd></div>
-            <div><dt class="font-semibold">CPF/CNPJ</dt><dd class="text-base-content/70">{{ value(quote.leadDocument || quote.customerDocument) }}</dd></div>
-            <div><dt class="font-semibold">Contato</dt><dd class="text-base-content/70">{{ value(quote.leadPhone || quote.leadEmail || quote.customerPhone || quote.customerEmail) }}</dd></div>
-            <div><dt class="font-semibold">Origem</dt><dd class="text-base-content/70">{{ leadOrigin(quote.leadOrigin) }}</dd></div>
-            <div><dt class="font-semibold">Grupo de interesse</dt><dd class="text-base-content/70">{{ value(quote.leadInterestCategoryName) }}</dd></div>
-            <div><dt class="font-semibold">Endereço</dt><dd class="text-base-content/70">{{ value(quote.leadAddress || quote.customerAddress) }} {{ quote.leadCity || quote.customerCity || '' }} {{ quote.leadState || quote.customerState || '' }}</dd></div>
-          </dl>
-        </div>
-
-        <div class="rounded-box border border-base-300 bg-base-100 p-5">
-          <h2 class="text-xl font-bold text-primary">Locação</h2>
-          <dl class="mt-4 grid gap-3">
-            <div><dt class="font-semibold">Vendedor</dt><dd class="text-base-content/70">{{ value(quote.sellerName) }}</dd></div>
-            <div><dt class="font-semibold">Contato do vendedor</dt><dd class="text-base-content/70">{{ value(quote.sellerPhone || quote.sellerEmail) }}</dd></div>
-            <div><dt class="font-semibold">Período da locação</dt><dd class="text-base-content/70">{{ rentalDurationLabel(quote) }} | {{ periodLabel(quote.billingPeriod) }}</dd></div>
-            <div><dt class="font-semibold">Local de entrega/uso</dt><dd class="text-base-content/70">{{ value(quote.deliveryAddress) }}</dd></div>
-            <div><dt class="font-semibold">Endereço da obra</dt><dd class="text-base-content/70">{{ quote.worksiteAddress || quote.deliveryAddress || 'A combinar' }}</dd></div>
-            <div><dt class="font-semibold">Observações</dt><dd class="whitespace-pre-line text-base-content/70">{{ value(quote.notes) }}</dd></div>
-          </dl>
-        </div>
-      </section>
-
-      <section class="rounded-box border border-base-300 bg-base-100 p-5">
-        <h2 class="text-xl font-bold text-primary">Equipamentos</h2>
-        <div class="mt-4 overflow-x-auto">
-          <table class="table table-sm">
-            <thead>
-              <tr>
-                <th>Equipamento</th>
-                <th>Qtd.</th>
-                <th>Unit./período</th>
-                <th>Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (item of quote.items; track item.id ?? item.equipmentId) {
-                <tr>
-                  <td>{{ item.equipmentName }}</td>
-                  <td>{{ item.quantity }}</td>
-                  <td>{{ formatMoney(item.unitPriceCents) }}</td>
-                  <td>{{ formatMoney(item.totalPriceCents) }}</td>
-                </tr>
-              }
-            </tbody>
-            <tfoot>
-              <tr>
-                <td colspan="3" class="text-right text-base-content/70">Subtotal</td>
-                <td>{{ formatMoney(quote.subtotalCents) }}</td>
-              </tr>
-              <tr>
-                <td colspan="3" class="text-right text-base-content/70">Frete</td>
-                <td>{{ formatMoney(quote.shippingCents) }}</td>
-              </tr>
-              <tr>
-                <td colspan="3" class="text-right text-base-content/70">Desconto</td>
-                <td>- {{ formatMoney(quote.discountCents) }}</td>
-              </tr>
-              <tr>
-                <td colspan="3" class="text-right text-base-content/70">Acréscimo</td>
-                <td>{{ formatMoney(quote.surchargeCents) }}</td>
-              </tr>
-              <tr>
-                <td colspan="3" class="text-right font-bold">Total</td>
-                <td class="font-bold">{{ formatMoney(quote.totalCents) }}</td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </section>
+    @if (overdue() || q.status === 'expired') {
+      <p-message severity="warn">
+        <div class="banner">Este orçamento passou da validade ({{ date(q.validUntil) }}).
+          <button pButton type="button" size="small" [disabled]="busy()" (click)="renew()"><span pButtonLabel>Renovar por 7 dias</span></button></div>
+      </p-message>
     }
-  </div>
+    @if (open() && !whatsapp()) {
+      <p-message severity="info">Sem WhatsApp ou telefone do lead. Edite o orçamento para enviar pelo WhatsApp.</p-message>
+    }
+
+    <div class="kpis">
+      <div><span>Início previsto</span><b>{{ date(q.startDate) }}</b></div>
+      <div><span>Validade</span><b>{{ date(q.validUntil) }}</b></div>
+      <div><span>Período</span><b>{{ duration() }}</b><small>{{ periods[q.billingPeriod] }}</small></div>
+      <div class="total"><span>Total</span><b>{{ money(q.totalCents) }}</b></div>
+    </div>
+
+    <div class="cols">
+      <section class="panel">
+        <h2>Lead</h2>
+        <dl>
+          <dt>Nome</dt><dd>{{ leadLabel(q.leadName || q.customerName) }}@if (q.leadId) { · <a [routerLink]="['/atendimentos', q.leadId]">ver atendimento</a> }</dd>
+          <dt>CPF/CNPJ</dt><dd>{{ q.leadDocument || q.customerDocument || '—' }}</dd>
+          <dt>Contato</dt><dd>{{ q.leadPhone || q.customerPhone || q.leadEmail || q.customerEmail || '—' }}</dd>
+          <dt>Origem</dt><dd>{{ q.leadOrigin ? originLabel(q.leadOrigin) : '—' }}</dd>
+          <dt>Endereço</dt><dd>{{ (q.leadAddress || q.customerAddress || '—') }} {{ q.leadCity || q.customerCity || '' }} {{ q.leadState || q.customerState || '' }}</dd>
+        </dl>
+      </section>
+      <section class="panel">
+        <h2>Locação</h2>
+        <dl>
+          <dt>Vendedor</dt><dd>{{ q.sellerName || '—' }}</dd>
+          <dt>Entrega/uso</dt><dd>{{ q.deliveryAddress || '—' }}</dd>
+          <dt>Obra</dt><dd>{{ q.worksiteAddress || q.deliveryAddress || 'A combinar' }}</dd>
+          <dt>Observações</dt><dd class="pre">{{ q.notes || '—' }}</dd>
+        </dl>
+      </section>
+    </div>
+
+    <section class="panel">
+      <h2>Equipamentos</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Equipamento</th><th class="num">Qtd.</th><th class="num">Unit./período</th><th class="num">Total</th></tr></thead>
+          <tbody>
+            @for (i of q.items; track $index) {
+              <tr><td>{{ i.equipmentName }}</td><td class="num">{{ i.quantity }}</td><td class="num">{{ money(i.unitPriceCents) }}</td><td class="num">{{ money(i.totalPriceCents) }}</td></tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr><td colspan="3">Subtotal</td><td class="num">{{ money(q.subtotalCents) }}</td></tr>
+            @if (q.shippingCents) { <tr><td colspan="3">Frete</td><td class="num">{{ money(q.shippingCents) }}</td></tr> }
+            @if (q.discountCents) { <tr><td colspan="3">Desconto</td><td class="num">−{{ money(q.discountCents) }}</td></tr> }
+            @if (q.surchargeCents) { <tr><td colspan="3">Acréscimo</td><td class="num">{{ money(q.surchargeCents) }}</td></tr> }
+            <tr class="grand"><td colspan="3">Total</td><td class="num">{{ money(q.totalCents) }}</td></tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    @if (open()) {
+      <div class="minor">
+        <button pButton type="button" size="small" variant="text" severity="secondary" [disabled]="busy()" (click)="setStatus('rejected', 'Marcado como recusado.')"><span pButtonLabel>Cliente recusou</span></button>
+        @if (q.status === 'draft') {
+          <button pButton type="button" size="small" variant="text" severity="secondary" [disabled]="busy()" (click)="setStatus('sent', 'Marcado como enviado.')"><span pButtonLabel>Já enviei por outro meio</span></button>
+        }
+      </div>
+    }
+  } @else if (loading()) {
+    <p-skeleton height="4rem" /><p-skeleton height="20rem" />
+  }
 </section>
 
-<p-dialog header="Para quem é o contrato?" [modal]="true" [(visible)]="choosing" [closable]="!converting"
+<p-dialog header="Para quem é o contrato?" [modal]="true" [visible]="choosing()" (visibleChange)="choosing.set($event)" [closable]="!busy()"
   [style]="{ width: '32rem', maxWidth: 'calc(100vw - 2rem)' }">
-  @if (quote) {
-    <div class="flex flex-col gap-3">
-      @if (!isGeneric(quote.leadName || quote.customerName)) {
-        <label class="flex items-start gap-2">
-          <input type="radio" name="target" value="lead" [(ngModel)]="target" />
-          <span><strong>{{ quote.leadName || quote.customerName }}</strong><br />
-            <small class="text-base-content/60">Lead do orçamento. Confira documento e endereço no contrato.</small></span>
-        </label>
+  @if (quote(); as q) {
+    <div class="choose">
+      @if (!isGeneric(q.leadName || q.customerName)) {
+        <label class="opt"><input type="radio" name="target" value="lead" [(ngModel)]="target" />
+          <span><strong>{{ q.leadName || q.customerName }}</strong><small>Lead do orçamento. Confira documento e endereço no contrato.</small></span></label>
       } @else {
-        <p class="text-sm text-base-content/70">Este orçamento foi feito sem identificar o cliente. Escolha de quem é o contrato.</p>
+        <p class="muted">Este orçamento foi feito sem identificar o cliente. Escolha de quem é o contrato.</p>
       }
-      <label class="flex items-start gap-2">
-        <input type="radio" name="target" value="customer" [(ngModel)]="target" />
-        <span class="flex flex-1 flex-col gap-1"><strong>Outro cliente cadastrado</strong>
-          <p-select [options]="people" optionLabel="nome" optionValue="id" [(ngModel)]="customerId" [filter]="true"
+      <label class="opt"><input type="radio" name="target" value="customer" [(ngModel)]="target" />
+        <span class="grow"><strong>Outro cliente cadastrado</strong>
+          <p-select [options]="people()" optionLabel="nome" optionValue="id" [(ngModel)]="customerId" [filter]="true"
             filterBy="nome,document,phone,whatsapp" placeholder="Buscar por nome, CPF/CNPJ ou telefone" [virtualScroll]="true"
-            [virtualScrollItemSize]="36" (onChange)="target = 'customer'" appendTo="body" class="mt-1 flex w-full" [style]="{ width: '100%' }" />
-          <small class="text-base-content/60">Não está na lista? Cadastre em Clientes e volte aqui.</small></span>
-      </label>
-      @if (errorMessage) { <p class="text-sm text-error">{{ errorMessage }}</p> }
+            [virtualScrollItemSize]="36" (onChange)="target = 'customer'" appendTo="body" [style]="{ width: '100%' }" />
+          <small>Não está na lista? Cadastre em Clientes e volte aqui.</small></span></label>
     </div>
   }
   <ng-template #footer>
-    <button pButton type="button" severity="secondary" [disabled]="converting" (click)="choosing = false"><span pButtonLabel>Cancelar</span></button>
-    <button pButton type="button" [loading]="converting" (click)="convertToContract()"><span pButtonLabel>Gerar contrato</span></button>
+    <button pButton type="button" severity="secondary" [disabled]="busy()" (click)="choosing.set(false)"><span pButtonLabel>Cancelar</span></button>
+    <button pButton type="button" [loading]="busy()" (click)="convert()"><span pButtonLabel>Gerar contrato</span></button>
   </ng-template>
 </p-dialog>

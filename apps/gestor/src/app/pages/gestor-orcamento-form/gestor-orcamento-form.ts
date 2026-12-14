@@ -6,14 +6,6 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MaskitoDirective } from '@maskito/angular';
 import { type MaskitoOptions, type MaskitoElement, maskitoUpdateElement } from '@maskito/core';
 import { maskitoEventHandler } from '@maskito/kit';
-import {
-  LucideArrowLeft as ArrowLeft,
-  LucideLogOut as LogOut,
-  LucidePlus as Plus,
-  LucideSave as Save,
-  LucideTrash2 as Trash2,
-  LucideDynamicIcon,
-} from "@lucide/angular";
 
 import type { Equipamento } from '../../../../../../packages/catalogo/equipamento';
 import { leadOriginLabel, type Lead } from '../../interfaces/lead';
@@ -35,6 +27,28 @@ import {
   parseCurrencyToCents,
 } from '../../../../../../packages/catalogo/prices';
 import { matchesSearchQuery } from '../../utils/search';
+import { GestorApiService } from '../../services/gestor-api.service';
+import type { AvailabilityDay, AvailabilityItem } from '../gestor-disponibilidade/gestor-disponibilidade';
+import { ButtonModule } from 'primeng/button';
+import { Message } from 'primeng/message';
+import { Skeleton } from 'primeng/skeleton';
+import { Tag } from 'primeng/tag';
+
+const PERIOD_DAYS: Record<RentalBillingPeriod, number> = { daily: 1, weekly: 7, fortnightly: 15, monthly: 30 };
+
+/** Último dia da locação: início + (dias do período × quantidade) − 1. */
+export function quoteEndDate(startDate: string, period: RentalBillingPeriod, count: number): string {
+  const [y, m, d] = startDate.split('-').map(Number);
+  const end = new Date(Date.UTC(y!, m! - 1, d!));
+  end.setUTCDate(end.getUTCDate() + PERIOD_DAYS[period] * Math.max(1, Math.trunc(count) || 1) - 1);
+  return end.toISOString().slice(0, 10);
+}
+
+/** Aviso quando a quantidade passa do disponível no período; nada se o total do estoque não é confiável. */
+export function shortageNote(item: AvailabilityItem | undefined, quantity: number): string {
+  if (!item || item.suspectTotal || quantity <= item.available) return '';
+  return item.available <= 0 ? 'Sem peças livres no período' : `Só ${item.available} livres no período`;
+}
 
 const QUOTE_FORM_LOAD_TIMEOUT_MS = 6500;
 type PriceCentsField =
@@ -89,19 +103,22 @@ function normalizeCurrencyCentsInput(element: MaskitoElement): void {
     CommonModule,
     ReactiveFormsModule,
     RouterLink,
-    LucideDynamicIcon,
     MaskitoDirective,
+    ButtonModule,
+    Message,
+    Skeleton,
+    Tag,
   ],
   templateUrl: './gestor-orcamento-form.html',
+  styleUrl: './gestor-orcamento-form.css',
 })
 export class GestorOrcamentoFormPage implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
+  private readonly api = inject(GestorApiService);
+  protected availability = new Map<number, AvailabilityItem>();
+  protected availabilityRange = '';
+  protected readonly shortage = shortageNote;
 
-  protected readonly ArrowLeft = ArrowLeft;
-  protected readonly LogOut = LogOut;
-  protected readonly Plus = Plus;
-  protected readonly Save = Save;
-  protected readonly Trash2 = Trash2;
   protected readonly currencyMask: MaskitoOptions = CURRENCY_CENTS_MASK;
   protected readonly periodOptions: Array<{ value: RentalBillingPeriod; label: string }> = [
     { value: 'daily', label: 'Diária' },
@@ -180,10 +197,12 @@ export class GestorOrcamentoFormPage implements OnInit {
 
   protected changeQuoteBillingPeriod() {
     this.repriceQuoteItemsForBillingPeriod(this.form.controls.billingPeriod.value);
+    void this.loadAvailability();
   }
 
   protected changeQuoteRentalPeriodCount() {
     this.repriceQuoteItemsForBillingPeriod(this.form.controls.billingPeriod.value);
+    void this.loadAvailability();
   }
 
   protected changeQuoteLead() {
@@ -241,13 +260,6 @@ export class GestorOrcamentoFormPage implements OnInit {
     }
 
     const quantity = Math.max(1, Math.trunc(Number(value.quantity) || 1));
-    const stockQuantity = equipment.stockQuantity ?? 0;
-
-    if (stockQuantity > 0 && quantity > stockQuantity) {
-      this.errorMessage = `Estoque disponível para ${equipment.nome}: ${stockQuantity} un.`;
-      return;
-    }
-
     const billingPeriod = this.form.controls.billingPeriod.value;
     const rentalPeriodCount = this.currentRentalPeriodCount();
     const unitPriceCents = equipment.precos?.[PRICE_FIELD_BY_PERIOD[billingPeriod]] ?? 0;
@@ -279,9 +291,32 @@ export class GestorOrcamentoFormPage implements OnInit {
 
   protected selectedEquipmentStockLabel(): string {
     const equipmentId = Number(this.itemForm.controls.equipmentId.value);
-    const equipment = this.equipments.find((item) => item.id === equipmentId);
+    if (!equipmentId) return 'Selecione um equipamento';
+    const item = this.availability.get(equipmentId);
+    if (!item) return 'Disponibilidade não carregada';
+    if (item.suspectTotal) return 'Estoque a conferir';
+    return `${Math.max(0, item.available)} livres no período`;
+  }
 
-    return equipment ? `${equipment.stockQuantity ?? 0} un. em estoque` : 'Selecione um equipamento';
+  protected availabilityOf(equipmentId: number): AvailabilityItem | undefined {
+    return this.availability.get(equipmentId);
+  }
+
+  /** Recarrega o disponível quando muda o início, a tabela ou a quantidade de períodos. */
+  protected async loadAvailability() {
+    const v = this.form.getRawValue();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v.startDate)) return;
+    const end = quoteEndDate(v.startDate, v.billingPeriod, Number(v.rentalPeriodCount));
+    try {
+      const data = await this.api.request<AvailabilityDay>(`/equipments/availability?date=${v.startDate}&end=${end}`);
+      this.availability = new Map(data.items.map(i => [i.id, i]));
+      this.availabilityRange = `${formatBr(v.startDate)} a ${formatBr(end)}`;
+    } catch {
+      this.availability = new Map();
+      this.availabilityRange = '';
+    } finally {
+      this.changeDetector.detectChanges();
+    }
   }
 
   protected selectedEquipmentPriceLabel(): string {
@@ -467,6 +502,7 @@ export class GestorOrcamentoFormPage implements OnInit {
       } else {
         this.populateCreateForm(this.requestedLead());
       }
+      void this.loadAvailability();
     } catch (error) {
       console.error('quote form load failed', error);
       this.loadFailed = true;
@@ -681,4 +717,9 @@ function dateInputValue(value: Date): string {
   const month = String(value.getMonth() + 1).padStart(2, '0');
   const day = String(value.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+function formatBr(iso: string): string {
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
 }

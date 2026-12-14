@@ -1,216 +1,78 @@
-<section class="min-h-[80vh] bg-base-200 px-3 py-8">
-  <div class="mx-auto max-w-7xl space-y-6">
-    <header class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-      <div>
-        <p class="text-sm uppercase tracking-[0.2em] text-primary/70">Área gestora</p>
-        <h1 class="text-3xl font-extrabold text-primary md:text-4xl">Orçamentos</h1>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <a class="btn btn-primary" routerLink="/orcamentos/novo">
-          <svg [lucideIcon]="Plus" class="h-4 w-4"></svg>
-          Novo orçamento
-        </a>
-      </div>
-    </header>
-    @if (errorMessage) {
-      <div class="alert alert-error">{{ errorMessage }}</div>
-    }
+<section class="page">
+  <header class="head">
+    <div>
+      <p class="eyebrow">Comercial</p>
+      <h1>Orçamentos</h1>
+    </div>
+    <div class="head-actions">
+      @if (overdueCount()) {
+        <button pButton type="button" severity="secondary" variant="outlined" (click)="confirmExpire.set(true)">
+          <span pButtonLabel>Expirar {{ overdueCount() }} vencidos</span></button>
+      }
+      <a pButton routerLink="/orcamentos/novo"><span pButtonLabel>Novo orçamento</span></a>
+    </div>
+  </header>
 
-    @if (successMessage) {
-      <div class="alert alert-success">{{ successMessage }}</div>
-    }
+  @if (error()) { <p-message severity="error">{{ error() }}</p-message> }
+  @if (notice()) { <p-message severity="success">{{ notice() }}</p-message> }
 
-    <section class="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
-      <label class="input input-bordered flex items-center gap-2">
-        <svg [lucideIcon]="Search" class="h-4 w-4 opacity-60"></svg>
-        <input
-          class="grow"
-          type="search"
-          placeholder="Buscar por nº do orçamento, atendimento, origem, grupo, vendedor, contato ou equipamento"
-          [value]="query"
-          (input)="query = $any($event.target).value"
-        />
-      </label>
-
-      <div class="flex flex-wrap gap-2">
-        <select
-          class="select select-bordered w-full md:w-48"
-          [value]="selectedPeriod"
-          (change)="setPeriod($any($event.target).value)"
-        >
-          <option value="all">Todos os períodos</option>
-          @for (option of periodOptions; track option.value) {
-            <option [value]="option.value">{{ option.label }}</option>
-          }
-        </select>
-
-        <div role="tablist" class="tabs tabs-box w-fit">
-          <button
-            role="tab"
-            type="button"
-            class="tab"
-            [class.tab-active]="selectedStatus === 'all'"
-            (click)="setStatus('all')"
-          >
-            Todos
-          </button>
-          @for (option of statusOptions; track option.value) {
-            <button
-              role="tab"
-              type="button"
-              class="tab"
-              [class.tab-active]="selectedStatus === option.value"
-              (click)="setStatus(option.value)"
-            >
-              {{ option.label }}
-            </button>
-          }
-        </div>
-      </div>
-    </section>
-
-    <p class="text-sm text-base-content/60">
-      {{ filteredQuotesCount() }} de {{ quotes.length }} orçamento(s)
-    </p>
-
-    @if (loading) {
-      <div class="flex justify-center py-16">
-        <span class="loading loading-spinner loading-lg text-primary"></span>
-      </div>
-    } @else {
-      <section class="rounded-box border border-base-300 bg-base-100">
-        <div class="overflow-x-auto">
-          <table class="table table-zebra">
-            <thead>
-              <tr>
-                <th>
-                  <button class="flex items-center gap-1 font-bold" type="button" (click)="setSort('number')">
-                    Orçamento <span class="text-xs">{{ sortIndicator('number') }}</span>
-                  </button>
-                </th>
-                <th>
-                  <button class="flex items-center gap-1 font-bold" type="button" (click)="setSort('lead')">
-                    Atendimento <span class="text-xs">{{ sortIndicator('lead') }}</span>
-                  </button>
-                </th>
-                <th>
-                  <button class="flex items-center gap-1 font-bold" type="button" (click)="setSort('seller')">
-                    Vendedor <span class="text-xs">{{ sortIndicator('seller') }}</span>
-                  </button>
-                </th>
-                <th>
-                  <button class="flex items-center gap-1 font-bold" type="button" (click)="setSort('period')">
-                    Período <span class="text-xs">{{ sortIndicator('period') }}</span>
-                  </button>
-                </th>
-                <th>
-                  <button class="flex items-center gap-1 font-bold" type="button" (click)="setSort('validUntil')">
-                    Validade <span class="text-xs">{{ sortIndicator('validUntil') }}</span>
-                  </button>
-                </th>
-                <th>
-                  <button class="flex items-center gap-1 font-bold" type="button" (click)="setSort('items')">
-                    Itens <span class="text-xs">{{ sortIndicator('items') }}</span>
-                  </button>
-                </th>
-                <th>
-                  <button class="flex items-center gap-1 font-bold" type="button" (click)="setSort('total')">
-                    Total <span class="text-xs">{{ sortIndicator('total') }}</span>
-                  </button>
-                </th>
-                <th>
-                  <button class="flex items-center gap-1 font-bold" type="button" (click)="setSort('status')">
-                    Status <span class="text-xs">{{ sortIndicator('status') }}</span>
-                  </button>
-                </th>
-                <th class="text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (quote of filteredQuotes(); track quote.id) {
-                <tr>
-                  <td>
-                    <div class="flex min-w-48 items-center gap-3">
-                      <div class="grid h-11 w-11 place-items-center rounded-box bg-primary/10 text-primary">
-                        <svg [lucideIcon]="ClipboardList" class="h-5 w-5"></svg>
-                      </div>
-                      <div>
-                        <p class="font-bold text-primary">{{ quote.quoteNumber }}</p>
-                        <p class="text-xs text-base-content/60">{{ quote.createdAt | date: 'dd/MM/yyyy' }}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td>
-                    <p class="font-semibold" [class.text-base-content/50]="isGeneric(quote.leadName)">{{ leadLabel(quote.leadName) }}</p>
-                    <p class="text-xs text-base-content/60">{{ quote.leadPhone || 'Sem contato' }}</p>
-                  </td>
-                  <td>
-                    <p class="font-semibold">{{ quote.sellerName || 'Não informado' }}</p>
-                    <p class="text-xs text-base-content/60">{{ quote.sellerPhone || quote.sellerEmail || 'Sem contato' }}</p>
-                  </td>
-                  <td>{{ rentalDurationLabel(quote) }}</td>
-                  <td>{{ formatDate(quote.validUntil) }}</td>
-                  <td>{{ quote.items.length }}</td>
-                  <td>{{ formatMoney(quote.totalCents) }}</td>
-                  <td>
-                    <span class="badge" [class.badge-success]="quote.status === 'approved'">
-                      {{ statusLabel(quote.status) }}
-                    </span>
-                  </td>
-                  <td>
-                    <div class="flex justify-end gap-2">
-                      <a
-                        class="btn btn-square btn-ghost"
-                        title="Visualizar orçamento"
-                        aria-label="Visualizar orçamento"
-                        [routerLink]="['/orcamentos', quote.id]"
-                      >
-                        <svg [lucideIcon]="Eye" class="h-4 w-4"></svg>
-                      </a>
-                      <a class="btn btn-square btn-ghost" [routerLink]="['/orcamentos', quote.id, 'editar']">
-                        <svg [lucideIcon]="Pencil" class="h-4 w-4"></svg>
-                      </a>
-                      <button
-                        class="btn btn-square btn-ghost"
-                        type="button"
-                        title="Transformar em contrato"
-                        aria-label="Transformar orçamento em contrato"
-                        [disabled]="!canConvertQuote(quote) || convertingQuoteId === quote.id"
-                        (click)="convertToContract(quote)"
-                      >
-                        @if (convertingQuoteId === quote.id) {
-                          <span class="loading loading-spinner loading-xs"></span>
-                        } @else {
-                          <svg [lucideIcon]="FileText" class="h-4 w-4"></svg>
-                        }
-                      </button>
-                      <button
-                        class="btn btn-square btn-ghost"
-                        type="button"
-                        title="Gerar orçamento"
-                        aria-label="Gerar orçamento em PDF"
-                        (click)="exportPdf(quote)"
-                      >
-                        @if (exportingQuoteId === quote.id) {
-                          <span class="loading loading-spinner loading-xs"></span>
-                        } @else {
-                          <svg [lucideIcon]="Download" class="h-4 w-4"></svg>
-                        }
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td colspan="9" class="py-10 text-center text-base-content/60">
-                    Nenhum orçamento encontrado.
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </section>
-    }
+  <div class="filters">
+    <input class="search" type="search" placeholder="Buscar por número, lead, telefone, vendedor ou equipamento"
+      aria-label="Buscar orçamentos" [value]="query()" (input)="query.set($any($event.target).value)" />
+    <p-select [options]="statusOptions" optionLabel="label" optionValue="value" [ngModel]="status()" (ngModelChange)="status.set($event)" aria-label="Situação" />
+    <p-select [options]="periodOptions" optionLabel="label" optionValue="value" [ngModel]="period()" (ngModelChange)="period.set($event)" aria-label="Período" />
   </div>
+
+  @if (loading()) {
+    <p-skeleton height="24rem" />
+  } @else {
+    <p-table [value]="rows()" dataKey="id" [paginator]="rows().length > 25" [rows]="25" [tableStyle]="{ 'min-width': '56rem' }"
+      sortField="createdAt" [sortOrder]="-1" styleClass="p-datatable-sm">
+      <ng-template #header>
+        <tr>
+          <th pSortableColumn="quoteNumber">Orçamento <p-sort-icon field="quoteNumber" /></th>
+          <th pSortableColumn="leadName">Lead <p-sort-icon field="leadName" /></th>
+          <th>Período</th>
+          <th pSortableColumn="validUntil">Validade <p-sort-icon field="validUntil" /></th>
+          <th class="num" pSortableColumn="totalCents">Total <p-sort-icon field="totalCents" /></th>
+          <th>Situação</th>
+          <th class="actions">Ações</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-q>
+        <tr>
+          <td><a class="strong" [routerLink]="['/orcamentos', q.id]">{{ q.quoteNumber }}</a>
+            <small>{{ q.sellerName || 'Sem vendedor' }}</small></td>
+          <td><span class="strong" [class.muted]="isGeneric(q.leadName) || !q.leadName">{{ leadLabel(q.leadName) }}</span>
+            <small>{{ q.leadPhone || 'Sem contato' }}</small></td>
+          <td>{{ duration(q.billingPeriod, q.rentalPeriodCount) }}<small>a partir de {{ date(q.startDate) }}</small></td>
+          <td>{{ date(q.validUntil) }}</td>
+          <td class="num strong">{{ money(q.totalCents) }}<small>{{ q.items.length }} {{ q.items.length === 1 ? 'item' : 'itens' }}</small></td>
+          <td><p-tag [value]="view(q).label" [severity]="view(q).severity" /></td>
+          <td class="actions">
+            @if (whatsapp(q) && (q.status === 'draft' || q.status === 'sent')) {
+              <button pButton type="button" size="small" variant="text" [disabled]="busy() === q.id" (click)="sendWhatsapp(q)"
+                [attr.aria-label]="'Enviar ' + q.quoteNumber + ' pelo WhatsApp'"><span pButtonLabel>WhatsApp</span></button>
+            }
+            @if (view(q).label === 'Vencido' || q.status === 'expired') {
+              <button pButton type="button" size="small" variant="text" [disabled]="busy() === q.id" (click)="renew(q)"><span pButtonLabel>Renovar</span></button>
+            }
+            <button pButton type="button" size="small" variant="text" severity="secondary" [disabled]="busy() === q.id" (click)="duplicate(q)"><span pButtonLabel>Duplicar</span></button>
+            <button pButton type="button" size="small" variant="text" severity="secondary" [disabled]="busy() === q.id" (click)="pdf(q)"><span pButtonLabel>PDF</span></button>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage><tr><td colspan="7" class="empty">Nenhum orçamento com esse filtro.</td></tr></ng-template>
+    </p-table>
+  }
 </section>
+
+<p-dialog header="Expirar orçamentos vencidos" [modal]="true" [visible]="confirmExpire()" (visibleChange)="confirmExpire.set($event)"
+  [style]="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }">
+  <p>{{ overdueCount() }} orçamentos em rascunho ou enviados já passaram da validade. Eles passam para <strong>Expirado</strong>.
+    Dá para renovar qualquer um depois.</p>
+  <ng-template #footer>
+    <button pButton type="button" severity="secondary" [disabled]="busy() === -1" (click)="confirmExpire.set(false)"><span pButtonLabel>Cancelar</span></button>
+    <button pButton type="button" [loading]="busy() === -1" (click)="expireOverdue()"><span pButtonLabel>Expirar</span></button>
+  </ng-template>
+</p-dialog>
