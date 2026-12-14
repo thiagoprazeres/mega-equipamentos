@@ -233,7 +233,16 @@
                   <tr>
                     <td>{{ item.equipmentName }}</td>
                     <td>{{ item.quantity }}</td>
-                    <td>{{ formatMoney(item.unitPriceCents) }}</td>
+                    <td>
+                      <input class="input input-bordered input-sm w-28 text-right" inputmode="decimal" [value]="priceInput(item.unitPriceCents)"
+                        (change)="setItemPrice($index, $any($event.target).value)" [attr.aria-label]="'Preço por período de ' + item.equipmentName" />
+                      @if (tablePrice(item); as table) {
+                        @if (table !== item.unitPriceCents) {
+                          <span class="mt-1 block text-xs text-amber-700">Tabela {{ formatMoney(table) }} ·
+                            <button type="button" class="link link-primary" (click)="resetItemPrice($index)">usar</button></span>
+                        }
+                      }
+                    </td>
                     <td>{{ formatMoney(item.totalPriceCents) }}</td>
                     <td>
                       <div class="flex justify-end">

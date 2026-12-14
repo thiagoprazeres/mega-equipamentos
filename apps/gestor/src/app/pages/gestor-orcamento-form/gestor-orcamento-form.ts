@@ -27,6 +27,7 @@ import {
   parseCurrencyToCents,
 } from '../../../../../../packages/catalogo/prices';
 import { matchesSearchQuery } from '../../utils/search';
+import { parsePriceCents, priceInput } from '../../utils/price-input';
 import { GestorApiService } from '../../services/gestor-api.service';
 import type { AvailabilityDay, AvailabilityItem } from '../gestor-disponibilidade/gestor-disponibilidade';
 import { ButtonModule } from 'primeng/button';
@@ -201,7 +202,7 @@ export class GestorOrcamentoFormPage implements OnInit {
   }
 
   protected changeQuoteRentalPeriodCount() {
-    this.repriceQuoteItemsForBillingPeriod(this.form.controls.billingPeriod.value);
+    this.recalculateItemTotals();
     void this.loadAvailability();
   }
 
@@ -592,6 +593,35 @@ export class GestorOrcamentoFormPage implements OnInit {
       equipmentId: 0,
       quantity: 1,
     });
+  }
+
+  /** Preço da tabela do equipamento para o período atual. */
+  protected tablePrice(item: RentalQuoteItem): number | null {
+    const equipment = this.equipments.find((candidate) => candidate.id === item.equipmentId);
+    return equipment?.precos?.[PRICE_FIELD_BY_PERIOD[this.form.controls.billingPeriod.value]] ?? null;
+  }
+
+  /** Muda o preço só neste orçamento; o cadastro do equipamento não é alterado. */
+  protected setItemPrice(index: number, text: string) {
+    const cents = parsePriceCents(text);
+    if (cents === null) {
+      this.quoteItems = [...this.quoteItems];
+      return;
+    }
+    this.quoteItems = this.quoteItems.map((item, i) => (i === index ? { ...item, unitPriceCents: cents } : item));
+    this.recalculateItemTotals();
+  }
+
+  protected resetItemPrice(index: number) {
+    const price = this.tablePrice(this.quoteItems[index]!);
+    if (price !== null) this.setItemPrice(index, priceInput(price));
+  }
+
+  protected readonly priceInput = priceInput;
+
+  private recalculateItemTotals() {
+    const count = this.currentRentalPeriodCount();
+    this.quoteItems = this.quoteItems.map((item) => ({ ...item, totalPriceCents: item.unitPriceCents * item.quantity * count }));
   }
 
   private repriceQuoteItemsForBillingPeriod(billingPeriod: RentalBillingPeriod) {
