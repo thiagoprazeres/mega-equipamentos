@@ -97,7 +97,7 @@ export const handler = async (event: HandlerEvent): Promise<ResponseShape> => {
       case 'equipments':
         return await handleEquipments(event, id, action);
       case 'customers':
-        return await handleCustomers(event, id, action, actor);
+        return await handleCustomers(event, id, action);
       case 'leads':
         return await handleLeads(event, id, action);
       case 'staff-users':
@@ -195,25 +195,7 @@ async function handleEquipments(event: HandlerEvent, id?: string, action?: strin
   return json({ error: 'Operação de equipamento não suportada.' }, 405);
 }
 
-async function handleCustomers(event: HandlerEvent, id?: string, action?: string, actor = '') {
-  if (id === 'duplicates' && !action && event.httpMethod === 'GET') {
-    return json(await listDuplicatePeople());
-  }
-  if (id === 'duplicates' && (action === 'merge' || action === 'distinct') && event.httpMethod === 'POST') {
-    const body = await readJson(event);
-    const [a, b] = [body['keepId'] ?? body['aId'], body['dropId'] ?? body['bId']].map(Number);
-    if (![a, b].every(n => Number.isSafeInteger(n) && n > 0 && n <= 2147483647) || a === b) {
-      throw httpError(400, 'Escolha dois cadastros diferentes.');
-    }
-    if (action === 'merge') {
-      await getDb().execute(sql`select public.merge_people(${a}::integer, ${b}::integer, ${actor})`);
-    } else {
-      await getDb().execute(sql`insert into public.person_distinct(low_id, high_id, marked_by)
-        values (${Math.min(a, b)}, ${Math.max(a, b)}, ${actor}) on conflict do nothing`);
-    }
-    return json({ ok: true });
-  }
-
+async function handleCustomers(event: HandlerEvent, id?: string, action?: string) {
   if (!id) {
     if (event.httpMethod === 'GET') {
       return json(await listCustomers(event));
@@ -814,37 +796,6 @@ async function customerStats() {
     });
   }
   return stats;
-}
-
-/** Pares prováveis de cadastro duplicado, com um resumo de cada lado. */
-async function listDuplicatePeople() {
-  const rows = await getDb().execute(sql`
-    with s as (
-      select u.id, u.nome, u.document, u.phone, u.whatsapp, u.email, u.city, u.state, u.is_customer,
-        u.created_at::text as created_at,
-        (select count(*) from public.rental_contracts c where c.customer_id = u.id)::int as contracts,
-        (select count(*) from public.leads l where l.customer_id = u.id)::int as leads,
-        (select count(*) from public.rental_quotes q where q.customer_id = u.id)::int as quotes
-      from public.customers u
-      where u.id in (select a_id from public.person_duplicate_pairs union select b_id from public.person_duplicate_pairs))
-    select p.reason, to_jsonb(a) as a, to_jsonb(b) as b
-    from public.person_duplicate_pairs p join s a on a.id = p.a_id join s b on b.id = p.b_id
-    order by case p.reason when 'documento' then 0 when 'telefone' then 1 else 2 end, a.nome, a.id, b.id`);
-  const side = (v: unknown) => {
-    const r = v as Record<string, unknown>;
-    return {
-      id: Number(r['id']), nome: String(r['nome'] ?? ''), document: String(r['document'] ?? ''),
-      phone: String(r['phone'] ?? ''), whatsapp: String(r['whatsapp'] ?? ''), email: String(r['email'] ?? ''),
-      city: String(r['city'] ?? ''), state: String(r['state'] ?? ''), isCustomer: Boolean(r['is_customer']),
-      createdAt: String(r['created_at'] ?? ''), contracts: Number(r['contracts']), leads: Number(r['leads']), quotes: Number(r['quotes']),
-    };
-  };
-  return rows.map(row => {
-    const a = side(row['a']), b = side(row['b']);
-    // Sugere manter o cliente, depois o que tem mais contratos, depois o mais antigo.
-    const keepA = Number(a.isCustomer) - Number(b.isCustomer) || a.contracts - b.contracts || b.id - a.id;
-    return { reason: String(row['reason']), keep: keepA >= 0 ? a : b, drop: keepA >= 0 ? b : a };
-  });
 }
 
 function documentType(document: string) {
@@ -2657,7 +2608,6 @@ function errorResponse(error: unknown) {
       cause = 'cause' in cause ? cause.cause : undefined;
     }
     if (codes.includes('MG001')) return json({error: 'CPF/CNPJ já cadastrado. Selecione a pessoa ou empresa existente.'}, 409);
-    if (codes.includes('MG010') || codes.includes('MG011')) return json({error: 'Um dos cadastros já foi mesclado ou removido. Atualize a lista.'}, 409);
     if (codes.includes('MG002')) return json({error: 'Este nome já consta nos contatos. Selecione o contato ou diferencie o nome.'}, 409);
     console.error('gestor-api error', statusCode, codes);
   }

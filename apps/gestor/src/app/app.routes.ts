@@ -52,12 +52,6 @@ export const routes: Routes = [
     title: 'Detalhes do Equipamento | Área Gestora Mega Equipamentos',
   },
   {
-    path: 'clientes/duplicados',
-    canActivate: [gestorAuthGuard],
-    loadComponent: () => import('./pages/gestor-clientes-duplicados/gestor-clientes-duplicados').then(m => m.GestorClientesDuplicadosPage),
-    title: 'Cadastros duplicados | Área Gestora Mega Equipamentos',
-  },
-  {
     path: 'clientes',
     canActivate: [gestorAuthGuard],
     loadComponent: () => import('./pages/gestor-clientes/gestor-clientes').then(m => m.GestorClientesPage),

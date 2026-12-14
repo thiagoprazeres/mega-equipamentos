@@ -1,8 +1,8 @@
 -- Mescla de cadastros duplicados de pessoas (issue #11).
 -- merge_people(keep, drop) move tudo o que aponta para "drop" para "keep",
 -- completa os campos vazios de "keep" e apaga "drop", guardando uma cópia
--- em person_merges. Pares revisados como "não é a mesma pessoa" ficam em
--- person_distinct e saem das sugestões.
+-- em person_merges. No fim, mescla automaticamente todos os pares de
+-- person_duplicate_pairs (mesmo CPF/CNPJ, telefone ou nome completo).
 
 create table public.person_merges (
   id bigint generated always as identity primary key,
@@ -12,17 +12,8 @@ create table public.person_merges (
   merged_by text not null default '',
   merged_at timestamptz not null default now()
 );
-create table public.person_distinct (
-  low_id integer not null references public.customers(id) on delete cascade,
-  high_id integer not null references public.customers(id) on delete cascade,
-  marked_by text not null default '',
-  marked_at timestamptz not null default now(),
-  primary key (low_id, high_id),
-  check (low_id < high_id)
-);
 alter table public.person_merges enable row level security;
-alter table public.person_distinct enable row level security;
-revoke all on public.person_merges, public.person_distinct from anon, authenticated;
+revoke all on public.person_merges from anon, authenticated;
 
 create function public.merge_people(keep_id integer, drop_id integer, actor text default '')
 returns void language plpgsql set search_path='' as $$
@@ -63,7 +54,6 @@ begin
   update reconciliation.open_receivables set customer_id = keep_id where customer_id = drop_id;
   update reconciliation.contract_snapshot set customer_id = keep_id where customer_id = drop_id;
   update reconciliation.review_suggestions set customer_id = keep_id where customer_id = drop_id;
-  delete from public.person_distinct where drop_id in (low_id, high_id);
 
   -- Libera o documento antes de passá-lo para "keep" (guard_document).
   update public.customers set document = '' where id = drop_id and document <> '';
@@ -105,6 +95,33 @@ select a.id as a_id, b.id as b_id,
 from p a join p b on a.id < b.id
 where ((length(a.doc) in (11, 14) and a.doc = b.doc)
     or (length(a.ph1) = 8 and a.ph1 in (b.ph1, b.ph2)) or (length(a.ph2) = 8 and a.ph2 in (b.ph1, b.ph2))
-    or (length(a.nm) >= 5 and position(' ' in a.nm) > 0 and a.nm = b.nm))
-  and not exists (select 1 from public.person_distinct x where x.low_id = a.id and x.high_id = b.id);
+    or (length(a.nm) >= 5 and position(' ' in a.nm) > 0 and a.nm = b.nm));
 revoke all on public.person_duplicate_pairs from anon, authenticated;
+
+-- Mescla automática dos duplicados existentes. Mantém o cliente antes do
+-- prospect, depois quem tem mais contratos, depois o cadastro mais antigo.
+-- Repete até não sobrar par, porque cada mescla pode revelar outro.
+do $$
+declare r record; merged integer;
+begin
+  loop
+    merged := 0;
+    for r in
+      select p.a_id, p.b_id,
+        (a.is_customer, (select count(*) from public.rental_contracts c where c.customer_id = a.id), -a.id)
+          >= (b.is_customer, (select count(*) from public.rental_contracts c where c.customer_id = b.id), -b.id) as keep_a
+      from public.person_duplicate_pairs p
+      join public.customers a on a.id = p.a_id join public.customers b on b.id = p.b_id
+      order by case p.reason when 'documento' then 0 when 'telefone' then 1 else 2 end, p.a_id, p.b_id
+    loop
+      continue when (select count(*) from public.customers where id in (r.a_id, r.b_id)) < 2;
+      if r.keep_a then
+        perform public.merge_people(r.a_id, r.b_id, 'mescla automática');
+      else
+        perform public.merge_people(r.b_id, r.a_id, 'mescla automática');
+      end if;
+      merged := merged + 1;
+    end loop;
+    exit when merged = 0;
+  end loop;
+end $$;

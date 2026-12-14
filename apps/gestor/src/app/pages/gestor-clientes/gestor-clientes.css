@@ -31,4 +31,3 @@ td small { display: block; font-size: .75rem; color: #64748b; margin-top: .15rem
 @media (max-width: 40rem) { .form { grid-template-columns: minmax(0, 1fr); } }
 .row-actions { display: flex; justify-content: flex-end; gap: .125rem; }
 .row-actions svg { flex: none; }
-.head-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
