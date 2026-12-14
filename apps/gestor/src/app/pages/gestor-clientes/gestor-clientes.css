@@ -31,3 +31,7 @@ td small { display: block; font-size: .75rem; color: #64748b; margin-top: .15rem
 @media (max-width: 40rem) { .form { grid-template-columns: minmax(0, 1fr); } }
 .row-actions { display: flex; justify-content: flex-end; gap: .125rem; }
 .row-actions svg { flex: none; }
+.radio-row { display: flex; flex-wrap: wrap; gap: 1.25rem; border: 0; padding: 0; margin: 0; }
+.radio-row legend { width: 100%; font-size: .875rem; font-weight: 600; margin-bottom: .5rem; }
+.radio-option { display: inline-flex !important; grid: none; align-items: center; gap: .5rem; font-weight: 500 !important; cursor: pointer; }
+.radio-row label.radio { display: inline-flex; white-space: nowrap; }

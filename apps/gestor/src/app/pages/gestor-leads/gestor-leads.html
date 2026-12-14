@@ -23,6 +23,18 @@
       <p-message [severity]="message.severity">{{ message.text }}</p-message>
     }
 
+    @if (status() === 'active') {
+      <div class="view-bar">
+        <p-selectbutton [options]="viewOptions()" [(ngModel)]="viewValue" (ngModelChange)="setView($event)"
+          optionLabel="label" optionValue="value" [allowEmpty]="false" aria-label="O que mostrar" />
+        @if (view() === 'hoje' && staleCount()) {
+          <p class="stale-note">{{ staleCount() }} parado(s) há mais de {{ staleDays }} dias.
+            <button pButton type="button" size="small" severity="secondary" variant="outlined"
+              (click)="closeStaleOpen.set(true)"><span pButtonLabel>Encerrar parados</span></button></p>
+        }
+      </div>
+    }
+
     <section class="pipeline" aria-labelledby="pipeline-title">
       <h2 id="pipeline-title">Funil comercial</h2>
       <div class="stage-strip" role="group" aria-label="Filtrar por etapa">
@@ -50,12 +62,9 @@
         </div>
         <div class="grid min-w-0 gap-2">
           <label class="filter-label" for="owner-filter">Responsável</label>
-          <select id="owner-filter" #owner (change)="ownerFilter.set(owner.value); first.set(0)">
-            <option value="">Todos</option>
-            @for (name of owners(); track name) { <option [value]="name">{{ name }}</option> }
-          </select>
+          <p-select inputId="owner-filter" [options]="owners()" optionLabel="label" optionValue="value"
+            [(ngModel)]="ownerValue" (ngModelChange)="setOwner($event)" styleClass="owner-select" appendTo="body" />
         </div>
-        <label class="due-filter"><input type="checkbox" [checked]="dueOnly()" (change)="dueOnly.set(!dueOnly()); first.set(0)"/> Retornos até hoje</label>
         <div role="group" aria-label="Visualização" class="view-toggle">
           <button type="button" [attr.aria-pressed]="viewMode() === 'table'" (click)="viewMode.set('table')"><svg [lucideIcon]="icons.Grid" class="size-4" aria-hidden="true"></svg>Tabela</button>
           <button type="button" [attr.aria-pressed]="viewMode() === 'board'" (click)="viewMode.set('board')"><svg [lucideIcon]="icons.Board" class="size-4" aria-hidden="true"></svg>Quadro</button>
@@ -73,7 +82,7 @@
                   @if (lead.contactName) { <p>{{lead.contactName}}</p> }
                   <p>{{lead.interest}}</p>
                   <small>{{lead.ownerName || 'Sem responsável'}}</small>
-                  @if (lead.followUpOn) { <small [class.return-due]="isDue(lead)">Retorno: {{lead.followUpOn.split('-').reverse().join('/')}}</small> }
+                  @if (lead.followUpOn) { <small [class.return-due]="lead.attention === 'vencido'">Retorno: {{lead.followUpOn.split('-').reverse().join('/')}}</small> }
                   @if (lead.status !== 'archived') {
                     <button type="button" class="stage-edit" [attr.aria-label]="'Movimentar ' + lead.nome" (click)="openMove(lead)">
                       <svg [lucideIcon]="icons.ChangeStage" class="size-4" aria-hidden="true"></svg>Movimentar
@@ -91,39 +100,28 @@
       <p-table
         [value]="filteredLeads()" dataKey="id" size="small" [rowHover]="true"
         [loading]="loading()" [scrollable]="true"
-        [tableStyle]="{ width: '100%', 'min-width': '151rem', 'table-layout': 'fixed' }"
-        sortField="newest" [sortOrder]="-1"
+        [tableStyle]="{ width: '100%', 'min-width': '64rem' }"
+        [sortField]="view() === 'hoje' ? 'followUpOn' : 'newest'" [sortOrder]="view() === 'hoje' ? 1 : -1"
         [paginator]="filteredLeads().length > 20" [rows]="20"
         [first]="first()" (firstChange)="first.set($event ?? 0)"
       >
         <ng-template #header>
           <tr>
-            <th pSortableColumn="attendedOn">Atendimento <p-sort-icon field="attendedOn" /></th>
             <th pSortableColumn="nome">Pessoa ou empresa <p-sort-icon field="nome" /></th>
-            <th pSortableColumn="contactName">Contato <p-sort-icon field="contactName" /></th>
-            <th class="phone-heading" pSortableColumn="contact">Telefone <p-sort-icon field="contact" /></th>
-            <th pSortableColumn="email">E-mail <p-sort-icon field="email" /></th>
-            <th class="origin-heading" pSortableColumn="originLabel">Origem <p-sort-icon field="originLabel" /></th>
-            <th class="interest-heading" pSortableColumn="interest">Interesse <p-sort-icon field="interest" /></th>
-            <th style="width:14rem" pSortableColumn="stage">Etapa do funil <p-sort-icon field="stage" /></th>
-            <th pSortableColumn="followUpOn">Retorno <p-sort-icon field="followUpOn" /></th><th>Responsável</th><th>Fechamento</th>
-            <th style="width:11rem">Nº do orçamento</th>
-            <th style="width:11rem">Valor do orçamento</th>
-            <th style="width:10rem">Nº do contrato</th>
-            <th class="actions-heading">Ações</th>
+            <th pSortableColumn="interest">Interesse <p-sort-icon field="interest" /></th>
+            <th pSortableColumn="stage">Etapa <p-sort-icon field="stage" /></th>
+            <th pSortableColumn="followUpOn">Próximo retorno <p-sort-icon field="followUpOn" /></th>
+            <th pSortableColumn="ownerName">Responsável <p-sort-icon field="ownerName" /></th>
+            <th class="num" pSortableColumn="quoteTotalCents">Orçado <p-sort-icon field="quoteTotalCents" /></th>
+            <th class="actions-heading"><span class="sr-only">Ações</span></th>
           </tr>
         </ng-template>
         <ng-template #body let-lead>
           <tr>
-            <td>{{ lead.attendedOn ? lead.attendedOn.split('-').reverse().join('/') : '—' }}</td>
             <td>
               <a class="lead-name cell-text" [title]="lead.nome" [routerLink]="['/atendimentos', lead.id]">{{ lead.nome }}</a>
-              <small>{{ lead.personType || 'A identificar' }}</small>
+              <small>{{ [lead.contactName, lead.originLabel, lead.attendedOn ? 'desde ' + lead.attendedOn.split('-').reverse().join('/') : ''].filter(isText).join(' · ') }}</small>
             </td>
-            <td><span class="cell-text" [title]="lead.contactName || ''">{{ lead.contactName || '—' }}</span></td>
-            <td class="lead-contact"><span class="cell-text" [title]="lead.contact">{{ lead.contact || '—' }}</span></td>
-            <td><span class="cell-text" [title]="lead.email || ''">{{ lead.email || '—' }}</span></td>
-            <td><span class="cell-text" [title]="lead.originLabel">{{ lead.originLabel }}</span></td>
             <td><span class="cell-text" [title]="lead.interest">{{ lead.interest }}</span></td>
             <td>
               <button type="button" class="stage-edit" [disabled]="lead.status === 'archived'"
@@ -134,19 +132,23 @@
               </button>
             </td>
             <td>
-              <span [class.return-due]="isDue(lead)">{{ lead.followUpOn ? lead.followUpOn.split('-').reverse().join('/') : '—' }}</span>
+              @if (isClosed(lead.stage)) {
+                <span class="muted">{{ lead.closedOn ? 'Encerrado em ' + lead.closedOn.split('-').reverse().join('/') : 'Encerrado' }}</span>
+              } @else {
+                <span [class.return-due]="lead.attention === 'vencido'">{{ lead.followUpOn ? lead.followUpOn.split('-').reverse().join('/') : '—' }}</span>
+                @if (lead.attention) { <small class="warn">{{ attentionText(lead.attention) }}</small> }
+              }
             </td>
-            <td><span class="cell-text" [title]="lead.ownerName || ''">{{lead.ownerName || '—'}}</span></td>
-            <td>{{lead.closedOn ? lead.closedOn.split('-').reverse().join('/') : '—'}}</td>
-            <td><span class="cell-text" [title]="lead.quoteNumbers || ''">{{ lead.quoteNumbers || '—' }}</span></td>
-            <td><span class="cell-text" [title]="lead.quoteValues || ''">{{ lead.quoteValues || '—' }}</span></td>
-            <td><span class="cell-text" [title]="lead.contractNumbers || ''">{{ lead.contractNumbers || '—' }}</span></td>
+            <td><span class="cell-text" [title]="lead.ownerName || ''">{{ lead.ownerName || '—' }}</span></td>
+            <td class="num">{{ lead.quoteTotalCents ? (lead.quoteTotalCents / 100 | currency:'BRL') : '—' }}</td>
             <td>
               <div class="row-actions flex items-center justify-end">
-                <a pButton variant="text" size="small" [routerLink]="['/atendimentos', lead.id]"
-                   pTooltip="Visualizar" [attr.aria-label]="'Visualizar ' + lead.nome">
-                  <svg [lucideIcon]="icons.Eye" class="size-4" aria-hidden="true"></svg>
-                </a>
+                @if (whatsapp(lead.whatsapp || lead.phone); as url) {
+                  <a pButton variant="text" size="small" [href]="url" target="_blank" rel="noopener"
+                     pTooltip="WhatsApp" [attr.aria-label]="'WhatsApp de ' + lead.nome">
+                    <svg [lucideIcon]="icons.Chat" class="size-4" aria-hidden="true"></svg>
+                  </a>
+                }
                 <a pButton variant="text" size="small" routerLink="/orcamentos/novo"
                    [queryParams]="{ leadId: lead.id }" pTooltip="Gerar orçamento"
                    [attr.aria-label]="'Gerar orçamento para ' + lead.nome">
@@ -175,7 +177,7 @@
         </ng-template>
         <ng-template #emptymessage>
           @if (!loading() && !loadError()) {
-            <tr><td colspan="15" class="empty-state">Nenhum atendimento encontrado.</td></tr>
+            <tr><td colspan="7" class="empty-state">{{ view() === 'hoje' ? 'Nada pendente. Todos os retornos estão em dia.' : 'Nenhum atendimento encontrado.' }}</td></tr>
           }
         </ng-template>
       </p-table>
@@ -196,15 +198,13 @@
   @if (moveTarget(); as lead) {
     <div class="move-fields">
       <strong>{{ lead.nome }}</strong>
-      <label>Etapa do funil<select [(ngModel)]="draftStage">@for (stage of stages; track stage.value) {
-        <option [value]="stage.value">{{ stage.label }}</option>
-      }</select></label>
+      <label for="move-stage">Etapa do funil</label>
+      <p-select inputId="move-stage" [options]="stages" optionLabel="label" optionValue="value" [(ngModel)]="draftStage" fluid appendTo="body" />
       @if (draftStage === 'Perdido') {
-        <label>Motivo da perda<select [(ngModel)]="draftReason"><option value="">Selecione o motivo</option>
-          @for (reason of reasons; track reason) { <option [value]="reason">{{reason}}</option> }
-        </select></label>
+        <label for="move-reason">Motivo da perda</label>
+        <p-select inputId="move-reason" [options]="reasons" [(ngModel)]="draftReason" placeholder="Selecione o motivo" fluid appendTo="body" />
       }
-      @if (!isClosed(draftStage)) { <label>Retorno agendado<input pInputText type="date" [(ngModel)]="draftReturn"/></label> }
+      @if (!isClosed(draftStage)) { <label>Próximo retorno *<input pInputText type="date" [(ngModel)]="draftReturn" required/></label> }
       @if (moveError) { <p-message severity="error">{{moveError}}</p-message> }
     </div>
   }
@@ -228,5 +228,15 @@
     @if (archiveTarget(); as lead) {
       <p-button label="Arquivar" [loading]="updating()" (onClick)="updateStatus(lead, 'archived')" />
     }
+  </ng-template>
+</p-dialog>
+
+<p-dialog header="Encerrar atendimentos parados" [modal]="true" [visible]="closeStaleOpen()" [closable]="!updating()"
+  (visibleChange)="!$event && closeStaleOpen.set(false)" [style]="{ width: '30rem', maxWidth: 'calc(100vw - 2rem)' }">
+  <p>Os <strong>{{ staleCount() }}</strong> atendimentos em aberto sem movimento há mais de {{ staleDays }} dias
+    passam para <strong>Perdido</strong>, com o motivo "Sem retorno". Eles continuam no funil completo e podem ser reabertos.</p>
+  <ng-template #footer>
+    <p-button label="Cancelar" severity="secondary" [disabled]="updating()" (onClick)="closeStaleOpen.set(false)" />
+    <p-button [label]="'Encerrar ' + staleCount()" [loading]="updating()" (onClick)="closeStale()" />
   </ng-template>
 </p-dialog>

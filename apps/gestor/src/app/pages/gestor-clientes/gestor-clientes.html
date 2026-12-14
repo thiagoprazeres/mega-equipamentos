@@ -97,11 +97,14 @@
 <p-dialog [header]="editingCustomer ? 'Editar cliente' : 'Novo cliente'" [(visible)]="modalOpen" [modal]="true"
   [style]="{ width: 'min(56rem, 95vw)' }" [draggable]="false" (onHide)="closeModal()">
   <form id="customer-form" class="form" [formGroup]="form" (ngSubmit)="saveCustomer()">
+    <fieldset class="wide radio-row"><legend>Tipo de pessoa</legend>
+      @for (opt of personTypes; track opt.label) {
+        <label class="radio-option"><p-radiobutton formControlName="personType" [value]="opt.value" [inputId]="'cpt-' + opt.label" />{{ opt.label }}</label>
+      }
+    </fieldset>
     <label class="wide">{{ form.controls.personType.value === 'PJ' ? 'Razão social' : form.controls.personType.value === 'PF' ? 'Nome completo' : 'Nome ou razão social' }} *
       <input pInputText formControlName="nome" required /></label>
-    <div class="field"><label for="personType">Tipo de pessoa</label>
-      <p-select inputId="personType" formControlName="personType" [options]="personTypes" optionLabel="label" optionValue="value" fluid appendTo="body" /></div>
-    <label>CPF/CNPJ<input pInputText inputmode="numeric" formControlName="document" [maskito]="documentMask" /></label>
+    <label>{{ form.controls.personType.value === 'PJ' ? 'CNPJ' : form.controls.personType.value === 'PF' ? 'CPF' : 'CPF/CNPJ' }}<input pInputText inputmode="numeric" formControlName="document" [maskito]="documentMask" /></label>
     <label>E-mail<input pInputText type="email" formControlName="email" /></label>
     <label>Telefone<input pInputText inputmode="tel" formControlName="phone" [maskito]="phoneMask" /></label>
     <label>WhatsApp<input pInputText inputmode="tel" formControlName="whatsapp" [maskito]="phoneMask" /></label>

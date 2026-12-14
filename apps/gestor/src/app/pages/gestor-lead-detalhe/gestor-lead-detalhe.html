@@ -7,7 +7,7 @@
   } @else if (lead; as record) {
     <header class="my-5 flex flex-wrap items-start justify-between gap-4">
       <div class="min-w-0">
-        <p class="text-sm font-semibold">Negociação</p>
+        <p class="text-sm font-semibold">Atendimento</p>
         <h1 class="break-words text-2xl font-bold sm:text-3xl">{{ record.nome }}</h1>
         @if (record.contactName) { <p class="mt-1 break-words">{{ record.contactName }}</p> }
       </div>
@@ -23,13 +23,30 @@
       </div>
     </header>
 
+    <section class="detail-section person" aria-labelledby="contato">
+      <h2 id="contato">Pessoa ou empresa</h2>
+      <div class="person-row">
+        <div>
+          <a class="person-name" [routerLink]="['/clientes', record.customerId]">{{ record.nome }}</a>
+          <p>{{ record.isCustomer ? 'Cliente' : 'Prospect' }} · {{ record.personType || 'A identificar' }}{{ record.document ? ' · ' + record.document : '' }}</p>
+          <p>{{ [record.whatsapp || record.phone, record.email, record.city].filter(isText).join(' · ') || 'Sem contato cadastrado' }}</p>
+        </div>
+        <div class="person-actions">
+          @if (whatsapp(record.whatsapp || record.phone); as url) {
+            <a pButton severity="secondary" variant="outlined" size="small" [href]="url" target="_blank" rel="noopener"><span pButtonLabel>WhatsApp</span></a>
+          }
+          <a pButton severity="secondary" variant="text" size="small" [routerLink]="['/clientes', record.customerId]"><span pButtonLabel>Ver ficha</span></a>
+        </div>
+      </div>
+    </section>
+
     <section class="detail-section" aria-labelledby="negociacao">
       <h2 id="negociacao">Dados da negociação</h2>
       <dl class="detail-grid">
         <div><dt>Etapa do funil</dt><dd><p-tag [value]="stageLabel(record.stage)" [severity]="record.stage === 'Fechado' ? 'success' : record.stage === 'Perdido' ? 'danger' : 'secondary'" /> @if (record.status === 'archived') { <p-tag value="Arquivado" severity="secondary" /> }</dd></div>
         <div><dt>Responsável</dt><dd>{{ value(record.ownerName || record.history?.originalOwner) }}</dd></div>
         <div><dt>Atendimento</dt><dd>{{ (record.attendedOn | date:'dd/MM/yyyy') || '—' }}</dd></div>
-        <div><dt>Retorno agendado</dt><dd>{{ (record.followUpOn | date:'dd/MM/yyyy') || '—' }}</dd></div>
+        <div><dt>Próximo retorno</dt><dd>{{ (record.followUpOn | date:'dd/MM/yyyy') || '—' }}@if (attention(record); as a) { <p-tag [value]="a" severity="warn" /> }</dd></div>
         <div><dt>Fechamento</dt><dd>{{ (record.closedOn | date:'dd/MM/yyyy') || '—' }}</dd></div>
         @if (record.lossReason) { <div><dt>Motivo da perda</dt><dd>{{ record.lossReason }}</dd></div> }
         <div><dt>Origem</dt><dd>{{ leadOrigin(record.origin) }}</dd></div>
@@ -56,21 +73,7 @@
       }
     </section>
 
-    <section class="detail-section" aria-labelledby="contato">
-      <h2 id="contato">Contato e endereço</h2>
-      <dl class="detail-grid">
-        <div><dt>Tipo de pessoa</dt><dd>{{ record.personType || 'A identificar' }}</dd></div>
-        <div><dt>CPF/CNPJ</dt><dd>{{ value(record.document) }}</dd></div>
-        <div><dt>E-mail</dt><dd>{{ value(record.email) }}</dd></div>
-        <div><dt>Telefone</dt><dd>{{ value(record.phone) }}</dd></div>
-        <div><dt>WhatsApp</dt><dd>{{ value(record.whatsapp) }}</dd></div>
-        <div><dt>Endereço</dt><dd>{{ value(record.address) }}</dd></div>
-        <div><dt>CEP</dt><dd>{{ value(record.zipCode) }}</dd></div>
-        <div><dt>Cidade</dt><dd>{{ value(record.city) }}</dd></div>
-        <div><dt>UF</dt><dd>{{ value(record.state) }}</dd></div>
-        @if (record.isCustomer) { <div><dt>Cliente vinculado</dt><dd><a class="underline" [routerLink]="['/clientes', record.customerId]">Ver cliente</a></dd></div> }
-      </dl>
-    </section>
+
 
     @if (record.notes) {
       <section class="detail-section"><h2>Observações</h2><p class="whitespace-pre-line break-words">{{ record.notes }}</p></section>

@@ -10,6 +10,7 @@ import type { EquipamentoCategoria } from '../../../../../../packages/catalogo/e
 import { leadOriginLabel, leadStageLabel, type Lead, type LeadOrigin } from '../../interfaces/lead';
 import { CatalogService } from '../../services/catalog.service';
 import { LeadService } from '../../services/lead.service';
+import { leadAttention, STALE_DAYS, whatsappLink } from '../gestor-leads/lead-attention';
 
 @Component({
   selector: 'app-gestor-lead-detalhe',
@@ -25,6 +26,15 @@ export class GestorLeadDetalhePage implements OnInit {
   protected readonly stageLabel = leadStageLabel;
 
   protected lead: Lead | null = null;
+  protected readonly whatsapp = whatsappLink;
+  private readonly today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Recife' }).format(new Date());
+  protected attention(lead: Lead): string {
+    const a = lead.status === 'archived' ? null : leadAttention(lead, this.today);
+    return a === 'vencido' ? 'Vencido' : a === 'sem-retorno' ? 'Sem retorno agendado' : a === 'parado' ? `Parado há mais de ${STALE_DAYS} dias` : '';
+  }
+  protected isText(value: unknown): boolean {
+    return typeof value === 'string' && value.length > 0;
+  }
   protected interestCategories: EquipamentoCategoria[] = [];
   protected loading = true;
   protected errorMessage = '';

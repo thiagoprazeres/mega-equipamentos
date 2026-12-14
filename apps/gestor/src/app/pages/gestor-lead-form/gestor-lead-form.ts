@@ -20,6 +20,7 @@ import { Select } from 'primeng/select';
 import { MultiSelect } from 'primeng/multiselect';
 import { AuthService } from '../../services/auth.service';
 import { Textarea } from 'primeng/textarea';
+import { RadioButton } from 'primeng/radiobutton';
 import { CatalogService } from '../../services/catalog.service';
 import { LeadEditorInput, LeadService } from '../../services/lead.service';
 
@@ -31,7 +32,7 @@ const LEAD_FORM_LOAD_TIMEOUT_MS = 6500;
   selector: 'app-gestor-lead-form',
   standalone: true,
   imports: [
-    CommonModule, ButtonModule, InputText, Select, MultiSelect, Textarea,
+    CommonModule, ButtonModule, InputText, Select, MultiSelect, Textarea, RadioButton,
     ReactiveFormsModule,
     RouterLink,
     LucideDynamicIcon,
@@ -47,6 +48,18 @@ export class GestorLeadFormPage implements OnInit {
   protected matches: PersonMatch[] = [];
   protected readonly matchReason = { documento: 'mesmo CPF/CNPJ', telefone: 'mesmo telefone', nome: 'mesmo nome' } as const;
   protected person?: Customer;
+  protected readonly personTypeOptions = [
+    { value: 'PF', label: 'Pessoa física' }, { value: 'PJ', label: 'Pessoa jurídica' }, { value: null, label: 'A identificar' },
+  ] as const;
+  protected contactOptions() {
+    return [{ id: null, name: 'Outro contato' }, ...(this.person?.contacts ?? [])];
+  }
+
+  /** Volta para "nova pessoa", limpando os dados da pessoa escolhida. */
+  protected clearPerson() {
+    this.choosePerson(0);
+  }
+
   protected useMatch(id: number) {
     this.choosePerson(id);
     this.matches = [];
@@ -172,6 +185,10 @@ export class GestorLeadFormPage implements OnInit {
       const interestCategoryId = Number(value.interestCategoryId);
       if (!value.equipmentIds?.length && !interestCategoryId && !this.editingLead?.interestCategoryName && !this.editingLead?.history) {
         this.errorMessage = 'Selecione um equipamento ou grupo de interesse.';
+        return;
+      }
+      if (!isClosedLead(value.stage) && !value.followUpOn) {
+        this.errorMessage = 'Agende a data do próximo retorno.';
         return;
       }
       if (value.stage === 'Perdido' && !value.lossReason && this.editingLead?.stage !== 'Perdido') {

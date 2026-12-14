@@ -1,3 +1,4 @@
+import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -11,7 +12,7 @@ import {
   LucideRotateCcw as RotateCcw,
   LucideSearch as Search,
   LucideChevronsUpDown as ChangeStage,
-  LucideColumns3 as Board, LucideTable2 as Grid,
+  LucideColumns3 as Board, LucideTable2 as Grid, LucideMessageCircle as Chat,
 } from '@lucide/angular';
 import { ButtonModule } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
@@ -19,6 +20,8 @@ import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
+import { Select } from 'primeng/select';
+import { SelectButton } from 'primeng/selectbutton';
 import { TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { Tooltip } from 'primeng/tooltip';
@@ -28,14 +31,15 @@ import { LEAD_STAGE_OPTIONS, LEAD_LOSS_REASONS, leadStageLabel, isClosedLead, le
 import { CatalogService } from '../../services/catalog.service';
 import { LeadService } from '../../services/lead.service';
 import { matchesSearchQuery } from '../../utils/search';
+import { leadAttention, STALE_DAYS, whatsappLink, type LeadAttention } from './lead-attention';
 
 const formatBRL = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
 
 @Component({
   selector: 'app-gestor-leads',
   imports: [
-    ButtonModule, Dialog, FormsModule, IconField, InputIcon, InputText, LucideDynamicIcon,
-    Message, RouterLink, TableModule, Tag, Tooltip,
+    ButtonModule, CurrencyPipe, Dialog, FormsModule, IconField, InputIcon, InputText, LucideDynamicIcon,
+    Message, RouterLink, Select, SelectButton, TableModule, Tag, Tooltip,
   ],
   templateUrl: './gestor-leads.html',
   styleUrl: './gestor-leads.css',
@@ -47,16 +51,23 @@ export class GestorLeadsPage implements OnInit {
   private readonly categoryNames = signal(new Map<number, string>());
   private readonly leads = signal<Lead[]>([]);
 
-  protected readonly icons = { Archive, Eye, Pencil, Plus, ReceiptText, RotateCcw, Search, ChangeStage, Board, Grid };
+  protected readonly icons = { Archive, Eye, Pencil, Plus, ReceiptText, RotateCcw, Search, ChangeStage, Board, Grid, Chat };
+  protected readonly staleDays = STALE_DAYS;
+  protected readonly whatsapp = whatsappLink;
+  /** "hoje": só o que pede ação (retorno vencido, sem retorno ou parado). */
+  protected readonly view = signal<'hoje' | 'funil'>('hoje');
+  protected viewValue: 'hoje' | 'funil' = 'hoje';
+  protected readonly closeStaleOpen = signal(false);
   protected readonly viewMode = signal<'table' | 'board'>('table');
   protected readonly cardLimits = signal<Record<string, number>>({});
   protected readonly stages = LEAD_STAGE_OPTIONS;
   protected readonly reasons = LEAD_LOSS_REASONS;
   protected readonly stageLabel = leadStageLabel;
   protected readonly isClosed = isClosedLead;
-  protected readonly dueOnly = signal(false);
+  protected ownerValue = '';
   protected readonly ownerFilter = signal('');
-  protected readonly owners = computed(() => [...new Set(this.rows().map(r => r.ownerName).filter((n): n is string => !!n))].sort());
+  protected readonly owners = computed(() => [{ label: 'Todos', value: '' },
+    ...[...new Set(this.rows().map(r => r.ownerName).filter((n): n is string => !!n))].sort().map(n => ({ label: n, value: n }))]);
   protected readonly moveTarget = signal<Lead | null>(null);
   protected draftStage = '';
   protected draftReturn = '';
@@ -91,6 +102,8 @@ export class GestorLeadsPage implements OnInit {
       contractNumbers: lead.documents?.length
         ? lead.documents.map(d => d.contractNumber || '—').join('; ') : lead.history?.confirmedContract,
       originLabel: leadOriginLabel(lead.origin),
+      attention: leadAttention(lead, this.today),
+      quoteTotalCents: (lead.documents ?? []).reduce((sum, d) => sum + d.totalCents, 0),
     }));
   });
 
@@ -99,7 +112,7 @@ export class GestorLeadsPage implements OnInit {
     const query = this.query();
     return this.rows().filter((lead) =>
       (!this.ownerFilter() || (lead.ownerName || '') === this.ownerFilter()) &&
-      (!this.dueOnly() || this.isDue(lead)) &&
+      (this.view() === 'funil' || (lead.attention !== null && lead.status === 'active')) &&
       lead.status === status &&
       matchesSearchQuery(query, [
         lead.id, lead.nome, lead.contactName, lead.document, lead.email, lead.phone, lead.whatsapp,
@@ -117,6 +130,15 @@ export class GestorLeadsPage implements OnInit {
     return this.stages.map(stage => ({ ...stage, count: counts.get(stage.value) || 0 }));
   });
   protected readonly scopeCount = computed(() => this.scope().length);
+  protected readonly attentionCount = computed(() => this.rows().filter(r => r.status === 'active' && r.attention).length);
+  protected readonly staleCount = computed(() => this.rows().filter(r => r.status === 'active' && r.attention === 'parado').length);
+  protected readonly viewOptions = computed(() => [
+    { value: 'hoje', label: `Para hoje (${this.attentionCount()})` },
+    { value: 'funil', label: 'Funil completo' },
+  ]);
+  protected readonly attentionLabel: Record<LeadAttention, string> = {
+    vencido: 'Retorno vencido', 'sem-retorno': 'Sem retorno agendado', parado: `Parado há mais de ${STALE_DAYS} dias`,
+  };
   protected readonly filteredLeads = computed(() => this.scope().filter(r => !this.stageFilter() || r.stage === this.stageFilter()));
   protected readonly lanes = computed(() => {
     const sorted = [...this.filteredLeads()].sort((a,b) => b.newest - a.newest);
@@ -129,8 +151,12 @@ export class GestorLeadsPage implements OnInit {
     this.cardLimits.update(limits => ({ ...limits, [stage]: (limits[stage] || 10) + 10 }));
   }
 
-  protected isDue(lead: Lead): boolean {
-    return lead.status !== 'archived' && !isClosedLead(lead.stage) && !!lead.followUpOn && lead.followUpOn <= this.today;
+  protected attentionText(attention: LeadAttention | null): string {
+    return attention ? this.attentionLabel[attention] : '';
+  }
+
+  protected isText(value: unknown): boolean {
+    return typeof value === 'string' && value.length > 0;
   }
 
   protected openMove(lead: Lead): void {
@@ -146,6 +172,10 @@ export class GestorLeadsPage implements OnInit {
     if (!target || this.updating()) return;
     if (this.draftStage === 'Perdido' && !this.draftReason && target.stage !== 'Perdido') {
       this.moveError = 'Selecione o motivo da perda.';
+      return;
+    }
+    if (!isClosedLead(this.draftStage) && !this.draftReturn) {
+      this.moveError = 'Agende a data do próximo retorno.';
       return;
     }
     this.updating.set(true);
@@ -196,8 +226,35 @@ export class GestorLeadsPage implements OnInit {
   protected setStatus(status: CatalogStatus): void {
     this.status.set(status);
     this.stageFilter.set('');
-    this.dueOnly.set(false);
+    this.setView(status === 'archived' ? 'funil' : this.view());
     this.first.set(0);
+  }
+
+  protected setView(view: 'hoje' | 'funil'): void {
+    this.viewValue = view;
+    this.view.set(view);
+    this.first.set(0);
+  }
+
+  protected setOwner(owner: string): void {
+    this.ownerFilter.set(owner ?? '');
+    this.first.set(0);
+  }
+
+  protected async closeStale(): Promise<void> {
+    if (this.updating()) return;
+    this.updating.set(true);
+    try {
+      const { closed } = await this.leadService.closeStale();
+      this.closeStaleOpen.set(false);
+      this.feedback.set({ severity: 'success', text: `${closed} atendimento(s) encerrado(s) como perdidos por falta de retorno.` });
+      await this.loadLeads();
+    } catch (error) {
+      this.feedback.set({ severity: 'error', text: error instanceof Error ? error.message : 'Não foi possível encerrar os atendimentos parados.' });
+      this.closeStaleOpen.set(false);
+    } finally {
+      this.updating.set(false);
+    }
   }
 
   protected async updateStatus(lead: Lead, status: CatalogStatus): Promise<void> {

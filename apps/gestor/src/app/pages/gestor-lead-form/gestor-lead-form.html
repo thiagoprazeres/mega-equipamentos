@@ -5,65 +5,69 @@
   @else if (loadFailed) { <p role="alert">{{errorMessage}}</p> }
   @else {
     <form [formGroup]="form" (ngSubmit)="saveLead()">
-      <fieldset><legend>Identificação</legend>
-        <label for="person">Pessoa ou empresa cadastrada</label>
-        <p-select inputId="person" formControlName="customerId" [options]="people" optionLabel="label" optionValue="id"
-          [filter]="true" filterBy="search" [showClear]="!editingLead" placeholder="Buscar por nome, CPF/CNPJ, telefone ou código"
-          (onChange)="choosePerson($event.value)" fluid appendTo="body"/>
-        @if (!form.controls.customerId.value && !editingLead) {
-          <p class="hint">Busque primeiro. Se a pessoa ainda não tiver cadastro, preencha os dados abaixo e ela será cadastrada como prospect.</p>
-        }
-        @if (matches.length) {
-          <div class="matches" role="status" aria-live="polite">
-            <strong>Já existe um cadastro parecido. É a mesma pessoa?</strong>
-            <ul>
-              @for (m of matches; track m.person.id) {
-                <li>
-                  <span><b>{{ m.person.nome }}</b> · {{ m.person.isCustomer ? 'Cliente' : 'Prospect' }} #{{ m.person.id }}
-                    <small>{{ matchReason[m.reason] }}{{ m.person.whatsapp || m.person.phone ? ' · ' + (m.person.whatsapp || m.person.phone) : '' }}</small></span>
-                  <button pButton type="button" size="small" severity="secondary" (click)="useMatch(m.person.id)">Usar este cadastro</button>
-                </li>
-              }
-            </ul>
+      <fieldset><legend>Quem é</legend>
+        @if (person) {
+          <div class="person-card">
+            <div>
+              <a [routerLink]="['/clientes', person.id]" class="person-name">{{ person.nome }}</a>
+              <p>#{{ person.id }} · {{ person.isCustomer ? 'Cliente' : 'Prospect' }}{{ person.document ? ' · ' + person.document : '' }}{{ person.whatsapp || person.phone ? ' · ' + (person.whatsapp || person.phone) : '' }}</p>
+            </div>
+            @if (!editingLead) { <button pButton type="button" size="small" variant="text" (click)="clearPerson()"><span pButtonLabel>Trocar</span></button> }
+          </div>
+          <div class="fields">
+            <div class="field"><label for="contactId">Falou com</label>
+              <p-select inputId="contactId" formControlName="contactId" [options]="contactOptions()" optionLabel="name" optionValue="id"
+                (onChange)="form.controls.contactName.setValue('')" fluid appendTo="body" /></div>
+            @if (!form.controls.contactId.value) {
+              <label>Nome do contato<input pInputText type="text" formControlName="contactName" placeholder="Quem pediu o orçamento" /></label>
+            }
+          </div>
+        } @else {
+          <label for="person">Buscar no cadastro</label>
+          <p-select inputId="person" formControlName="customerId" [options]="people" optionLabel="label" optionValue="id"
+            [filter]="true" filterBy="search" placeholder="Nome, CPF/CNPJ, telefone ou código"
+            (onChange)="choosePerson($event.value)" fluid appendTo="body"/>
+          <p class="hint">Não encontrou? Preencha abaixo para cadastrar como prospect.</p>
+          @if (matches.length) {
+            <div class="matches" role="status" aria-live="polite">
+              <strong>Já existe um cadastro parecido. É a mesma pessoa?</strong>
+              <ul>
+                @for (m of matches; track m.person.id) {
+                  <li>
+                    <span><b>{{ m.person.nome }}</b> · {{ m.person.isCustomer ? 'Cliente' : 'Prospect' }} #{{ m.person.id }}
+                      <small>{{ matchReason[m.reason] }}{{ m.person.whatsapp || m.person.phone ? ' · ' + (m.person.whatsapp || m.person.phone) : '' }}</small></span>
+                    <button pButton type="button" size="small" severity="secondary" (click)="useMatch(m.person.id)">Usar este cadastro</button>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+          <div class="radio-row" role="radiogroup" aria-label="Tipo de pessoa">
+            @for (opt of personTypeOptions; track opt.label) {
+              <label class="radio-option"><p-radiobutton formControlName="personType" [value]="opt.value" [inputId]="'pt-' + opt.label" />{{ opt.label }}</label>
+            }
+          </div>
+          <div class="fields">
+            <label class="wide">{{ form.controls.personType.value === 'PJ' ? 'Razão social' : form.controls.personType.value === 'PF' ? 'Nome completo' : 'Nome ou razão social' }} *<input pInputText type="text" formControlName="nome" required/></label>
+            <label>WhatsApp<input pInputText type="tel" formControlName="whatsapp" /></label>
+            <label>{{ form.controls.personType.value === 'PJ' ? 'CNPJ' : form.controls.personType.value === 'PF' ? 'CPF' : 'CPF/CNPJ' }}<input pInputText type="text" formControlName="document" /></label>
+            <label>Telefone<input pInputText type="tel" formControlName="phone" /></label>
+            <label>E-mail<input pInputText type="email" formControlName="email" /></label>
+            @if (form.controls.personType.value === 'PJ') {
+              <label>Nome do contato<input pInputText type="text" formControlName="contactName" placeholder="Quem falou com a gente" /></label>
+            }
           </div>
         }
-        <div class="fields">
-        @if (person?.isCustomer) {
-          <a [routerLink]="['/clientes',person?.id]">{{person?.nome}} · Ver cliente</a>
-        } @else {
-        <label class="flex flex-col gap-1.5">Tipo de pessoa
-          <select class="select select-bordered w-full" formControlName="personType">
-            <option [ngValue]="null">A identificar</option>
-            <option value="PF">PF · Pessoa física</option>
-            <option value="PJ">PJ · Pessoa jurídica</option>
-          </select>
-        </label>
-        <label>{{ form.controls.personType.value === 'PJ' ? 'Razão social' : form.controls.personType.value === 'PF' ? 'Nome completo' : 'Nome ou razão social' }} *<input pInputText type="text" formControlName="nome" required/></label>
-        }
-        @if (person?.contacts?.length) {
-          <label>Contato cadastrado<select formControlName="contactId" (change)="form.controls.contactName.setValue('')">
-            <option [ngValue]="null">Outro contato</option>
-            @for (contact of person?.contacts; track contact.id) {
-              <option [ngValue]="contact.id">{{contact.name}}</option>
-            }
-          </select></label>
-        }
-        @if (!form.controls.contactId.value) {
-          <label>Nome do contato<input pInputText type="text" formControlName="contactName" /></label>
-        }
-<label>CPF/CNPJ<input pInputText type="text" formControlName="document" /></label>
-<label>E-mail<input pInputText type="email" formControlName="email" /></label>
-<label>Telefone<input pInputText type="tel" formControlName="phone" /></label>
-<label>WhatsApp<input pInputText type="tel" formControlName="whatsapp" /></label></div></fieldset>
-      <fieldset><legend>Interesse no catálogo</legend><div class="fields"><div class="field"><label for="interestCategoryId">Grupo de interesse</label><p-select inputId="interestCategoryId" formControlName="interestCategoryId" [options]="interestCategories" optionLabel="nome" optionValue="id" [filter]="true" [showClear]="true" placeholder="Selecione a categoria" (onChange)="changeGroup()" fluid appendTo="body"/></div>
+      </fieldset>
+      <fieldset><legend>O que quer</legend><div class="fields"><div class="field"><label for="interestCategoryId">Grupo de interesse</label><p-select inputId="interestCategoryId" formControlName="interestCategoryId" [options]="interestCategories" optionLabel="nome" optionValue="id" [filter]="true" [showClear]="true" placeholder="Selecione a categoria" (onChange)="changeGroup()" fluid appendTo="body"/></div>
 <div class="field"><label for="equipmentIds">Equipamentos de interesse</label><p-multiselect inputId="equipmentIds" formControlName="equipmentIds" [options]="filteredEquipment" optionLabel="nome" optionValue="id" [filter]="true" [showClear]="true" placeholder="Selecione os equipamentos" fluid appendTo="body"/></div></div></fieldset>
-      <fieldset><legend>Negociação</legend><div class="fields"><div class="field"><label for="origin">Origem</label><p-select inputId="origin" formControlName="origin" [options]="originOptions" optionLabel="label" optionValue="value" fluid appendTo="body"/></div>
+      <fieldset><legend>Andamento</legend><div class="fields"><div class="field"><label for="origin">Origem</label><p-select inputId="origin" formControlName="origin" [options]="originOptions" optionLabel="label" optionValue="value" fluid appendTo="body"/></div>
 <div class="field"><label for="stage">Etapa do funil</label><p-select inputId="stage" formControlName="stage" [options]="stages" optionLabel="label" optionValue="value" fluid appendTo="body"/></div>
 <label>Data de atendimento<input pInputText type="date" formControlName="attendedOn" /></label>
 @if (isClosed(form.controls.stage.value)) {
   <label>Data de fechamento<input pInputText type="date" formControlName="closedOn" [attr.min]="form.controls.attendedOn.value || null"/></label>
 } @else {
-  <label>Retorno agendado<input pInputText type="date" formControlName="followUpOn"/></label>
+  <label>Próximo retorno *<input pInputText type="date" formControlName="followUpOn" required/></label>
 }
 @if (form.controls.stage.value === 'Fechado' && !person?.isCustomer) {
   <p class="hint wide" role="status">Ao salvar como ganho, {{ person?.nome || form.controls.nome.value || 'esta pessoa' }} passa a ser cliente.</p>
@@ -73,10 +77,6 @@
 }
 <div class="field"><label for="ownerId">Responsável</label><p-select inputId="ownerId" formControlName="ownerId" [options]="owners" optionLabel="nome" optionValue="id" [filter]="true" [showClear]="true" placeholder="Não atribuído" fluid appendTo="body"/></div>
 <label class="wide">Observações<textarea pTextarea rows="3" formControlName="notes"></textarea></label></div></fieldset>
-      <details open><summary>Endereço</summary><div class="fields"><label>CEP<input pInputText type="text" formControlName="zipCode" /></label>
-<label>Endereço<input pInputText type="text" formControlName="address" /></label>
-<label>Cidade<input pInputText type="text" formControlName="city" /></label>
-<div class="field"><label for="state">UF</label><p-select inputId="state" formControlName="state" [options]="stateOptions"  fluid appendTo="body"/></div></div></details>
       <section>
         <h2>Documentos vinculados</h2>
         @for (doc of editingLead?.documents; track $index) {
@@ -90,7 +90,7 @@
         }
       </section>
       @if (editingLead?.history; as h) {
-        <section><h2>Histórico da planilha</h2><dl class="fields">
+        <details class="history"><summary>Histórico da planilha</summary><dl class="fields">
           <div><dt>Origem</dt><dd>{{ (h.sheetName + ' · linha ' + h.sourceRow) || '—' }}</dd></div>
 <div><dt>Interesse original</dt><dd>{{ (h.originalInterest) || '—' }}</dd></div>
 <div><dt>Responsável original</dt><dd>{{ (h.originalOwner) || '—' }}</dd></div>
@@ -101,10 +101,10 @@
 <div><dt>Valor histórico</dt><dd>{{ (h.originalAmountCents == null ? '—' : (h.originalAmountCents / 100 | currency:'BRL')) || '—' }}</dd></div>
 <div><dt>Orçamento confirmado</dt><dd>{{ (h.confirmedQuote) || '—' }}</dd></div>
 <div><dt>Contrato confirmado</dt><dd>{{ (h.confirmedContract) || '—' }}</dd></div>
-        </dl></section>
+        </dl></details>
       }
       @if (errorMessage) { <p role="alert">{{errorMessage}}</p> }
-      <footer><a routerLink="/atendimentos" pButton severity="secondary" variant="text">Cancelar</a>
+      <footer><a routerLink="/atendimentos" pButton severity="secondary" variant="text"><span pButtonLabel>Cancelar</span></a>
         <button pButton type="submit" [disabled]="saving"><svg [lucideIcon]="Save" class="size-4"></svg>{{saving ? 'Salvando…' : 'Salvar atendimento'}}</button></footer>
     </form>
   }

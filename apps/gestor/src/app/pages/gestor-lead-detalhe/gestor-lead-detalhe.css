@@ -5,3 +5,8 @@ h2 { margin: 0 0 .875rem; font-size: 1.125rem; font-weight: 700; }
 dt { color: #4f6572; font-size: .8125rem; font-weight: 600; }
 dd { margin: .25rem 0 0; overflow-wrap: anywhere; }
 .document-row + .document-row { border-top: 1px solid #e1e8eb; margin-top: .75rem; padding-top: .75rem; }
+
+.person-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.person-name { font-weight: 700; font-size: 1.0625rem; color: var(--p-primary-color); }
+.person-row p { font-size: .875rem; color: #5b6b78; }
+.person-actions { display: flex; gap: .5rem; }

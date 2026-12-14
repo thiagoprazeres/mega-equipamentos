@@ -236,6 +236,10 @@ async function handleLeads(event: HandlerEvent, id?: string, action?: string) {
     return json({ ok: true });
   }
 
+  if (id === 'close-stale' && !action && event.httpMethod === 'POST') {
+    return json(await closeStaleLeads());
+  }
+
   if (id && action === 'stage' && event.httpMethod === 'PATCH') {
     const body = await readJson(event);
     if (!isLeadStage(body.expectedStage) || !isLeadStage(body.stage)) {
@@ -950,14 +954,18 @@ function crmFields(input: Record<string, unknown>) {
       throw httpError(400, 'Data do funil inválida.');
     return text;
   };
+  const followUpOn = terminal ? null : date(input.followUpOn);
+  if (!terminal && !followUpOn) throw httpError(400, 'Agende a data do próximo retorno.');
   return {
     stage,
     closedOn: terminal ? date(input.closedOn) ?? (stage === input.expectedStage
       ? undefined : sql`(now() at time zone 'America/Recife')::date`) : null,
-    followUpOn: terminal ? null : date(input.followUpOn),
+    followUpOn,
     lossReason: stage === 'Perdido' ? reason : '',
   };
 }
+
+const STALE_LEAD_DAYS = 60;
 
 async function saveLead(input: Record<string, unknown>) {
   const id = optionalNumber(input.id);
@@ -1028,6 +1036,21 @@ async function saveLead(input: Record<string, unknown>) {
   }
 
   return mapLeadRow(row);
+}
+
+/**
+ * Encerra como perdidos (motivo "Sem retorno") os atendimentos em aberto sem
+ * movimento há mais de 60 dias: retorno, atendimento ou criação antes disso e
+ * nenhum retorno agendado para hoje ou depois.
+ */
+async function closeStaleLeads() {
+  const rows = await getDb().execute(sql`
+    update public.leads set stage = 'Perdido', loss_reason = 'Sem retorno', follow_up_on = null,
+      closed_on = (now() at time zone 'America/Recife')::date
+    where status = 'active' and stage not in ('Fechado', 'Perdido')
+      and coalesce(follow_up_on, attended_on, created_at::date) < (now() at time zone 'America/Recife')::date - ${STALE_LEAD_DAYS}::int
+    returning id`);
+  return { closed: rows.length };
 }
 
 async function updateLeadStatus(id: number, status: CatalogStatus) {

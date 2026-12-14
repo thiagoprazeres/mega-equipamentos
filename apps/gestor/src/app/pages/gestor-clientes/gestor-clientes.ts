@@ -26,6 +26,7 @@ import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { SelectButton } from 'primeng/selectbutton';
 import { Tag } from 'primeng/tag';
+import { RadioButton } from 'primeng/radiobutton';
 import { Textarea } from 'primeng/textarea';
 import { Tooltip } from 'primeng/tooltip';
 import { FormsModule } from '@angular/forms';
@@ -82,7 +83,7 @@ const SITUATION_ORDER: Record<CustomerSituation, number> = { ativo: 0, inativo: 
     RouterLink,
     LucideDynamicIcon,
     MaskitoDirective, FormsModule,
-    Button, Dialog, InputText, Message, Select, SelectButton, Tag, Textarea, Tooltip,
+    Button, Dialog, InputText, Message, RadioButton, Select, SelectButton, Tag, Textarea, Tooltip,
   ],
   templateUrl: './gestor-clientes.html',
   styleUrl: './gestor-clientes.css',
@@ -99,7 +100,7 @@ export class GestorClientesPage implements OnInit {
   protected readonly Save = Save;
   protected readonly Search = Search;
   protected readonly personTypes = [
-    { value: null, label: 'A identificar' }, { value: 'PF', label: 'PF · Pessoa física' }, { value: 'PJ', label: 'PJ · Pessoa jurídica' },
+    { value: 'PF', label: 'Pessoa física' }, { value: 'PJ', label: 'Pessoa jurídica' }, { value: null, label: 'A identificar' },
   ];
   protected readonly situationLabels: Record<CustomerSituation, string> = {
     ativo: 'Ativo', inativo: 'Inativo', 'sem-contrato': 'Sem contrato',
