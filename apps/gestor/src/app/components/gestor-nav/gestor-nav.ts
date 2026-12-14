@@ -26,7 +26,7 @@ const STORAGE = 'mega.nav.closed';
   template: `
     <nav aria-label="Menu da área gestora">
       <a class="brand" routerLink="/" (click)="navigate.emit()">
-        <img width="36" height="36" src="/mega-gestor-symbol.png" alt="" />
+        <img width="36" height="36" src="/mega-gestor-symbol.svg" alt="" />
         <span class="label"><strong>Mega Gestor</strong><small>Rental</small></span>
       </a>
       <button type="button" class="rail-toggle" aria-controls="gestor-menu" [attr.aria-expanded]="!collapsed()"
