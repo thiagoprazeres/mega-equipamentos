@@ -52,9 +52,9 @@
       </div>
     </section>
     <div class="leads-list min-w-0">
-      <div class="flex flex-wrap items-end gap-4 p-4">
-        <div class="grid min-w-0 gap-2">
-          <label class="filter-label" for="lead-search">Buscar atendimentos</label>
+      <div class="filters">
+        <div class="search-box">
+          <label class="sr-only" for="lead-search">Buscar atendimentos</label>
           <p-iconfield>
             <p-inputicon>
               <svg [lucideIcon]="icons.Search" class="size-4" aria-hidden="true"></svg>
@@ -67,7 +67,7 @@
           </p-iconfield>
         </div>
         <div class="grid min-w-0 gap-2">
-          <label class="filter-label" for="owner-filter">Responsável</label>
+          <label class="sr-only" for="owner-filter">Responsável</label>
           <p-select inputId="owner-filter" [options]="owners()" optionLabel="label" optionValue="value"
             [(ngModel)]="ownerValue" (ngModelChange)="setOwner($event)" styleClass="owner-select" appendTo="body" />
         </div>
@@ -86,10 +86,10 @@
               @for (lead of lane.cards; track lead.id) {
                 <article class="opportunity" [attr.draggable]="lead.status !== 'archived'" [class.dragging]="dragged()?.id === lead.id"
                   (dragstart)="startDrag($event, lead)" (dragend)="dragged.set(null); dragOver.set(null)">
-                  <a [routerLink]="['/atendimentos',lead.id]" class="lead-name">{{lead.nome}}</a>
+                  <a [routerLink]="['/atendimentos',lead.id]" class="lead-name">{{nice(lead.nome)}}</a>
                   @if (lead.contactName) { <p>{{lead.contactName}}</p> }
-                  <p>{{lead.interest}}</p>
-                  <small>{{lead.ownerName || 'Sem responsável'}}</small>
+                  <p>{{nice(lead.interest)}}</p>
+                  <small>{{nice(lead.ownerName) || 'Sem responsável'}}</small>
                   @if (lead.followUpOn) { <small [class.return-due]="lead.attention === 'vencido'">Retorno: {{lead.followUpOn.split('-').reverse().join('/')}}</small> }
                   @if (lead.status !== 'archived') {
                     <button type="button" class="stage-edit" [attr.aria-label]="'Movimentar ' + lead.nome" (click)="openMove(lead)">
@@ -127,10 +127,10 @@
         <ng-template #body let-lead>
           <tr>
             <td>
-              <a class="lead-name cell-text" [title]="lead.nome" [routerLink]="['/atendimentos', lead.id]">{{ lead.nome }}</a>
-              <small>{{ [lead.contactName, lead.originLabel, lead.attendedOn ? 'desde ' + lead.attendedOn.split('-').reverse().join('/') : ''].filter(isText).join(' · ') }}</small>
+              <a class="lead-name cell-text" [title]="lead.nome" [routerLink]="['/atendimentos', lead.id]">{{ nice(lead.nome) }}</a>
+              <small>{{ [nice(lead.contactName), nice(lead.originLabel), lead.attendedOn ? 'desde ' + lead.attendedOn.split('-').reverse().join('/') : ''].filter(isText).join(' · ') }}</small>
             </td>
-            <td><span class="cell-text" [title]="lead.interest">{{ lead.interest }}</span></td>
+            <td><span class="cell-text" [title]="lead.interest">{{ nice(lead.interest) }}</span></td>
             <td>
               <button type="button" class="stage-edit" [disabled]="lead.status === 'archived'"
                 [attr.aria-label]="'Movimentar ' + lead.nome" (click)="openMove(lead)">
@@ -147,7 +147,7 @@
                 @if (lead.attention) { <small class="warn">{{ attentionText(lead.attention) }}</small> }
               }
             </td>
-            <td><span class="cell-text" [title]="lead.ownerName || ''">{{ lead.ownerName || '—' }}</span></td>
+            <td><span class="cell-text" [title]="lead.ownerName || ''">{{ nice(lead.ownerName) || '—' }}</span></td>
             <td class="num">{{ lead.quoteTotalCents ? (lead.quoteTotalCents / 100 | currency:'BRL') : '—' }}</td>
             <td>
               <div class="row-actions flex items-center justify-end">

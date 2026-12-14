@@ -5,8 +5,9 @@
 
 h1 {
   margin: 0;
-  font-size: 1.875rem;
-  font-weight: 700;
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #0f172a;
   line-height: 1.2;
 }
 
@@ -16,7 +17,7 @@ h1 {
 }
 
 .leads-section {
-  color: #075e70;
+  color: #004aad;
   margin-bottom: .25rem;
 }
 
@@ -38,30 +39,18 @@ h1 {
 .leads-list th, .leads-list td {
   white-space: nowrap;
   vertical-align: middle;
-  padding: .375rem .625rem;
-  border-bottom: 1px solid #dce4eb;
+  padding: .625rem .75rem;
 }
 
 .leads-list th {
-  height: 2.5rem;
-  background: #eff3f6;
-  color: #394e60;
-  border-top: 1px solid #dce4eb;
-  font-size: .8125rem;
+  font-weight: 700;
+  color: #0f172a;
   text-align: left;
 }
 
-.leads-list th + th {
-  border-left: 1px solid #dce4eb;
-}
-
 .leads-list td {
-  height: 2.625rem;
-  font-size: .875rem;
-}
-
-.leads-list tbody tr:nth-child(even):not(:hover) td {
-  background-color: #f8fafb;
+  font-size: .9375rem;
+  color: #0f172a;
 }
 
 .cell-text {
@@ -71,12 +60,12 @@ h1 {
 }
 
 .lead-name {
-  font-weight: 650;
-  color: #075e70;
+  font-weight: 700;
+  color: #0f172a;
 }
 
 .lead-name:hover {
-  text-decoration: underline;
+  color: #004aad;
 }
 
 .code-heading { width: 6.25rem; }
@@ -106,8 +95,8 @@ h1 {
 .stage-strip { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(8.75rem,100%),1fr)); gap: 1px; border: 1px solid #dce4eb; background: #dce4eb; }
 .stage-strip button { text-align: left; background: #fff; border-bottom: 3px solid transparent; padding: .65rem .8rem; font-size: .8125rem; color: #334b59; cursor: pointer; }
 .stage-strip button strong { display: block; font-size: 1.3rem; color: #162f40; font-variant-numeric: tabular-nums; }
-.stage-strip button[aria-pressed=true] { background: #e3f4f3; border-color: #087c78; color: #075955; }
-.stage-strip button:hover { background: #eff6f8; }
+.stage-strip button[aria-pressed=true] { background: #eef4ff; border-color: #004aad; color: #004aad; }
+.stage-strip button:hover { background: #f5f8ff; }
 .due-filter, .stage-edit { display: inline-flex; align-items: center; gap: .45rem; }
 .due-filter { min-height: 2.5rem; font-size: .875rem; }
 .stage-edit { cursor: pointer; color: #43616e; }
@@ -115,7 +104,7 @@ h1 {
 .return-due { font-weight: 700; color: #9b490b; }
 .view-toggle { display: inline-flex; border: 1px solid #bac9d0; margin-inline-start: auto; border-radius: .375rem; }
 .view-toggle button { display: inline-flex; align-items: center; gap: .375rem; padding: .5rem; cursor: pointer; font-size: .875rem; }
-.view-toggle button[aria-pressed=true] { color: #075955; background: #e3f4f3; }
+.view-toggle button[aria-pressed=true] { color: #004aad; background: #eef4ff; }
 .board { display: flex; gap: .75rem; overflow-x: auto; align-items: stretch; min-height: 24rem; padding: 1rem; background: #f4f7f8; }
 .lane { flex: 0 0 min(16rem,88%); min-width: 0; padding-bottom: 2rem; border-radius: .5rem; }
 .lane h3 { display: flex; justify-content: space-between; align-items: center; gap: .5rem; border-bottom: 2px solid #b6cccf; margin: 0 0 .75rem; padding-bottom: .5rem; font-size: .875rem; font-weight: 650; }
@@ -123,7 +112,7 @@ h1 {
 .opportunity { display: grid; gap: .375rem; margin-bottom: .5rem; padding: .75rem; border: 1px solid #d5e0e5; border-radius: .375rem; background: white; font-size: .875rem; overflow-wrap: anywhere; }
 .opportunity small { color: #4f6572; }
 .opportunity .return-due { color: #9b490b; }
-.opportunity .stage-edit { width: fit-content; color: #075e70; }
+.opportunity .stage-edit { width: fit-content; color: #004aad; }
 .move-fields, .move-fields label { display: grid; gap: .35rem; }
 .move-fields { gap: 1rem; }
 .move-fields select, #owner-filter { background: white; border: 1px solid #aebdc5; border-radius: .375rem; padding: .5rem; min-height: 2.5rem; max-width: 100%; }
@@ -142,3 +131,9 @@ h1 {
 .opportunity[draggable="true"] { cursor: grab; }
 .opportunity.dragging { opacity: .4; }
 .lane.drop-target { outline: 2px dashed #004aad; outline-offset: -4px; background: #f5f9ff; border-radius: .5rem; }
+
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: 1rem; }
+.search-box { flex: 1 1 18rem; min-width: 0; }
+.leads-list { border-color: #e2e8f0; border-radius: .75rem; overflow: hidden; }
+.leads-list td { border-bottom: 1px solid #f1f5f9; }
+.leads-list th { border-bottom: 1px solid #e2e8f0; }
