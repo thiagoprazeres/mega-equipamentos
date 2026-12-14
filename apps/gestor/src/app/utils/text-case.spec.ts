@@ -6,6 +6,7 @@ describe('displayCase', () => {
     expect(displayCase('ANDAIMES E ACESSÓRIOS')).toBe('Andaimes e Acessórios');
     expect(displayCase('PLACA & COMPACTADOR DE SOLO')).toBe('Placa & Compactador de Solo');
     expect(displayCase('CONSTRUBASS CONSTRUTORA LTDA')).toBe('Construbass Construtora LTDA');
+    expect(displayCase('JARDINS DOS CEDROS SPE LTDA')).toBe('Jardins dos Cedros SPE LTDA');
   });
   it('mantém textos que já têm minúsculas e trata vazios', () => {
     expect(displayCase('Compactador de Solo (Sapo)')).toBe('Compactador de Solo (Sapo)');

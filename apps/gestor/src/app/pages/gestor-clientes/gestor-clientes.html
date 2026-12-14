@@ -45,11 +45,11 @@
           @for (customer of filteredCustomers(); track customer.id) {
             <tr [class.archived]="customer.status === 'archived'">
               <td>
-                <a class="name" [routerLink]="['/clientes', customer.id]">{{ customer.nome }}</a>
+                <a class="name" [routerLink]="['/clientes', customer.id]" [title]="customer.nome">{{ nice(customer.nome) }}</a>
                 <small>#{{ customer.id }}{{ customer.personType ? ' · ' + customer.personType : '' }}{{ customer.document ? ' · ' + customer.document : '' }}</small>
               </td>
-              <td>{{ customerContact(customer) }}</td>
-              <td>{{ customerLocation(customer) }}</td>
+              <td class="nowrap">{{ customerContact(customer) }}</td>
+              <td class="nowrap">{{ nice(customerLocation(customer)) }}</td>
               <td>
                 @if (customer.status === 'archived') {
                   <p-tag value="Arquivado" severity="secondary" />
