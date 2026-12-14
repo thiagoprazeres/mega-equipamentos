@@ -1,221 +1,170 @@
-import { isGenericQuoteName, quoteLeadLabel } from '../../utils/quote-identity';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Dialog } from 'primeng/dialog';
-import { Select } from 'primeng/select';
-import { ButtonModule } from 'primeng/button';
-import { CustomerService } from '../../services/customer.service';
-import type { Customer } from '../../interfaces/customer';
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LucideArrowLeft as ArrowLeft, LucideClipboardList as ClipboardList, LucideDownload as Download, LucideFilePenLine as FilePenLine, LucideFileText as FileText, LucideDynamicIcon } from "@lucide/angular";
+import { ButtonModule } from 'primeng/button';
+import { Dialog } from 'primeng/dialog';
+import { Message } from 'primeng/message';
+import { Select } from 'primeng/select';
+import { Skeleton } from 'primeng/skeleton';
+import { Tag } from 'primeng/tag';
 
-import type { CompanyProfile } from '../../interfaces/company-profile';
+import type { Customer } from '../../interfaces/customer';
 import { leadOriginLabel } from '../../interfaces/lead';
-import type { RentalBillingPeriod } from '../../interfaces/rental-contract';
 import type { RentalQuote, RentalQuoteStatus } from '../../interfaces/rental-quote';
 import { CompanyProfileService } from '../../services/company-profile.service';
+import { CustomerService } from '../../services/customer.service';
 import { RentalQuoteService } from '../../services/rental-quote.service';
 import { formatCurrencyCents } from '../../../../../../packages/catalogo/prices';
+import { isGenericQuoteName, quoteLeadLabel } from '../../utils/quote-identity';
+import { formatDateBr, isOverdue, PERIOD_LABELS, quoteWhatsappLink, rentalDuration, statusView } from '../../utils/quote-utils';
 import { exportStandaloneQuotePdf } from '../../utils/rental-contract-pdf';
-
-const PERIOD_LABELS: Record<RentalBillingPeriod, string> = {
-  daily: 'Diária',
-  weekly: 'Semanal',
-  fortnightly: 'Quinzenal',
-  monthly: 'Mensal',
-};
-
-const STATUS_LABELS: Record<RentalQuoteStatus, string> = {
-  draft: 'Rascunho',
-  sent: 'Enviado',
-  approved: 'Aprovado',
-  rejected: 'Recusado',
-  expired: 'Expirado',
-};
 
 @Component({
   selector: 'app-gestor-orcamento-detalhe',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, LucideDynamicIcon, Dialog, Select, ButtonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FormsModule, RouterLink, ButtonModule, Dialog, Message, Select, Skeleton, Tag],
   templateUrl: './gestor-orcamento-detalhe.html',
+  styleUrl: './gestor-orcamento-detalhe.css',
 })
 export class GestorOrcamentoDetalhePage implements OnInit {
+  private readonly quotesApi = inject(RentalQuoteService);
+  private readonly customers = inject(CustomerService);
+  private readonly company = inject(CompanyProfileService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  protected readonly money = formatCurrencyCents;
+  protected readonly date = formatDateBr;
   protected readonly leadLabel = quoteLeadLabel;
   protected readonly isGeneric = isGenericQuoteName;
-  protected readonly ArrowLeft = ArrowLeft;
-  protected readonly ClipboardList = ClipboardList;
-  protected readonly Download = Download;
-  protected readonly FilePenLine = FilePenLine;
-  protected readonly FileText = FileText;
+  protected readonly periods = PERIOD_LABELS;
+  protected readonly originLabel = leadOriginLabel;
 
-  protected quote: RentalQuote | null = null;
-  protected loading = true;
-  protected exporting = false;
-  protected converting = false;
+  protected readonly quote = signal<RentalQuote | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly busy = signal(false);
+  protected readonly error = signal('');
+  protected readonly notice = signal('');
+
   /** Janela "Para quem é o contrato?" */
-  protected choosing = false;
+  protected readonly choosing = signal(false);
   protected target: 'lead' | 'customer' = 'lead';
   protected customerId: number | null = null;
-  protected people: Customer[] = [];
-  protected errorMessage = '';
-  protected successMessage = '';
+  protected readonly people = signal<Customer[]>([]);
 
-  constructor(
-    private readonly changeDetector: ChangeDetectorRef,
-    private readonly companyProfileService: CompanyProfileService,
-    private readonly quoteService: RentalQuoteService,
-    private readonly customerService: CustomerService,
-    private readonly route: ActivatedRoute,
-    private readonly router: Router
-  ) {}
+  protected readonly view = computed(() => { const q = this.quote(); return q ? statusView(q) : null; });
+  protected readonly whatsapp = computed(() => { const q = this.quote(); return q ? quoteWhatsappLink(q) : null; });
+  protected readonly open = computed(() => { const s = this.quote()?.status; return s === 'draft' || s === 'sent'; });
+  protected readonly overdue = computed(() => { const q = this.quote(); return !!q && isOverdue(q); });
+  protected readonly duration = computed(() => { const q = this.quote(); return q ? rentalDuration(q.billingPeriod, q.rentalPeriodCount) : ''; });
+  protected readonly canConvert = computed(() => { const q = this.quote(); return !!q && !!q.leadName && !!q.sellerId && q.items.length > 0 && q.status !== 'approved'; });
 
   async ngOnInit() {
     const id = Number(this.route.snapshot.paramMap.get('id'));
-
     try {
-      const quotes = await this.quoteService.listQuotes();
-      this.quote = quotes.find((item) => item.id === id) ?? null;
-
-      if (!this.quote) {
-        this.errorMessage = 'Orçamento não encontrado.';
-      }
-    } catch (error) {
-      this.errorMessage =
-        error instanceof Error && error.message ? error.message : 'Não foi possível carregar o orçamento.';
+      const found = (await this.quotesApi.listQuotes()).find(q => q.id === id) ?? null;
+      this.quote.set(found);
+      if (!found) this.error.set('Orçamento não encontrado.');
+    } catch (e) {
+      this.fail(e, 'Não foi possível carregar o orçamento.');
     } finally {
-      this.loading = false;
-      this.changeDetector.detectChanges();
+      this.loading.set(false);
     }
   }
 
-  protected async exportPdf() {
-    if (!this.quote || this.exporting) {
-      return;
-    }
+  protected async sendWhatsapp() {
+    const q = this.quote(), url = this.whatsapp();
+    if (!q || !url) return;
+    window.open(url, '_blank', 'noopener');
+    if (q.status === 'draft') await this.setStatus('sent', 'Marcado como enviado.');
+  }
 
-    this.exporting = true;
-    this.errorMessage = '';
+  protected setStatus(status: RentalQuoteStatus, message: string) {
+    const q = this.quote();
+    return q ? this.run(() => this.quotesApi.setStatus(q.id, status), message) : Promise.resolve();
+  }
 
+  protected renew() {
+    const q = this.quote();
+    return q ? this.run(() => this.quotesApi.renew(q.id), 'Validade renovada por 7 dias.') : Promise.resolve();
+  }
+
+  protected async duplicate() {
+    const q = this.quote();
+    if (!q) return;
+    this.busy.set(true);
     try {
-      await exportStandaloneQuotePdf(this.quote, await this.getCompanyProfile());
-    } catch (error) {
-      this.errorMessage =
-        error instanceof Error && error.message ? error.message : 'Não foi possível exportar o orçamento.';
+      const copy = await this.quotesApi.duplicate(q.id);
+      void this.router.navigate(['/orcamentos', copy.id, 'editar']);
+    } catch (e) {
+      this.fail(e, 'Não foi possível duplicar.');
     } finally {
-      this.exporting = false;
-      this.changeDetector.detectChanges();
+      this.busy.set(false);
+    }
+  }
+
+  protected async pdf() {
+    const q = this.quote();
+    if (!q) return;
+    this.busy.set(true);
+    try {
+      await exportStandaloneQuotePdf(q, await this.company.getCompanyProfile().catch(() => undefined));
+    } catch (e) {
+      this.fail(e, 'Não foi possível exportar o PDF.');
+    } finally {
+      this.busy.set(false);
     }
   }
 
   protected async openConvert() {
-    if (!this.quote || !this.canConvertQuote(this.quote)) return;
-    const generic = isGenericQuoteName(this.quote.leadName || this.quote.customerName);
-    this.target = generic ? 'customer' : 'lead';
+    const q = this.quote();
+    if (!q || !this.canConvert()) return;
+    this.target = isGenericQuoteName(q.leadName || q.customerName) ? 'customer' : 'lead';
     this.customerId = null;
-    this.choosing = true;
-    if (!this.people.length) {
+    this.choosing.set(true);
+    if (!this.people().length) {
       try {
-        this.people = (await this.customerService.listPeople())
-          .filter(p => p.status === 'active' && !isGenericQuoteName(p.nome));
+        this.people.set((await this.customers.listPeople()).filter(p => p.status === 'active' && !isGenericQuoteName(p.nome)));
       } catch {
-        this.errorMessage = 'Não foi possível carregar os clientes.';
+        this.error.set('Não foi possível carregar os clientes.');
       }
-      this.changeDetector.detectChanges();
     }
   }
 
-  protected async convertToContract() {
-    if (!this.quote || this.converting || !this.canConvertQuote(this.quote)) {
-      return;
-    }
+  protected async convert() {
+    const q = this.quote();
+    if (!q || this.busy()) return;
     if (this.target === 'customer' && !this.customerId) {
-      this.errorMessage = 'Escolha o cliente do contrato.';
+      this.error.set('Escolha o cliente do contrato.');
       return;
     }
-
-    this.converting = true;
-    this.errorMessage = '';
-    this.successMessage = '';
-
+    this.busy.set(true);
+    this.error.set('');
     try {
-      const contract = await this.quoteService.convertToContract(this.quote.id,
-        this.target === 'customer' ? this.customerId ?? undefined : undefined);
-      this.choosing = false;
-      this.successMessage = `Orçamento ${this.quote.quoteNumber} transformado no contrato ${contract.contractNumber}.`;
+      const contract = await this.quotesApi.convertToContract(q.id, this.target === 'customer' ? this.customerId ?? undefined : undefined);
+      this.choosing.set(false);
       void this.router.navigate(['/contratos', contract.id, 'editar']);
-    } catch (error) {
-      this.errorMessage =
-        error instanceof Error && error.message
-          ? error.message
-          : 'Não foi possível transformar o orçamento em contrato.';
+    } catch (e) {
+      this.fail(e, 'Não foi possível transformar o orçamento em contrato.');
     } finally {
-      this.converting = false;
-      this.changeDetector.detectChanges();
+      this.busy.set(false);
     }
   }
 
-  protected canConvertQuote(quote: RentalQuote): boolean {
-    return Boolean(quote.leadName && quote.sellerId && quote.items.length);
-  }
-
-  protected formatDate(value?: string): string {
-    if (!value) {
-      return '-';
-    }
-
-    const [year, month, day] = value.split('-');
-    return year && month && day ? `${day}/${month}/${year}` : value;
-  }
-
-  protected formatMoney(value: number): string {
-    return formatCurrencyCents(value);
-  }
-
-  protected periodLabel(period: RentalBillingPeriod): string {
-    return PERIOD_LABELS[period];
-  }
-
-  protected rentalDurationLabel(quote: RentalQuote): string {
-    return formatRentalDuration(quote.billingPeriod, quote.rentalPeriodCount);
-  }
-
-  protected statusLabel(status: RentalQuoteStatus): string {
-    return STATUS_LABELS[status];
-  }
-
-  protected leadOrigin(value?: RentalQuote['leadOrigin']): string {
-    return value ? leadOriginLabel(value) : '-';
-  }
-
-  protected value(value?: string | number | null): string {
-    return value === undefined || value === null || value === '' ? '-' : String(value);
-  }
-
-  private async getCompanyProfile(): Promise<CompanyProfile | undefined> {
+  private async run(action: () => Promise<RentalQuote>, message: string) {
+    this.busy.set(true);
+    this.error.set('');
     try {
-      return await this.companyProfileService.getCompanyProfile();
-    } catch (error) {
-      console.error('company profile for quote pdf failed', error);
-      return undefined;
+      this.quote.set(await action());
+      this.notice.set(message);
+    } catch (e) {
+      this.fail(e, 'Não foi possível atualizar o orçamento.');
+    } finally {
+      this.busy.set(false);
     }
   }
-}
 
-function formatRentalDuration(period: RentalBillingPeriod, countValue: unknown): string {
-  const count = normalizeRentalPeriodCount(countValue);
-  const units: Record<RentalBillingPeriod, [string, string]> = {
-    daily: ['diária', 'diárias'],
-    weekly: ['semana', 'semanas'],
-    fortnightly: ['quinzena', 'quinzenas'],
-    monthly: ['mês', 'meses'],
-  };
-  const [singular, plural] = units[period];
-
-  return `${count} ${count === 1 ? singular : plural}`;
-}
-
-function normalizeRentalPeriodCount(value: unknown): number {
-  const numberValue = Number(value);
-  return Number.isFinite(numberValue) ? Math.max(1, Math.trunc(numberValue)) : 1;
+  private fail(e: unknown, fallback: string) {
+    this.error.set(e instanceof Error && e.message ? e.message : fallback);
+  }
 }

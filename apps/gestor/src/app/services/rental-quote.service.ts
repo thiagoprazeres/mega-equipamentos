@@ -51,4 +51,20 @@ export class RentalQuoteService {
       method: 'POST', body: customerId ? { customerId } : {},
     });
   }
+
+  async setStatus(id: number, status: RentalQuoteStatus): Promise<RentalQuote> {
+    return this.api.request<RentalQuote>(`/rental-quotes/${id}/status`, { method: 'PATCH', body: { status } });
+  }
+
+  async renew(id: number): Promise<RentalQuote> {
+    return this.api.request<RentalQuote>(`/rental-quotes/${id}/renew`, { method: 'POST' });
+  }
+
+  async duplicate(id: number): Promise<RentalQuote> {
+    return this.api.request<RentalQuote>(`/rental-quotes/${id}/duplicate`, { method: 'POST' });
+  }
+
+  async expireOverdue(): Promise<{ expired: number }> {
+    return this.api.request<{ expired: number }>('/rental-quotes/expire-overdue', { method: 'POST' });
+  }
 }

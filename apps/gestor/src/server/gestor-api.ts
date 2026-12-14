@@ -342,6 +342,18 @@ async function handleRentalContracts(event: HandlerEvent, id?: string, action?: 
 async function handleRentalQuotes(event: HandlerEvent) {
   const [, id, action] = routeSegments(event);
 
+  if (id === 'expire-overdue' && event.httpMethod === 'POST') {
+    return json(await expireOverdueQuotes());
+  }
+  if (id && action === 'status' && event.httpMethod === 'PATCH') {
+    return json(await setQuoteStatus(Number(id), await readJson(event)));
+  }
+  if (id && action === 'renew' && event.httpMethod === 'POST') {
+    return json(await renewQuote(Number(id)));
+  }
+  if (id && action === 'duplicate' && event.httpMethod === 'POST') {
+    return json(await duplicateQuote(Number(id)));
+  }
   if (id && action === 'convert-to-contract' && event.httpMethod === 'POST') {
     return json(await convertRentalQuoteToContract(Number(id), await readJson(event).catch(() => ({}))));
   }
@@ -613,12 +625,15 @@ async function equipmentAvailability(event: HandlerEvent) {
   const [today] = await db.execute(sql`select (now() at time zone 'America/Recife')::date::text as d`);
   const requested = queryValue(event, 'date');
   const day = /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : String(today['d']);
+  const requestedEnd = queryValue(event, 'end');
+  // Com `end`, conta o que está em obra em qualquer dia do período (visão conservadora para orçamento).
+  const end = /^\d{4}-\d{2}-\d{2}$/.test(requestedEnd) && requestedEnd >= day ? requestedEnd : day;
   const rows = await db.execute(sql`
     select e.id, e.nome, e.status, coalesce(cat.nome, '') as category, e.stock_quantity::int as total,
       e.maintenance_quantity::int as maintenance, e.asset_value_cents::bigint as "assetCents",
       coalesce(p.daily_price_cents + p.weekly_price_cents + p.fortnightly_price_cents + p.monthly_price_cents, 0)::bigint as "priceSum",
-      coalesce(sum(i.quantity) filter (where c.start_date <= ${day}::date and c.end_date >= ${day}::date), 0)::int as "inUse",
-      count(distinct c.id) filter (where c.start_date <= ${day}::date and c.end_date >= ${day}::date)::int as "inUseContracts",
+      coalesce(sum(i.quantity) filter (where c.start_date <= ${end}::date and c.end_date >= ${day}::date), 0)::int as "inUse",
+      count(distinct c.id) filter (where c.start_date <= ${end}::date and c.end_date >= ${day}::date)::int as "inUseContracts",
       coalesce(sum(i.quantity) filter (where c.end_date < ${String(today['d'])}::date), 0)::int as late,
       count(distinct c.id) filter (where c.end_date < ${String(today['d'])}::date)::int as "lateContracts"
     from public.equipments e
@@ -630,7 +645,7 @@ async function equipmentAvailability(event: HandlerEvent) {
     group by e.id, cat.nome, p.daily_price_cents, p.weekly_price_cents, p.fortnightly_price_cents, p.monthly_price_cents
     order by cat.nome nulls last, e.sort_order, e.nome`);
   return {
-    date: day, today: String(today['d']), suspectStock: SUSPECT_STOCK,
+    date: day, end, today: String(today['d']), suspectStock: SUSPECT_STOCK,
     items: rows.map(r => {
       const total = Number(r['total']), inUse = Number(r['inUse']), maintenance = Number(r['maintenance']);
       return {
@@ -2131,6 +2146,73 @@ async function saveRentalQuote(input: Record<string, unknown>) {
     return { quote, items: savedItems };
   });
 
+  return mapQuoteRow(saved.quote, saved.items.map(mapQuoteItemRow));
+}
+
+const QUOTE_VALIDITY_DAYS = 7;
+const recifeToday = sql`(now() at time zone 'America/Recife')::date`;
+
+function quoteId(id: number) {
+  if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) throw httpError(400, 'Orçamento inválido.');
+  return id;
+}
+
+/** Envia, recusa ou expira um orçamento sem abrir o formulário. Aprovação só gerando o contrato. */
+async function setQuoteStatus(id: number, input: Record<string, unknown>) {
+  const status = String(input.status ?? '');
+  if (!['draft', 'sent', 'rejected', 'expired'].includes(status)) throw httpError(400, 'Situação inválida.');
+  const rows = await getDb().update(rentalQuotes)
+    .set({ status: status as RentalQuoteRow['status'] })
+    .where(and(eq(rentalQuotes.id, quoteId(id)), sql`${rentalQuotes.status} <> 'approved'`))
+    .returning();
+  if (!rows[0]) throw httpError(409, 'Orçamento aprovado não muda de situação.');
+  return mapQuoteRow(rows[0], (await loadQuoteItemsByQuoteId([id])).get(id) ?? []);
+}
+
+/** Renova a validade por mais 7 dias a partir de hoje; expirado volta a enviado. */
+async function renewQuote(id: number) {
+  const rows = await getDb().update(rentalQuotes).set({
+    validUntil: sql<string>`${recifeToday} + ${QUOTE_VALIDITY_DAYS}::int`,
+    status: sql<RentalQuoteRow['status']>`case when ${rentalQuotes.status} = 'expired' then 'sent' else ${rentalQuotes.status} end`,
+  }).where(and(eq(rentalQuotes.id, quoteId(id)), sql`${rentalQuotes.status} in ('draft', 'sent', 'expired')`)).returning();
+  if (!rows[0]) throw httpError(409, 'Só dá para renovar orçamento em aberto ou expirado.');
+  return mapQuoteRow(rows[0], (await loadQuoteItemsByQuoteId([id])).get(id) ?? []);
+}
+
+/** Marca como expirados os rascunhos e enviados que passaram da validade. */
+async function expireOverdueQuotes() {
+  const rows = await getDb().update(rentalQuotes).set({ status: 'expired' })
+    .where(sql`${rentalQuotes.status} in ('draft', 'sent') and ${rentalQuotes.validUntil} < ${recifeToday}`)
+    .returning({ id: rentalQuotes.id });
+  return { expired: rows.length };
+}
+
+/** Copia itens, condições e lead para um rascunho novo, com início hoje e validade de 7 dias. */
+async function duplicateQuote(id: number) {
+  const db = getDb();
+  const [source] = await db.select().from(rentalQuotes).where(eq(rentalQuotes.id, quoteId(id)));
+  if (!source) throw httpError(404, 'Orçamento não encontrado.');
+  const items = await db.select().from(rentalQuoteItems).where(eq(rentalQuoteItems.quoteId, id))
+    .orderBy(asc(rentalQuoteItems.sortOrder), asc(rentalQuoteItems.id));
+  const saved = await db.transaction(async tx => {
+    const { id: _id, quoteNumber: _n, createdAt: _c, updatedAt: _u, ...copy } = source;
+    // Orçamento sem identificação: a cópia começa sem lead, para o vendedor escolher o certo.
+    const identity = GENERIC_QUOTE_NAME.test(source.leadName ?? '') ? {
+      leadId: null, leadName: '', leadDocument: '', leadEmail: '', leadPhone: '', leadAddress: '', leadCity: '', leadState: '',
+      customerId: null, customerName: '', customerDocument: '', customerEmail: '', customerPhone: '', customerAddress: '',
+      customerCity: '', customerState: '',
+    } : {};
+    const [quote] = await tx.insert(rentalQuotes).values({
+      ...copy, ...identity, status: 'draft',
+      startDate: sql<string>`${recifeToday}`,
+      validUntil: sql<string>`${recifeToday} + ${QUOTE_VALIDITY_DAYS}::int`,
+      notes: [`Copiado do orçamento ${source.quoteNumber}.`, source.notes].filter(Boolean).join('\n'),
+    }).returning();
+    if (!quote) throw httpError(500, 'Não foi possível duplicar o orçamento.');
+    const copied = items.length ? await tx.insert(rentalQuoteItems).values(items.map(({ id: _i, quoteId: _q, createdAt: _ca, ...item }) =>
+      ({ ...item, quoteId: quote.id }))).returning() : [];
+    return { quote, items: copied };
+  });
   return mapQuoteRow(saved.quote, saved.items.map(mapQuoteItemRow));
 }
 
