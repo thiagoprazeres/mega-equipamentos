@@ -65,6 +65,9 @@
 } @else {
   <label>Retorno agendado<input pInputText type="date" formControlName="followUpOn"/></label>
 }
+@if (form.controls.stage.value === 'Fechado' && !person?.isCustomer) {
+  <p class="hint wide" role="status">Ao salvar como ganho, {{ person?.nome || form.controls.nome.value || 'esta pessoa' }} passa a ser cliente.</p>
+}
 @if (form.controls.stage.value === 'Perdido') {
   <div class="field"><label for="lossReason">Motivo da perda</label><p-select inputId="lossReason" formControlName="lossReason" [options]="lossReasons" placeholder="Selecione o motivo" fluid appendTo="body"/></div>
 }
