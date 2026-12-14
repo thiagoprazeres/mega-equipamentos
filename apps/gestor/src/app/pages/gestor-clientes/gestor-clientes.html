@@ -1,296 +1,121 @@
-<section class="min-h-[80vh] bg-base-200 px-3 py-8">
-  <div class="mx-auto max-w-7xl space-y-6">
-    <header class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-      <div>
-        <p class="text-sm uppercase tracking-[0.2em] text-primary/70">Área gestora</p>
-        <h1 class="text-3xl font-extrabold text-primary md:text-4xl">Clientes</h1>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <button class="btn btn-primary" type="button" (click)="openCreateModal()">
-          <svg [lucideIcon]="Plus" class="h-4 w-4"></svg>
-          Novo cliente
-        </button>
-      </div>
-    </header>
-    @if (errorMessage) {
-      <div class="alert alert-error">{{ errorMessage }}</div>
-    }
-
-    @if (successMessage) {
-      <div class="alert alert-success">{{ successMessage }}</div>
-    }
-
-    <section class="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
-      <label class="input input-bordered flex items-center gap-2">
-        <svg [lucideIcon]="Search" class="h-4 w-4 opacity-60"></svg>
-        <input
-          class="grow"
-          type="search"
-          placeholder="Buscar por código, nome, CPF/CNPJ, contato ou cidade"
-          [value]="query"
-          (input)="query = $any($event.target).value"
-        />
-      </label>
-
-      <div role="tablist" class="tabs tabs-box w-fit">
-        <button
-          role="tab"
-          type="button"
-          class="tab"
-          [class.tab-active]="activeStatus === 'all'"
-          (click)="setStatus('all')"
-        >
-          Todos
-        </button>
-        <button
-          role="tab"
-          type="button"
-          class="tab"
-          [class.tab-active]="activeStatus === 'active'"
-          (click)="setStatus('active')"
-        >
-          Ativos
-        </button>
-        <button
-          role="tab"
-          type="button"
-          class="tab"
-          [class.tab-active]="activeStatus === 'archived'"
-          (click)="setStatus('archived')"
-        >
-          Arquivados
-        </button>
-      </div>
-    </section>
-
-    <p class="text-sm text-base-content/60">
-      {{ filteredCustomersCount() }} de {{ customers.length }} cliente(s)
-    </p>
-
-    @if (loading) {
-      <div class="flex justify-center py-16">
-        <span class="loading loading-spinner loading-lg text-primary"></span>
-      </div>
-    } @else {
-      <section class="rounded-box border border-base-300 bg-base-100">
-        <div class="overflow-x-auto">
-          <table class="table table-zebra">
-            <thead>
-              <tr>
-                <th>
-                  <button class="flex items-center gap-1 font-bold" type="button" (click)="setSort('code')">
-                    Código <span class="text-xs">{{ sortIndicator('code') }}</span>
-                  </button>
-                </th>
-                <th>
-                  <button class="flex items-center gap-1 font-bold" type="button" (click)="setSort('name')">
-                    Cliente <span class="text-xs">{{ sortIndicator('name') }}</span>
-                  </button>
-                </th>
-                <th>
-                  <button class="flex items-center gap-1 font-bold" type="button" (click)="setSort('contact')">
-                    Contato <span class="text-xs">{{ sortIndicator('contact') }}</span>
-                  </button>
-                </th>
-                <th>
-                  <button class="flex items-center gap-1 font-bold" type="button" (click)="setSort('document')">
-                    Documento <span class="text-xs">{{ sortIndicator('document') }}</span>
-                  </button>
-                </th>
-                <th>
-                  <button class="flex items-center gap-1 font-bold" type="button" (click)="setSort('city')">
-                    Cidade <span class="text-xs">{{ sortIndicator('city') }}</span>
-                  </button>
-                </th>
-                <th>
-                  <button class="flex items-center gap-1 font-bold" type="button" (click)="setSort('status')">
-                    Status <span class="text-xs">{{ sortIndicator('status') }}</span>
-                  </button>
-                </th>
-                <th class="text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (customer of filteredCustomers(); track customer.id) {
-                <tr>
-                  <td class="font-mono text-sm text-base-content/70">#{{ customer.id }}</td>
-                  <td>
-                    <div class="flex min-w-72 items-center gap-3">
-                      <div class="grid h-11 w-11 place-items-center rounded-box bg-primary/10 text-primary">
-                        <svg [lucideIcon]="UserRound" class="h-5 w-5"></svg>
-                      </div>
-                      <div>
-                        <p class="font-bold text-primary">{{ customer.nome }}</p>
-                        <p class="text-xs text-base-content/60">{{ customer.email || 'Sem e-mail' }}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td>{{ customerContact(customer) }}</td>
-                  <td><strong>{{ customer.personType || 'A identificar' }}</strong><br>{{ customer.document || 'Não informado' }}</td>
-                  <td>{{ customerLocation(customer) }}</td>
-                  <td>
-                    <span class="badge" [class.badge-success]="customer.status !== 'archived'">
-                      {{ customer.status === 'archived' ? 'Arquivado' : 'Ativo' }}
-                    </span>
-                  </td>
-                  <td>
-                    <div class="flex justify-end gap-2">
-                      <a
-                        class="btn btn-square btn-ghost"
-                        title="Novo contrato"
-                        [routerLink]="['/contratos/novo']"
-                        [queryParams]="{ cliente: customer.id }"
-                      >
-                        <svg [lucideIcon]="Plus" class="h-4 w-4"></svg>
-                      </a>
-                      <a class="btn btn-square btn-ghost" [routerLink]="['/clientes', customer.id]">
-                        <svg [lucideIcon]="Eye" class="h-4 w-4"></svg>
-                      </a>
-                      <button class="btn btn-square btn-ghost" type="button" (click)="openEditModal(customer)">
-                        <svg [lucideIcon]="Pencil" class="h-4 w-4"></svg>
-                      </button>
-                      @if (customer.status === 'archived') {
-                        <button class="btn btn-square btn-ghost" type="button" (click)="restore(customer)">
-                          <svg [lucideIcon]="RotateCcw" class="h-4 w-4"></svg>
-                        </button>
-                      } @else {
-                        <button class="btn btn-square btn-ghost" type="button" (click)="archive(customer)">
-                          <svg [lucideIcon]="Archive" class="h-4 w-4"></svg>
-                        </button>
-                      }
-                    </div>
-                  </td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td colspan="7" class="py-10 text-center text-base-content/60">
-                    Nenhum cliente encontrado.
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </section>
-    }
-  </div>
-</section>
-
-<dialog class="modal" [open]="modalOpen">
-  <div class="modal-box max-w-4xl">
-    <div class="flex items-start justify-between gap-4">
-      <div>
-        <h2 class="text-2xl font-extrabold text-primary">
-          {{ editingCustomer ? 'Editar cliente' : 'Novo cliente' }}
-        </h2>
-        <p class="mt-1 text-sm text-base-content/65">
-          Clientes cadastrados aqui ficam disponíveis para contratos e locações.
-        </p>
-      </div>
-      <button class="btn btn-square btn-ghost" type="button" (click)="closeModal()">
-        <svg [lucideIcon]="X" class="h-5 w-5"></svg>
-      </button>
+<main class="page">
+  <header class="head">
+    <div>
+      <p class="eyebrow">Comercial</p>
+      <h1>Clientes</h1>
     </div>
+    <p-button label="Novo cliente" (onClick)="openCreateModal()">
+      <ng-template #icon><svg [lucideIcon]="Plus" class="size-4"></svg></ng-template>
+    </p-button>
+  </header>
 
-    <form class="mt-6 space-y-5" [formGroup]="form" (submit)="saveCustomer()">
-      <div class="grid gap-4 md:grid-cols-2">
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold text-base-content/80">{{ form.controls.personType.value === 'PJ' ? 'Razão social' : form.controls.personType.value === 'PF' ? 'Nome completo' : 'Nome ou razão social' }}</span>
-          <input class="input input-bordered w-full" formControlName="nome" />
-        </label>
-        <label class="flex flex-col gap-1.5">Tipo de pessoa
-          <select class="select select-bordered w-full" formControlName="personType">
-            <option [ngValue]="null">A identificar</option>
-            <option value="PF">PF · Pessoa física</option>
-            <option value="PJ">PJ · Pessoa jurídica</option>
-          </select>
-        </label>
+  @if (errorMessage && !modalOpen) { <p-message severity="error">{{ errorMessage }}</p-message> }
+  @if (successMessage) { <p-message severity="success" [life]="4000">{{ successMessage }}</p-message> }
 
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold text-base-content/80">CPF/CNPJ</span>
-          <input
-            class="input input-bordered w-full"
-            inputmode="numeric"
-            formControlName="document"
-            [maskito]="documentMask"
-          />
-        </label>
+  <section class="toolbar">
+    <span class="search">
+      <svg [lucideIcon]="Search" class="size-4" aria-hidden="true"></svg>
+      <input pInputText type="search" aria-label="Buscar clientes"
+        placeholder="Buscar por nome, CPF/CNPJ, telefone ou cidade" [(ngModel)]="query" />
+    </span>
+    <p-selectbutton [options]="filterOptions" [(ngModel)]="filter" optionLabel="label" optionValue="value"
+      [allowEmpty]="false" size="small" aria-label="Filtrar por situação" />
+  </section>
 
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold text-base-content/80">E-mail</span>
-          <input class="input input-bordered w-full" type="email" formControlName="email" />
-        </label>
+  <p class="count">{{ filteredCustomersCount() }} cliente(s)
+    <span>· Ativo: contrato vigente ou iniciado nos últimos 90 dias.</span></p>
 
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold text-base-content/80">Telefone</span>
-          <input
-            class="input input-bordered w-full"
-            inputmode="tel"
-            formControlName="phone"
-            [maskito]="phoneMask"
-          />
-        </label>
-
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold text-base-content/80">WhatsApp</span>
-          <input
-            class="input input-bordered w-full"
-            inputmode="tel"
-            formControlName="whatsapp"
-            [maskito]="phoneMask"
-          />
-        </label>
-
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold text-base-content/80">CEP</span>
-          <input
-            class="input input-bordered w-full"
-            inputmode="numeric"
-            formControlName="zipCode"
-            [maskito]="zipCodeMask"
-          />
-        </label>
-
-        <label class="flex flex-col gap-1.5 md:col-span-2">
-          <span class="text-sm font-semibold text-base-content/80">Endereço</span>
-          <input class="input input-bordered w-full" formControlName="address" />
-        </label>
-
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold text-base-content/80">Cidade</span>
-          <input class="input input-bordered w-full" formControlName="city" />
-        </label>
-
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold text-base-content/80">UF</span>
-          <select class="select select-bordered w-full" formControlName="state">
-            <option value="">Selecione</option>
-            @for (state of brazilianStates; track state.value) {
-              <option [value]="state.value">{{ state.label }}</option>
-            }
-          </select>
-        </label>
-
-        <label class="flex flex-col gap-1.5 md:col-span-2">
-          <span class="text-sm font-semibold text-base-content/80">Observações</span>
-          <textarea class="textarea textarea-bordered h-24 w-full" formControlName="notes"></textarea>
-        </label>
-      </div>
-
-      <div class="modal-action">
-        <button class="btn btn-ghost" type="button" (click)="closeModal()">Cancelar</button>
-        <button class="btn btn-primary" type="submit" [disabled]="saving">
-          @if (saving) {
-            <span class="loading loading-spinner loading-sm"></span>
-          } @else {
-            <svg [lucideIcon]="Save" class="h-4 w-4"></svg>
+  @if (loading) {
+    <p class="empty" role="status">Carregando clientes…</p>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th><button type="button" (click)="setSort('name')">Cliente {{ sortIndicator('name') }}</button></th>
+            <th><button type="button" (click)="setSort('contact')">Contato {{ sortIndicator('contact') }}</button></th>
+            <th><button type="button" (click)="setSort('city')">Cidade {{ sortIndicator('city') }}</button></th>
+            <th><button type="button" (click)="setSort('situation')">Situação {{ sortIndicator('situation') }}</button></th>
+            <th><button type="button" (click)="setSort('lastContract')">Último contrato {{ sortIndicator('lastContract') }}</button></th>
+            <th class="num"><button type="button" (click)="setSort('overdue')">Em atraso {{ sortIndicator('overdue') }}</button></th>
+            <th class="actions"><span class="sr-only">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (customer of filteredCustomers(); track customer.id) {
+            <tr [class.archived]="customer.status === 'archived'">
+              <td>
+                <a class="name" [routerLink]="['/clientes', customer.id]">{{ customer.nome }}</a>
+                <small>#{{ customer.id }} · {{ customer.personType || 'A identificar' }}{{ customer.document ? ' · ' + customer.document : '' }}</small>
+              </td>
+              <td>{{ customerContact(customer) }}</td>
+              <td>{{ customerLocation(customer) }}</td>
+              <td>
+                @if (customer.status === 'archived') {
+                  <p-tag value="Arquivado" severity="secondary" />
+                } @else {
+                  <p-tag [value]="situationLabels[situationOf(customer)]" [severity]="situationSeverity[situationOf(customer)]" />
+                  @if (customer.activeContracts) { <small>{{ customer.activeContracts }} vigente(s)</small> }
+                }
+              </td>
+              <td>
+                @if (customer.lastContractOn) {
+                  {{ customer.lastContractOn | date:'dd/MM/yyyy' }}
+                  <small>{{ customer.contractCount }} contrato(s)</small>
+                } @else { <span class="muted">—</span> }
+              </td>
+              <td class="num">
+                @if (customer.overdueCents) {
+                  <strong class="overdue">{{ customer.overdueCents / 100 | currency:'BRL' }}</strong>
+                } @else { <span class="muted">—</span> }
+              </td>
+              <td class="actions"><div class="row-actions">
+                <a pButton text rounded size="small" pTooltip="Novo contrato" aria-label="Novo contrato"
+                  [routerLink]="['/contratos/novo']" [queryParams]="{ cliente: customer.id }"><svg [lucideIcon]="Plus" class="size-4"></svg></a>
+                <a pButton text rounded size="small" pTooltip="Ver ficha" aria-label="Ver ficha"
+                  [routerLink]="['/clientes', customer.id]"><svg [lucideIcon]="Eye" class="size-4"></svg></a>
+                <button pButton text rounded size="small" type="button" pTooltip="Editar" aria-label="Editar"
+                  (click)="openEditModal(customer)"><svg [lucideIcon]="Pencil" class="size-4"></svg></button>
+                @if (customer.status === 'archived') {
+                  <button pButton text rounded size="small" type="button" pTooltip="Restaurar" aria-label="Restaurar"
+                    (click)="restore(customer)"><svg [lucideIcon]="RotateCcw" class="size-4"></svg></button>
+                } @else {
+                  <button pButton text rounded size="small" severity="secondary" type="button" pTooltip="Arquivar" aria-label="Arquivar"
+                    (click)="archive(customer)"><svg [lucideIcon]="Archive" class="size-4"></svg></button>
+                }
+              </div></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7" class="empty">Nenhum cliente encontrado.</td></tr>
           }
-          Salvar
-        </button>
-      </div>
-    </form>
-  </div>
-  <form method="dialog" class="modal-backdrop">
-    <button type="button" (click)="closeModal()">Fechar</button>
+        </tbody>
+      </table>
+    </div>
+  }
+</main>
+
+<p-dialog [header]="editingCustomer ? 'Editar cliente' : 'Novo cliente'" [(visible)]="modalOpen" [modal]="true"
+  [style]="{ width: 'min(56rem, 95vw)' }" [draggable]="false" (onHide)="closeModal()">
+  <form id="customer-form" class="form" [formGroup]="form" (ngSubmit)="saveCustomer()">
+    <label class="wide">{{ form.controls.personType.value === 'PJ' ? 'Razão social' : form.controls.personType.value === 'PF' ? 'Nome completo' : 'Nome ou razão social' }} *
+      <input pInputText formControlName="nome" required /></label>
+    <div class="field"><label for="personType">Tipo de pessoa</label>
+      <p-select inputId="personType" formControlName="personType" [options]="personTypes" optionLabel="label" optionValue="value" fluid appendTo="body" /></div>
+    <label>CPF/CNPJ<input pInputText inputmode="numeric" formControlName="document" [maskito]="documentMask" /></label>
+    <label>E-mail<input pInputText type="email" formControlName="email" /></label>
+    <label>Telefone<input pInputText inputmode="tel" formControlName="phone" [maskito]="phoneMask" /></label>
+    <label>WhatsApp<input pInputText inputmode="tel" formControlName="whatsapp" [maskito]="phoneMask" /></label>
+    <label>CEP<input pInputText inputmode="numeric" formControlName="zipCode" [maskito]="zipCodeMask" /></label>
+    <label class="wide">Endereço<input pInputText formControlName="address" /></label>
+    <label>Cidade<input pInputText formControlName="city" /></label>
+    <div class="field"><label for="state">UF</label>
+      <p-select inputId="state" formControlName="state" [options]="brazilianStates" optionLabel="label" optionValue="value"
+        placeholder="Selecione" [filter]="true" fluid appendTo="body" /></div>
+    <label class="wide">Observações<textarea pTextarea rows="3" formControlName="notes"></textarea></label>
+    @if (errorMessage) { <p-message class="wide" severity="error">{{ errorMessage }}</p-message> }
   </form>
-</dialog>
+  <ng-template #footer>
+    <p-button label="Cancelar" severity="secondary" text (onClick)="closeModal()" />
+    <p-button label="Salvar" type="submit" form="customer-form" [loading]="saving" />
+  </ng-template>
+</p-dialog>

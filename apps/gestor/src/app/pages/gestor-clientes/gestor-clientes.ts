@@ -14,13 +14,21 @@ import {
   LucideRotateCcw as RotateCcw,
   LucideSave as Save,
   LucideSearch as Search,
-  LucideUserRound as UserRound,
-  LucideUsersRound as UsersRound,
   LucideX as X,
   LucideDynamicIcon,
 } from "@lucide/angular";
 
-import type { Customer } from '../../interfaces/customer';
+import type { Customer, CustomerSituation } from '../../interfaces/customer';
+import { Button } from 'primeng/button';
+import { Dialog } from 'primeng/dialog';
+import { InputText } from 'primeng/inputtext';
+import { Message } from 'primeng/message';
+import { Select } from 'primeng/select';
+import { SelectButton } from 'primeng/selectbutton';
+import { Tag } from 'primeng/tag';
+import { Textarea } from 'primeng/textarea';
+import { Tooltip } from 'primeng/tooltip';
+import { FormsModule } from '@angular/forms';
 import type { CatalogStatus } from '../../../../../../packages/catalogo/equipamento';
 import { AuthService } from '../../services/auth.service';
 import { CustomerService, CustomerEditorInput } from '../../services/customer.service';
@@ -61,7 +69,9 @@ const DOCUMENT_MASK = createFormatterMask(formatCpfCnpj);
 const PHONE_MASK = createFormatterMask(formatPhone);
 const ZIP_CODE_MASK = createFormatterMask(formatZipCode);
 type SortDirection = 'asc' | 'desc';
-type CustomerSortKey = 'createdAt' | 'code' | 'name' | 'contact' | 'document' | 'city' | 'status';
+type CustomerSortKey = 'createdAt' | 'name' | 'contact' | 'city' | 'situation' | 'lastContract' | 'overdue';
+type CustomerFilter = 'todos' | CustomerSituation | 'atraso' | 'arquivados';
+const SITUATION_ORDER: Record<CustomerSituation, number> = { ativo: 0, inativo: 1, 'sem-contrato': 2 };
 
 @Component({
   selector: 'app-gestor-clientes',
@@ -71,9 +81,11 @@ type CustomerSortKey = 'createdAt' | 'code' | 'name' | 'contact' | 'document' | 
     ReactiveFormsModule,
     RouterLink,
     LucideDynamicIcon,
-    MaskitoDirective,
+    MaskitoDirective, FormsModule,
+    Button, Dialog, InputText, Message, Select, SelectButton, Tag, Textarea, Tooltip,
   ],
   templateUrl: './gestor-clientes.html',
+  styleUrl: './gestor-clientes.css',
 })
 export class GestorClientesPage implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
@@ -86,24 +98,32 @@ export class GestorClientesPage implements OnInit {
   protected readonly RotateCcw = RotateCcw;
   protected readonly Save = Save;
   protected readonly Search = Search;
-  protected readonly UserRound = UserRound;
-  protected readonly UsersRound = UsersRound;
+  protected readonly personTypes = [
+    { value: null, label: 'A identificar' }, { value: 'PF', label: 'PF · Pessoa física' }, { value: 'PJ', label: 'PJ · Pessoa jurídica' },
+  ];
+  protected readonly situationLabels: Record<CustomerSituation, string> = {
+    ativo: 'Ativo', inativo: 'Inativo', 'sem-contrato': 'Sem contrato',
+  };
+  protected readonly situationSeverity: Record<CustomerSituation, 'success' | 'secondary' | 'contrast'> = {
+    ativo: 'success', inativo: 'secondary', 'sem-contrato': 'contrast',
+  };
   protected readonly X = X;
-  protected readonly brazilianStates = BRAZILIAN_STATES;
+  protected readonly brazilianStates = [...BRAZILIAN_STATES];
   protected readonly documentMask = DOCUMENT_MASK;
   protected readonly phoneMask = PHONE_MASK;
   protected readonly zipCodeMask = ZIP_CODE_MASK;
 
   protected customers: Customer[] = [];
   protected query = '';
-  protected activeStatus: CatalogStatus | 'all' = 'active';
+  protected filter: CustomerFilter = 'todos';
+  protected filterOptions: { value: CustomerFilter; label: string }[] = [];
   protected loading = false;
   protected saving = false;
   protected modalOpen = false;
   protected editingCustomer: Customer | null = null;
   protected errorMessage = '';
   protected successMessage = '';
-  protected sortKey: CustomerSortKey = 'createdAt';
+  protected sortKey: CustomerSortKey = 'lastContract';
   protected sortDirection: SortDirection = 'desc';
 
   protected readonly form = this.formBuilder.nonNullable.group({
@@ -135,9 +155,7 @@ export class GestorClientesPage implements OnInit {
 
   protected filteredCustomers(): Customer[] {
     const filtered = this.customers.filter((customer) => {
-      const matchesStatus =
-        this.activeStatus === 'all' || (customer.status ?? 'active') === this.activeStatus;
-      const matchesQuery = matchesSearchQuery(this.query, [
+      return this.matchesFilter(customer, this.filter) && matchesSearchQuery(this.query, [
         customer.id,
         customer.nome,
         customer.personType || 'A identificar',
@@ -149,14 +167,32 @@ export class GestorClientesPage implements OnInit {
         customer.address,
         customer.city,
         customer.state,
-        this.customerLocation(customer),
-        this.customerContact(customer),
       ]);
-
-      return matchesStatus && matchesQuery;
     });
 
     return sortBy(filtered, (customer) => this.customerSortValue(customer), this.sortDirection);
+  }
+
+  private matchesFilter(customer: Customer, filter: CustomerFilter): boolean {
+    const archived = customer.status === 'archived';
+    if (filter === 'arquivados') return archived;
+    if (archived) return false;
+    if (filter === 'atraso') return (customer.overdueCents ?? 0) > 0;
+    return filter === 'todos' || (customer.situation ?? 'sem-contrato') === filter;
+  }
+
+  private updateFilterOptions() {
+    const labels: [CustomerFilter, string][] = [
+      ['todos', 'Todos'], ['ativo', 'Ativos'], ['inativo', 'Inativos'],
+      ['sem-contrato', 'Sem contrato'], ['atraso', 'Com atraso'], ['arquivados', 'Arquivados'],
+    ];
+    this.filterOptions = labels.map(([value, label]) => ({
+      value, label: `${label} (${this.customers.filter(c => this.matchesFilter(c, value)).length})`,
+    }));
+  }
+
+  protected situationOf(customer: Customer): CustomerSituation {
+    return customer.situation ?? 'sem-contrato';
   }
 
   protected filteredCustomersCount(): number {
@@ -170,7 +206,7 @@ export class GestorClientesPage implements OnInit {
     }
 
     this.sortKey = key;
-    this.sortDirection = 'asc';
+    this.sortDirection = key === 'lastContract' || key === 'overdue' ? 'desc' : 'asc';
   }
 
   protected sortIndicator(key: CustomerSortKey): string {
@@ -178,11 +214,7 @@ export class GestorClientesPage implements OnInit {
       return '';
     }
 
-    return this.sortDirection === 'asc' ? '^' : 'v';
-  }
-
-  protected setStatus(status: CatalogStatus | 'all') {
-    this.activeStatus = status;
+    return this.sortDirection === 'asc' ? '↑' : '↓';
   }
 
   protected openCreateModal() {
@@ -299,16 +331,16 @@ export class GestorClientesPage implements OnInit {
     switch (this.sortKey) {
       case 'createdAt':
         return newestSortValue(customer.createdAt, customer.id);
-      case 'code':
-        return String(customer.id).padStart(8, '0');
       case 'contact':
         return this.customerContact(customer);
-      case 'document':
-        return customer.document ?? '';
       case 'city':
         return this.customerLocation(customer);
-      case 'status':
-        return customer.status ?? 'active';
+      case 'situation':
+        return SITUATION_ORDER[this.situationOf(customer)];
+      case 'lastContract':
+        return customer.lastContractOn ?? '';
+      case 'overdue':
+        return customer.overdueCents ?? 0;
       case 'name':
       default:
         return customer.nome;
@@ -332,6 +364,7 @@ export class GestorClientesPage implements OnInit {
         this.customerService.listCustomers(true),
         CUSTOMERS_LOAD_TIMEOUT_MS
       );
+      this.updateFilterOptions();
     } catch (error) {
       console.error('customers manager load failed', error);
       this.errorMessage = 'Não foi possível carregar os clientes.';

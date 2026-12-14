@@ -18,4 +18,13 @@ export interface Customer {
   status?: CatalogStatus;
   createdAt?: string;
   updatedAt?: string;
+  /** Resumo comercial, presente só na lista de clientes. */
+  lastContractOn?: string | null;
+  contractCount?: number;
+  activeContracts?: number;
+  openCents?: number;
+  overdueCents?: number;
+  situation?: CustomerSituation;
 }
+
+export type CustomerSituation = 'ativo' | 'inativo' | 'sem-contrato';

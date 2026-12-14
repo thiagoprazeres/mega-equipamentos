@@ -751,7 +751,51 @@ async function listCustomers(event: HandlerEvent) {
     list.push({id:Number(c.id),name:String(c.name)});
     grouped.set(key,list);
   }
-  return rows.map(row => ({...mapCustomerRow(row), contacts: grouped.get(row.id) ?? []}));
+  const stats = booleanQuery(event, 'people') ? new Map<number, CustomerStats>() : await customerStats();
+  return rows.map(row => ({...mapCustomerRow(row), contacts: grouped.get(row.id) ?? [], ...stats.get(row.id)}));
+}
+
+interface CustomerStats {
+  lastContractOn: string | null;
+  contractCount: number;
+  activeContracts: number;
+  openCents: number;
+  overdueCents: number;
+  situation: 'ativo' | 'inativo' | 'sem-contrato';
+}
+
+/** Resumo comercial por cliente: contratos, situação e parcelas em aberto. */
+async function customerStats() {
+  const db = getDb();
+  const [today] = await db.execute(sql`select (now() at time zone 'America/Recife')::date::text as d`);
+  const day = String(today['d']);
+  const rows = await db.execute(sql`
+    with c as (
+      select customer_id, count(*)::int as n, max(start_date)::text as last_on,
+        count(*) filter (where status = 'active' and end_date >= ${day}::date)::int as active_now,
+        bool_or(start_date >= ${day}::date - 90 or (status = 'active' and end_date >= ${day}::date)) as recent
+      from public.rental_contracts where status not in ('cancelled', 'draft') and customer_id is not null
+      group by customer_id),
+    r as (
+      select customer_id, sum(original_amount_cents)::bigint as open_cents,
+        coalesce(sum(original_amount_cents) filter (where due_date < ${day}::date), 0)::bigint as overdue_cents
+      from reconciliation.open_receivables where not paid and customer_id is not null group by customer_id)
+    select coalesce(c.customer_id, r.customer_id) as id, c.n, c.last_on, c.active_now, c.recent,
+      r.open_cents, r.overdue_cents
+    from c full join r on r.customer_id = c.customer_id`);
+  const stats = new Map<number, CustomerStats>();
+  for (const row of rows) {
+    const count = Number(row['n'] ?? 0);
+    stats.set(Number(row['id']), {
+      lastContractOn: row['last_on'] ? String(row['last_on']) : null,
+      contractCount: count,
+      activeContracts: Number(row['active_now'] ?? 0),
+      openCents: Number(row['open_cents'] ?? 0),
+      overdueCents: Number(row['overdue_cents'] ?? 0),
+      situation: !count ? 'sem-contrato' : row['recent'] ? 'ativo' : 'inativo',
+    });
+  }
+  return stats;
 }
 
 function documentType(document: string) {

@@ -1,0 +1,33 @@
+:host { display: block; }
+.page { max-width: 80rem; margin: auto; padding: 2rem 1.25rem; color: #0f172a; display: grid; gap: 1rem; }
+.head { display: flex; align-items: end; justify-content: space-between; gap: 1rem; }
+.eyebrow { font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: #64748b; }
+h1 { font-size: 1.875rem; font-weight: 700; }
+.toolbar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; }
+.search { position: relative; flex: 1 1 18rem; max-width: 28rem; }
+.search svg { position: absolute; left: .75rem; top: 50%; translate: 0 -50%; color: #64748b; }
+.search input { width: 100%; padding-left: 2.25rem; }
+.count { font-size: .875rem; color: #475569; }
+.count span { color: #94a3b8; }
+.table-wrap { overflow-x: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: .75rem; }
+table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+th { text-align: left; font-weight: 600; color: #475569; background: #f8fafc; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+th button { padding: .65rem .75rem; font: inherit; color: inherit; cursor: pointer; }
+td { padding: .6rem .75rem; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: #f8fafc; }
+tr.archived { opacity: .6; }
+td small { display: block; font-size: .75rem; color: #64748b; margin-top: .15rem; }
+.name { font-weight: 600; color: var(--p-primary-color); }
+.name:hover { text-decoration: underline; }
+.num { text-align: right; }
+.overdue { color: #b91c1c; }
+.muted { color: #cbd5e1; }
+.actions { text-align: right; white-space: nowrap; }
+.empty { text-align: center; padding: 2.5rem; color: #64748b; }
+.form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.25rem; }
+.form label, .form .field { display: grid; gap: .35rem; font-size: .875rem; font-weight: 600; min-width: 0; }
+.form .wide { grid-column: 1 / -1; }
+@media (max-width: 40rem) { .form { grid-template-columns: minmax(0, 1fr); } }
+.row-actions { display: flex; justify-content: flex-end; gap: .125rem; }
+.row-actions svg { flex: none; }
