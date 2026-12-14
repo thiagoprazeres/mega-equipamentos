@@ -107,6 +107,7 @@ export class GestorClientesPage implements OnInit {
   protected sortDirection: SortDirection = 'desc';
 
   protected readonly form = this.formBuilder.nonNullable.group({
+    personType: this.formBuilder.control<'PF' | 'PJ' | null>(null),
     nome: ['', Validators.required],
     document: [''],
     email: ['', Validators.email],
@@ -139,6 +140,7 @@ export class GestorClientesPage implements OnInit {
       const matchesQuery = matchesSearchQuery(this.query, [
         customer.id,
         customer.nome,
+        customer.personType || 'A identificar',
         customer.document,
         customer.email,
         customer.phone,
@@ -206,6 +208,7 @@ export class GestorClientesPage implements OnInit {
     this.errorMessage = '';
     this.form.reset({
       nome: customer.nome,
+      personType: customer.personType ?? null,
       document: customer.document ?? '',
       email: customer.email ?? '',
       phone: customer.phone ?? '',
@@ -239,6 +242,7 @@ export class GestorClientesPage implements OnInit {
       const payload: CustomerEditorInput = {
         id: this.editingCustomer?.id,
         nome: value.nome,
+        personType: value.personType,
         document: value.document,
         email: value.email,
         phone: value.phone,

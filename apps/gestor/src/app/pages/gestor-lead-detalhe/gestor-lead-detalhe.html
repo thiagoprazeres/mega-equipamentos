@@ -1,115 +1,104 @@
-<section class="min-h-[80vh] bg-base-200 px-3 py-8">
-  <div class="mx-auto max-w-6xl space-y-6">
-    <a class="btn btn-ghost w-fit" routerLink="/leads">
-      <svg [lucideIcon]="ArrowLeft" class="h-4 w-4"></svg>
-      Leads
-    </a>
-
-    @if (loading) {
-      <div class="flex justify-center py-16">
-        <span class="loading loading-spinner loading-lg text-primary"></span>
+<main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+  <a pButton variant="text" routerLink="/leads"><svg [lucideIcon]="ArrowLeft" class="size-4" aria-hidden="true"></svg> Leads</a>
+  @if (loading) {
+    <p class="py-8" role="status">Carregando lead…</p>
+  } @else if (errorMessage) {
+    <p-message severity="error">{{ errorMessage }}</p-message>
+  } @else if (lead; as record) {
+    <header class="my-5 flex flex-wrap items-start justify-between gap-4">
+      <div class="min-w-0">
+        <p class="text-sm font-semibold">Negociação</p>
+        <h1 class="break-words text-2xl font-bold sm:text-3xl">{{ record.nome }}</h1>
+        @if (record.contactName) { <p class="mt-1 break-words">{{ record.contactName }}</p> }
       </div>
-    } @else if (errorMessage) {
-      <div class="alert alert-error">{{ errorMessage }}</div>
-    } @else if (lead) {
-      <header class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div class="flex items-start gap-4">
-          <div class="grid h-20 w-20 place-items-center rounded-box bg-primary/10 text-primary">
-            <svg [lucideIcon]="UserRound" class="h-8 w-8"></svg>
-          </div>
-          <div>
-            <p class="text-sm uppercase tracking-[0.2em] text-primary/70">Lead</p>
-            <h1 class="text-3xl font-extrabold text-primary md:text-4xl">{{ lead.nome }}</h1>
-            <p class="mt-2 text-base-content/65">Código #{{ lead.id }}</p>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="badge" [class.badge-success]="lead.status !== 'archived'">
-            {{ statusLabel(lead.status) }}
-          </span>
-          <a
-            class="btn btn-outline btn-primary"
-            [routerLink]="['/orcamentos/novo']"
-            [queryParams]="{ leadId: lead.id }"
-          >
-            <svg [lucideIcon]="ReceiptText" class="h-4 w-4"></svg>
-            Gerar orçamento
+      <div class="flex flex-wrap gap-2">
+        @if (record.status !== 'archived') {
+          <a pButton [routerLink]="['/orcamentos/novo']" [queryParams]="{ leadId: record.id }">
+            <svg [lucideIcon]="ReceiptText" class="size-4" aria-hidden="true"></svg> Gerar orçamento
           </a>
-          <a class="btn btn-primary" [routerLink]="['/leads', lead.id, 'editar']">
-            <svg [lucideIcon]="Pencil" class="h-4 w-4"></svg>
-            Editar
-          </a>
-        </div>
-      </header>
+        }
+        <a pButton severity="secondary" [routerLink]="['/leads', record.id, 'editar']">
+          <svg [lucideIcon]="Pencil" class="size-4" aria-hidden="true"></svg> Editar
+        </a>
+      </div>
+    </header>
 
-      <section class="grid gap-4 md:grid-cols-4">
-        <div class="rounded-box border border-base-300 bg-base-100 p-4">
-          <p class="text-xs uppercase text-base-content/60">Origem</p>
-          <p class="mt-1 text-xl font-bold">{{ leadOrigin(lead.origin) }}</p>
-        </div>
-        <div class="rounded-box border border-base-300 bg-base-100 p-4">
-          <p class="text-xs uppercase text-base-content/60">Grupo</p>
-          <p class="mt-1 text-xl font-bold">{{ leadInterestGroup(lead) }}</p>
-        </div>
-        <div class="rounded-box border border-base-300 bg-base-100 p-4">
-          <p class="text-xs uppercase text-base-content/60">Contato principal</p>
-          <p class="mt-1 text-xl font-bold">{{ leadContact(lead) }}</p>
-        </div>
-        <div class="rounded-box border border-base-300 bg-base-100 p-4">
-          <p class="text-xs uppercase text-base-content/60">Cliente vinculado</p>
-          <p class="mt-1 text-xl font-bold">{{ customerCode(lead) }}</p>
-        </div>
-      </section>
+    <section class="detail-section" aria-labelledby="negociacao">
+      <h2 id="negociacao">Dados da negociação</h2>
+      <dl class="detail-grid">
+        <div><dt>Etapa do funil</dt><dd><p-tag [value]="stageLabel(record.stage)" [severity]="record.stage === 'Fechado' ? 'success' : record.stage === 'Perdido' ? 'danger' : 'secondary'" /> @if (record.status === 'archived') { <p-tag value="Arquivado" severity="secondary" /> }</dd></div>
+        <div><dt>Responsável</dt><dd>{{ value(record.ownerName || record.history?.originalOwner) }}</dd></div>
+        <div><dt>Atendimento</dt><dd>{{ (record.attendedOn | date:'dd/MM/yyyy') || '—' }}</dd></div>
+        <div><dt>Retorno agendado</dt><dd>{{ (record.followUpOn | date:'dd/MM/yyyy') || '—' }}</dd></div>
+        <div><dt>Fechamento</dt><dd>{{ (record.closedOn | date:'dd/MM/yyyy') || '—' }}</dd></div>
+        @if (record.lossReason) { <div><dt>Motivo da perda</dt><dd>{{ record.lossReason }}</dd></div> }
+        <div><dt>Origem</dt><dd>{{ leadOrigin(record.origin) }}</dd></div>
+        <div><dt>Equipamentos de interesse</dt><dd>{{ value(record.equipmentName || record.history?.originalInterest) }}</dd></div>
+        <div><dt>Grupo de interesse</dt><dd>{{ leadInterestGroup(record) }}</dd></div>
+      </dl>
+    </section>
 
-      <section class="grid gap-4 lg:grid-cols-2">
-        <div class="rounded-box border border-base-300 bg-base-100 p-5">
-          <h2 class="text-xl font-bold text-primary">Identificação</h2>
-          <dl class="mt-4 grid gap-3">
-            <div><dt class="font-semibold">Nome</dt><dd class="text-base-content/70">{{ lead.nome }}</dd></div>
-            <div><dt class="font-semibold">CPF/CNPJ</dt><dd class="text-base-content/70">{{ value(lead.document) }}</dd></div>
-            <div><dt class="font-semibold">Origem</dt><dd class="text-base-content/70">{{ leadOrigin(lead.origin) }}</dd></div>
-            <div><dt class="font-semibold">Grupo de interesse</dt><dd class="text-base-content/70">{{ leadInterestGroup(lead) }}</dd></div>
-            <div><dt class="font-semibold">Status</dt><dd class="text-base-content/70">{{ statusLabel(lead.status) }}</dd></div>
+    <section class="detail-section" aria-labelledby="documentos">
+      <h2 id="documentos">Documentos vinculados</h2>
+      @for (doc of record.documents; track $index) {
+        <dl class="detail-grid document-row">
+          <div><dt>Nº do orçamento</dt><dd>{{ doc.quoteNumber }}</dd></div>
+          <div><dt>Valor do orçamento</dt><dd>{{ doc.totalCents / 100 | currency:'BRL' }}</dd></div>
+          <div><dt>Nº do contrato</dt><dd>{{ doc.contractNumber || '—' }}</dd></div>
+        </dl>
+      } @empty {
+        @if (record.history?.confirmedQuote || record.history?.confirmedContract) {
+          <dl class="detail-grid">
+            <div><dt>Nº do orçamento</dt><dd>{{ value(record.history?.confirmedQuote) }}</dd></div>
+            <div><dt>Nº do contrato</dt><dd>{{ value(record.history?.confirmedContract) }}</dd></div>
           </dl>
-        </div>
+        } @else { <p>Nenhum orçamento ou contrato vinculado.</p> }
+      }
+    </section>
 
-        <div class="rounded-box border border-base-300 bg-base-100 p-5">
-          <h2 class="text-xl font-bold text-primary">Contato</h2>
-          <dl class="mt-4 grid gap-3">
-            <div><dt class="font-semibold">E-mail</dt><dd class="text-base-content/70">{{ value(lead.email) }}</dd></div>
-            <div><dt class="font-semibold">Telefone</dt><dd class="text-base-content/70">{{ value(lead.phone) }}</dd></div>
-            <div><dt class="font-semibold">WhatsApp</dt><dd class="text-base-content/70">{{ value(lead.whatsapp) }}</dd></div>
-            <div><dt class="font-semibold">Contato principal</dt><dd class="text-base-content/70">{{ leadContact(lead) }}</dd></div>
-          </dl>
-        </div>
-      </section>
+    <section class="detail-section" aria-labelledby="contato">
+      <h2 id="contato">Contato e endereço</h2>
+      <dl class="detail-grid">
+        <div><dt>Tipo de pessoa</dt><dd>{{ record.personType || 'A identificar' }}</dd></div>
+        <div><dt>CPF/CNPJ</dt><dd>{{ value(record.document) }}</dd></div>
+        <div><dt>E-mail</dt><dd>{{ value(record.email) }}</dd></div>
+        <div><dt>Telefone</dt><dd>{{ value(record.phone) }}</dd></div>
+        <div><dt>WhatsApp</dt><dd>{{ value(record.whatsapp) }}</dd></div>
+        <div><dt>Endereço</dt><dd>{{ value(record.address) }}</dd></div>
+        <div><dt>CEP</dt><dd>{{ value(record.zipCode) }}</dd></div>
+        <div><dt>Cidade</dt><dd>{{ value(record.city) }}</dd></div>
+        <div><dt>UF</dt><dd>{{ value(record.state) }}</dd></div>
+        @if (record.isCustomer) { <div><dt>Cliente vinculado</dt><dd><a class="underline" [routerLink]="['/clientes', record.customerId]">Ver cliente</a></dd></div> }
+      </dl>
+    </section>
 
-      <section class="grid gap-4 lg:grid-cols-2">
-        <div class="rounded-box border border-base-300 bg-base-100 p-5">
-          <h2 class="text-xl font-bold text-primary">Endereço</h2>
-          <dl class="mt-4 grid gap-3">
-            <div><dt class="font-semibold">Endereço</dt><dd class="text-base-content/70">{{ value(lead.address) }}</dd></div>
-            <div><dt class="font-semibold">CEP</dt><dd class="text-base-content/70">{{ value(lead.zipCode) }}</dd></div>
-            <div><dt class="font-semibold">Cidade</dt><dd class="text-base-content/70">{{ value(lead.city) }}</dd></div>
-            <div><dt class="font-semibold">UF</dt><dd class="text-base-content/70">{{ value(lead.state) }}</dd></div>
-          </dl>
-        </div>
-
-        <div class="rounded-box border border-base-300 bg-base-100 p-5">
-          <h2 class="text-xl font-bold text-primary">Registro</h2>
-          <dl class="mt-4 grid gap-3">
-            <div><dt class="font-semibold">Cliente vinculado</dt><dd class="text-base-content/70">{{ customerCode(lead) }}</dd></div>
-            <div><dt class="font-semibold">Criado em</dt><dd class="text-base-content/70">{{ formatDateTime(lead.createdAt) }}</dd></div>
-            <div><dt class="font-semibold">Atualizado em</dt><dd class="text-base-content/70">{{ formatDateTime(lead.updatedAt) }}</dd></div>
-          </dl>
-        </div>
-      </section>
-
-      <section class="rounded-box border border-base-300 bg-base-100 p-5">
-        <h2 class="text-xl font-bold text-primary">Observações</h2>
-        <p class="mt-3 whitespace-pre-line text-base-content/70">{{ value(lead.notes) }}</p>
-      </section>
+    @if (record.notes) {
+      <section class="detail-section"><h2>Observações</h2><p class="whitespace-pre-line break-words">{{ record.notes }}</p></section>
     }
-  </div>
-</section>
+    <section class="detail-section" aria-labelledby="historico">
+      <h2 id="historico">Histórico da negociação</h2>
+      <ol class="grid gap-2">
+        @for (movement of record.movements?.slice()?.reverse(); track $index) {
+          <li><time [attr.datetime]="movement.at">{{ formatDateTime(movement.at) }}</time> · {{ stageLabel(movement.stage) }}</li>
+        } @empty { <li>Nenhuma movimentação registrada.</li> }
+      </ol>
+      <p class="mt-3 text-sm">Criado em {{ formatDateTime(record.createdAt) }} · Atualizado em {{ formatDateTime(record.updatedAt) }}</p>
+      @if (record.nextAction) { <p class="mt-2">Ação do cadastro anterior: {{ record.nextAction }}</p> }
+      @if (record.history; as h) {
+        <details class="mt-4">
+          <summary class="cursor-pointer font-semibold">Histórico da planilha</summary>
+          <dl class="detail-grid mt-3">
+            <div><dt>Origem</dt><dd>{{ h.sheetName }} · linha {{ h.sourceRow }}</dd></div>
+            <div><dt>Referência original</dt><dd>{{ value(h.originalReference) }}</dd></div>
+            <div><dt>Valor original</dt><dd>{{ h.originalAmountCents === null ? '—' : (h.originalAmountCents / 100 | currency:'BRL') }}</dd></div>
+            <div><dt>Interesse original</dt><dd>{{ value(h.originalInterest) }}</dd></div>
+            <div><dt>Responsável original</dt><dd>{{ value(h.originalOwner) }}</dd></div>
+            <div><dt>Etapa original</dt><dd>{{ value(h.originalStage) }}</dd></div>
+            <div><dt>Atendimento original</dt><dd>{{ value(h.originalAttendedDate) }}</dd></div>
+            <div><dt>Fechamento original</dt><dd>{{ value(h.originalClosedDate) }}</dd></div>
+          </dl>
+        </details>
+      }
+    </section>
+  }
+</main>

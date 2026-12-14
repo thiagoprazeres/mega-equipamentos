@@ -2,17 +2,26 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { CustomerService } from '../../services/customer.service';
+import type { Customer } from '../../interfaces/customer';
 import { LucideArrowLeft as ArrowLeft, LucideLogOut as LogOut, LucideSave as Save, LucideDynamicIcon } from "@lucide/angular";
 
 import type { EquipamentoCategoria } from '../../../../../../packages/catalogo/equipamento-categoria';
 import {
-  LEAD_ORIGIN_OPTIONS,
+  LEAD_ORIGIN_OPTIONS, LEAD_STAGE_OPTIONS, LEAD_LOSS_REASONS, isClosedLead,
   type Lead,
   type LeadOrigin,
 } from '../../interfaces/lead';
+import { ButtonModule } from 'primeng/button';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { MultiSelect } from 'primeng/multiselect';
 import { AuthService } from '../../services/auth.service';
+import { Textarea } from 'primeng/textarea';
 import { CatalogService } from '../../services/catalog.service';
 import { LeadEditorInput, LeadService } from '../../services/lead.service';
+
+import { StaffUserService } from '../../services/staff-user.service';
 
 const LEAD_FORM_LOAD_TIMEOUT_MS = 6500;
 
@@ -20,15 +29,27 @@ const LEAD_FORM_LOAD_TIMEOUT_MS = 6500;
   selector: 'app-gestor-lead-form',
   standalone: true,
   imports: [
-    CommonModule,
+    CommonModule, ButtonModule, InputText, Select, MultiSelect, Textarea,
     ReactiveFormsModule,
     RouterLink,
     LucideDynamicIcon,
   ],
   templateUrl: './gestor-lead-form.html',
+  styleUrl: './gestor-lead-form.css',
 })
 export class GestorLeadFormPage implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
+  private readonly registry = inject(CustomerService);
+  protected people: (Customer & {label:string})[] = [];
+  protected person?: Customer;
+  protected choosePerson(id: number) {
+    const p = this.people.find(row => row.id === id);
+    this.person = p;
+    this.form.patchValue({customerId:id || null,contactId:null,contactName:'',
+      nome:p?.nome ?? '', document:p?.document ?? '', personType:p?.personType ?? null,
+      email:p?.email ?? '',phone:p?.phone ?? '',whatsapp:p?.whatsapp ?? '',
+      address:p?.address ?? '',city:p?.city ?? '',state:p?.state || 'PE',zipCode:p?.zipCode ?? ''});
+  }
 
   protected readonly ArrowLeft = ArrowLeft;
   protected readonly LogOut = LogOut;
@@ -64,6 +85,13 @@ export class GestorLeadFormPage implements OnInit {
     'TO',
   ];
 
+  private readonly auth = inject(AuthService);
+  protected readonly isClosed = isClosedLead;
+  protected readonly lossReasons = LEAD_LOSS_REASONS;
+  private readonly staff = inject(StaffUserService);
+  protected readonly stages = LEAD_STAGE_OPTIONS;
+  protected equipmentOptions: Awaited<ReturnType<CatalogService['listEquipments']>> = [];
+  protected owners: Awaited<ReturnType<StaffUserService['listUsers']>> = [];
   protected interestCategories: EquipamentoCategoria[] = [];
   protected loading = true;
   protected loadFailed = false;
@@ -73,7 +101,11 @@ export class GestorLeadFormPage implements OnInit {
   protected successMessage = '';
 
   protected readonly form = this.formBuilder.nonNullable.group({
+    customerId: this.formBuilder.control<number | null>(null),
+    contactId: this.formBuilder.control<number | null>(null),
+    personType: this.formBuilder.control<'PF' | 'PJ' | null>(null),
     nome: ['', Validators.required],
+    contactName: [''],
     document: [''],
     email: ['', Validators.email],
     phone: [''],
@@ -83,12 +115,15 @@ export class GestorLeadFormPage implements OnInit {
     city: [''],
     state: ['PE'],
     origin: ['whatsapp' as LeadOrigin, Validators.required],
+    stage: ['Novo', Validators.required],
+    attendedOn: [new Date().toLocaleDateString('sv-SE')],
+    closedOn: [''], followUpOn: [''], lossReason: [''], ownerId: [0], equipmentIds: [[] as number[]],
     interestCategoryId: [0],
     notes: [''],
   });
 
   constructor(
-    private readonly authService: AuthService,
+
     private readonly catalogService: CatalogService,
     private readonly changeDetector: ChangeDetectorRef,
     private readonly leadService: LeadService,
@@ -109,6 +144,7 @@ export class GestorLeadFormPage implements OnInit {
   protected async saveLead() {
     if (this.form.invalid || this.saving) {
       this.form.markAllAsTouched();
+      if (this.form.invalid) this.errorMessage = 'Confira o nome do lead e o formato do e-mail.';
       return;
     }
 
@@ -119,9 +155,25 @@ export class GestorLeadFormPage implements OnInit {
     try {
       const value = this.form.getRawValue();
       const interestCategoryId = Number(value.interestCategoryId);
+      if (!value.equipmentIds?.length && !interestCategoryId && !this.editingLead?.interestCategoryName && !this.editingLead?.history) {
+        this.errorMessage = 'Selecione um equipamento ou grupo de interesse.';
+        return;
+      }
+      if (value.stage === 'Perdido' && !value.lossReason && this.editingLead?.stage !== 'Perdido') {
+        this.errorMessage = 'Selecione o motivo da perda.';
+        return;
+      }
+      if (isClosedLead(value.stage) && value.closedOn && value.attendedOn && value.closedOn < value.attendedOn) {
+        this.errorMessage = 'O fechamento não pode ser anterior ao atendimento.';
+        return;
+      }
       const payload: LeadEditorInput = {
+        stage: value.stage, expectedStage: this.editingLead?.stage, attendedOn: value.attendedOn,
+        closedOn: isClosedLead(value.stage) ? value.closedOn : '', followUpOn: value.followUpOn,
+        lossReason: value.lossReason, ownerId: value.ownerId || 0, equipmentIds: value.equipmentIds || [],
         id: this.editingLead?.id,
-        nome: value.nome,
+        nome: value.nome, contactName: value.contactName,
+        personType: value.personType,
         document: value.document,
         email: value.email,
         phone: value.phone,
@@ -135,7 +187,8 @@ export class GestorLeadFormPage implements OnInit {
           ? interestCategoryId
           : null,
         notes: value.notes,
-        customerId: this.editingLead?.customerId,
+        customerId: value.customerId ?? undefined,
+        contactId: value.contactId,
         status: this.editingLead?.status ?? 'active',
       };
 
@@ -151,9 +204,14 @@ export class GestorLeadFormPage implements OnInit {
     }
   }
 
-  protected async signOut() {
-    await this.authService.signOut();
-    void this.router.navigateByUrl('/login');
+  protected get filteredEquipment() {
+    const group = this.form.controls.interestCategoryId.value;
+    return this.equipmentOptions.filter(item => !group || item.equipamentoCategoria.id === group);
+  }
+
+  protected changeGroup() {
+    const available = new Set(this.filteredEquipment.map(item => item.id));
+    this.form.controls.equipmentIds.setValue((this.form.controls.equipmentIds.value || []).filter(id => available.has(id)));
   }
 
   private async loadPageData() {
@@ -163,15 +221,23 @@ export class GestorLeadFormPage implements OnInit {
 
     try {
       const editingId = this.editingLeadId();
-      const [categories, leads] = await withTimeout(
+      const [categories, leads, equipments, users, people] = await withTimeout(
         Promise.all([
           this.catalogService.listCategories({ includeArchived: true }),
           editingId ? this.leadService.listLeads(true) : Promise.resolve([]),
+          this.catalogService.listEquipments({includeArchived: true}), this.staff.listUsers(true),
+          this.registry.listPeople(),
         ]),
         LEAD_FORM_LOAD_TIMEOUT_MS
       );
 
-      this.interestCategories = categories;
+      const current = leads.find(row => row.id === editingId);
+      this.people = people.filter(p=>p.status !== 'archived' || p.id === current?.customerId)
+        .map(p=>({...p,label:[p.nome,p.document || p.phone,p.isCustomer?'Cliente':'Prospect', '#' + p.id].filter(Boolean).join(' · ')}));
+      this.person = this.people.find(p=>p.id===current?.customerId);
+      this.interestCategories = categories.filter(c => c.status !== 'archived' || c.id === current?.interestCategoryId);
+      this.equipmentOptions = equipments.filter(item => item.status !== 'archived' || item.id === current?.equipmentId || current?.equipmentIds?.includes(item.id));
+      this.owners = users.filter(user => user.status !== 'archived' || user.id === current?.ownerId);
 
       if (editingId) {
         const lead = leads.find((item) => item.id === editingId) ?? null;
@@ -185,6 +251,13 @@ export class GestorLeadFormPage implements OnInit {
         this.populateEditForm(lead);
       } else {
         this.populateCreateForm();
+        const customerId = Number(this.route.snapshot.queryParamMap.get('cliente'));
+        if (customerId) this.choosePerson(customerId);
+        const session = await this.auth.getSession();
+        const email = session?.user.email?.toLowerCase();
+        const user = this.owners.find(owner => owner.authUserId === session?.user.id && owner.authUserId)
+          ?? this.owners.find(owner => email && owner.email?.toLowerCase() === email);
+        this.form.controls.ownerId.setValue(user?.id ?? 0);
       }
     } catch (error) {
       console.error('lead form load failed', error);
@@ -222,7 +295,12 @@ export class GestorLeadFormPage implements OnInit {
   private populateEditForm(lead: Lead) {
     this.editingLead = lead;
     this.form.reset({
-      nome: lead.nome,
+      stage: lead.stage || 'Novo', attendedOn: lead.attendedOn || '', closedOn: lead.closedOn || '',
+      ownerId: lead.ownerId || 0, equipmentIds: lead.equipmentIds?.length ? lead.equipmentIds : lead.equipmentId ? [lead.equipmentId] : [],
+      followUpOn: lead.followUpOn || '', lossReason: lead.lossReason || '',
+      nome: lead.nome, contactName: lead.contactName || '',
+      customerId:lead.customerId ?? null,contactId:lead.contactId ?? null,
+      personType: lead.personType ?? null,
       document: lead.document ?? '',
       email: lead.email ?? '',
       phone: lead.phone ?? '',

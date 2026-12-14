@@ -13,6 +13,7 @@ import {
 } from 'drizzle-orm';
 
 import { getDb } from './db/client';
+import { isClosedLead, isLeadStage, LEAD_LOSS_REASONS } from '../app/interfaces/lead';
 import {
   categories,
   companyProfile,
@@ -21,6 +22,7 @@ import {
   equipments,
   financialTransactionCategories,
   financialTransactions,
+  leadImportHistory,
   leads,
   invoicePixCharges,
   rentalContractItems,
@@ -87,7 +89,7 @@ export const handler = async (event: HandlerEvent): Promise<ResponseShape> => {
 
     const [resource, id, action] = routeSegments(event);
 
-    await requireAuthenticatedSession(event);
+    const actor = await requireAuthenticatedSession(event);
 
     switch (resource) {
       case 'categories':
@@ -110,6 +112,12 @@ export const handler = async (event: HandlerEvent): Promise<ResponseShape> => {
         return await handleInvoiceCharges(event, id, action);
       case 'financial-transactions':
         return await handleFinancialTransactions(event, id, action);
+      case 'receivables':
+        if (id === 'count') return await requireMethod(event, 'GET', () => listReceivables(true));
+        if (id === 'options') return await requireMethod(event, 'GET', receivableOptions);
+        if (id === 'resolve') return await requireMethod(event, 'POST', () => resolveReceivable(event, actor));
+        if (id) throw httpError(404, 'Recurso não encontrado.');
+        return await requireMethod(event, 'GET', listReceivables);
       case 'financial-categories':
         return await handleFinancialCategories(event, id, action);
       default:
@@ -120,7 +128,7 @@ export const handler = async (event: HandlerEvent): Promise<ResponseShape> => {
   }
 };
 
-async function requireAuthenticatedSession(event: HandlerEvent): Promise<void> {
+async function requireAuthenticatedSession(event: HandlerEvent): Promise<string> {
   const token = authorizationToken(event);
 
   if (!token) {
@@ -148,6 +156,7 @@ async function requireAuthenticatedSession(event: HandlerEvent): Promise<void> {
   if (authorizationError || authorized !== true) {
     throw httpError(403, 'Usuário não autorizado para a área gestora.');
   }
+  return data.user.id;
 }
 
 function authorizationToken(event: HandlerEvent): string {
@@ -221,6 +230,17 @@ async function handleLeads(event: HandlerEvent, id?: string, action?: string) {
     return json({ ok: true });
   }
 
+  if (id && action === 'stage' && event.httpMethod === 'PATCH') {
+    const body = await readJson(event);
+    if (!isLeadStage(body.expectedStage) || !isLeadStage(body.stage)) {
+      throw httpError(400, 'Etapa do funil inválida.');
+    }
+    const [row] = await getDb().update(leads).set(crmFields(body))
+      .where(and(eq(leads.id, Number(id)), eq(leads.status, 'active'), eq(leads.stage, body.expectedStage)))
+      .returning();
+    if (!row) throw httpError(409, 'O lead mudou ou foi arquivado. Atualize a lista.');
+    return json(mapLeadRow(row));
+  }
   return json({ error: 'Operação de lead não suportada.' }, 405);
 }
 
@@ -324,6 +344,75 @@ async function handleInvoiceCharges(event: HandlerEvent, id?: string, action?: s
   }
 
   return json({ error: 'Operação de recebimento não suportada.' }, 405);
+}
+
+async function receivableOptions() {
+  const rows = await getDb().execute(sql`
+    select c.id, c.contract_number as number, c.start_date::text as "startDate",
+      u.id as "customerId", u.nome as customer, u.document
+    from public.customers u left join reconciliation.contract_options c
+      on u.id=c.customer_id and c.status not in ('cancelled','draft')
+    where u.is_customer
+    order by c.start_date desc, c.id desc
+  `);
+  return json(rows);
+}
+
+async function resolveReceivable(event: HandlerEvent, actor: string) {
+  const input = await readJson(event);
+  const { sheet, source, sourceRow, customerId, contractId, outcome } = input;
+  const note = textInput(input.note);
+  if (typeof sheet !== 'string' || !sheet || !['ATRASADOS','ENTRADAS'].includes(String(source))
+    || (outcome !== 'paid' && outcome !== 'open') || note.length > 500
+    || [sourceRow, customerId, contractId].some(n => typeof n !== 'number' || !Number.isSafeInteger(n) || n < 1 || n > 2147483647)) {
+    throw httpError(400, 'Confira a origem, o cliente, o contrato e a situação.');
+  }
+  const [result] = await getDb().execute(sql`
+    select reconciliation.resolve_installment(${sheet}, ${source}, ${sourceRow}, ${customerId},
+      ${contractId}, ${outcome === 'paid'}, ${actor}::uuid, ${note}) as error
+  `);
+  if (result['error']) throw httpError(409, String(result['error']));
+  return json({ ok: true });
+}
+
+async function listReceivables(countOnly = false) {
+  const query = sql`
+    select case when a.paid then 'paid' else 'open' end as kind, c.nome as customer, a.customer_id as "customerId",
+      a.contract_number as contract, a.due_date::text as "dueDate",
+      a.original_amount_cents::text as "amountCents",
+      case when a.arrears_row is null then 'ENTRADAS' else 'ATRASADOS' end as source,
+      coalesce(a.arrears_row,a.entries_row) as "sourceRow",
+      case when a.arrears_row is not null then a.entries_row::text end as related,
+      case when a.paid then 'Pagamento confirmado' else '' end as reason,
+      a.review_note as details, a.spreadsheet_id as sheet, null::jsonb as suggestion
+    from reconciliation.open_receivables a
+    join public.customers c on c.id = a.customer_id
+    union all
+    select case when r.paid then 'paid' else 'review' end, r.customer_name, null,
+      r.contract_number, r.due_date::text, r.original_amount_cents::text,
+      r.source_sheet, r.source_row, r.related_entries, r.reason, r.details, r.spreadsheet_id,
+      case when not r.paid and s.source_row is not null then jsonb_build_object(
+        'customerId', u.id, 'customer', u.nome, 'contractId', o.id, 'number', o.contract_number,
+        'total', s.contract_total_cents, 'due', s.contract_due_date, 'evidence', s.evidence
+      ) end
+    from reconciliation.pending_rows r
+    left join reconciliation.review_suggestions s using (spreadsheet_id, source_sheet, source_row)
+    left join public.customers u on u.id=s.customer_id
+    left join reconciliation.contract_options o on o.id=s.contract_id and o.customer_id=u.id
+      and o.status not in ('cancelled','draft')
+    where r.related_entries not like '%,%' or not (
+      select count(*) = cardinality(string_to_array(r.related_entries, ','))
+        and sum(a.original_amount_cents) = r.original_amount_cents
+      from reconciliation.open_receivables a where a.spreadsheet_id = r.spreadsheet_id
+        and a.entries_row = any(string_to_array(r.related_entries, ',')::integer[])
+    )
+  `;
+  if (countOnly) {
+    const [result] = await getDb().execute(sql`select count(*)::int as n from (${query}) x where kind='review'`);
+    return json(result['n']);
+  }
+  const rows = await getDb().execute(sql`${query} order by "dueDate" desc, "sourceRow" desc`);
+  return json(rows.map(row => ({ ...row, amountCents: Number(row['amountCents']) })));
 }
 
 async function handleFinancialTransactions(event: HandlerEvent, id?: string, action?: string) {
@@ -575,18 +664,42 @@ async function renumberActiveEquipmentCodes(executor: { execute: (query: SQL) =>
 
 async function listCustomers(event: HandlerEvent) {
   const filters = booleanQuery(event, 'includeArchived') ? [] : [eq(customers.status, 'active')];
+  if (!booleanQuery(event, 'people')) filters.push(eq(customers.isCustomer, true));
   const rows = await getDb()
     .select()
     .from(customers)
     .where(filters.length ? and(...filters) : undefined)
     .orderBy(desc(customers.createdAt), desc(customers.id));
 
-  return rows.map(mapCustomerRow);
+  const contacts = await getDb().execute(sql`select id,person_id,name from public.person_contacts order by name`);
+  const grouped = new Map<number, {id:number; name:string}[]>();
+  for (const c of contacts) {
+    const key = Number(c.person_id);
+    const list = grouped.get(key) ?? [];
+    list.push({id:Number(c.id),name:String(c.name)});
+    grouped.set(key,list);
+  }
+  return rows.map(row => ({...mapCustomerRow(row), contacts: grouped.get(row.id) ?? []}));
+}
+
+function documentType(document: string) {
+  const size = document.replace(/[.\s/-]/g, '').length;
+  return size === 11 ? 'PF' : size === 14 ? 'PJ' : null;
+}
+
+function personTypeInput(input: Record<string, unknown>) {
+  const type = textInput(input.personType);
+  const inferred = documentType(textInput(input.document));
+  if (type && (type !== 'PF' && type !== 'PJ' || inferred && inferred !== type)) {
+    throw httpError(400, 'O tipo de pessoa não corresponde ao CPF/CNPJ.');
+  }
+  return type || (input.personType === undefined ? undefined : null);
 }
 
 async function saveCustomer(input: Record<string, unknown>) {
   const id = optionalNumber(input.id);
   const payload = {
+    personType: personTypeInput(input),
     nome: textInput(input.nome),
     document: textInput(input.document),
     email: textInput(input.email).toLowerCase(),
@@ -617,24 +730,95 @@ async function updateCustomerStatus(id: number, status: CatalogStatus) {
 async function listLeads(event: HandlerEvent) {
   const filters = booleanQuery(event, 'includeArchived') ? [] : [eq(leads.status, 'active')];
   const rows = await getDb()
-    .select()
+    .select({lead: leads, person: customers, ownerName: staffUsers.nome,
+      equipmentName: sql<string | null>`coalesce((select string_agg(e.nome, ', ' order by e.nome) from public.equipments e where e.id = any(${leads.equipmentIds})), ${equipments.nome})`,
+      history: leadImportHistory,
+      confirmedQuote: rentalQuotes.quoteNumber, confirmedContract: rentalContracts.contractNumber})
     .from(leads)
+    .leftJoin(staffUsers, eq(leads.ownerId, staffUsers.id))
+    .leftJoin(customers, eq(leads.customerId, customers.id))
+    .leftJoin(equipments, eq(leads.equipmentId, equipments.id))
+    .leftJoin(leadImportHistory, eq(leads.id, leadImportHistory.leadId))
+    .leftJoin(rentalQuotes, eq(rentalQuotes.id, leadImportHistory.confirmedQuoteId))
+    .leftJoin(rentalContracts, eq(rentalContracts.id, leadImportHistory.confirmedContractId))
     .where(filters.length ? and(...filters) : undefined)
     .orderBy(desc(leads.createdAt), desc(leads.id));
 
-  return rows.map(mapLeadRow);
+  if (!rows.length) return [];
+  const docs = await getDb().select({leadId: rentalQuotes.leadId, quoteNumber: rentalQuotes.quoteNumber,
+    totalCents: rentalQuotes.totalCents, contractNumber: rentalContracts.contractNumber})
+    .from(rentalQuotes).leftJoin(rentalContracts, eq(rentalContracts.sourceQuoteId, rentalQuotes.id))
+    .where(inArray(rentalQuotes.leadId, rows.map(r => r.lead.id))).orderBy(desc(rentalQuotes.id), desc(rentalContracts.id));
+  const grouped = new Map<number, typeof docs>();
+  for (const doc of docs) {
+    if (!doc.leadId) continue;
+    const group = grouped.get(doc.leadId) ?? [];
+    group.push(doc);
+    grouped.set(doc.leadId, group);
+  }
+  return rows.map(({lead, person, ownerName, equipmentName, history, confirmedQuote, confirmedContract}) => ({
+    ...mapLeadRow(lead), ownerName, equipmentName, history: history && {...history, confirmedQuote, confirmedContract},
+    ...(person && {nome:person.nome, document:person.document, isCustomer:person.isCustomer,
+      personType:person.personType ?? documentType(person.document)}),
+    documents: grouped.get(lead.id) ?? []}));
+}
+
+function crmFields(input: Record<string, unknown>) {
+  const stage = input.stage;
+  if (stage === undefined) return {};
+  if (!isLeadStage(stage)) throw httpError(400, 'Etapa do funil inválida.');
+  const terminal = isClosedLead(stage);
+  const reason = textInput(input.lossReason);
+  if (stage === 'Perdido' && (reason ? !LEAD_LOSS_REASONS.includes(reason) : input.expectedStage !== 'Perdido')) {
+    throw httpError(400, 'Selecione o motivo da perda.');
+  }
+  const date = (value: unknown) => {
+    const text = textInput(value);
+    if (!text) return null;
+    const parsed = new Date(text + 'T12:00:00Z');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(text) || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0,10) !== text)
+      throw httpError(400, 'Data do funil inválida.');
+    return text;
+  };
+  return {
+    stage,
+    closedOn: terminal ? date(input.closedOn) ?? (stage === input.expectedStage
+      ? undefined : sql`(now() at time zone 'America/Recife')::date`) : null,
+    followUpOn: terminal ? null : date(input.followUpOn),
+    lossReason: stage === 'Perdido' ? reason : '',
+  };
 }
 
 async function saveLead(input: Record<string, unknown>) {
   const id = optionalNumber(input.id);
-  const interestCategoryId = optionalNumber(input.interestCategoryId) ?? null;
+  let interestCategoryId = optionalNumber(input.interestCategoryId) || null;
+  const equipmentIds = Array.isArray(input.equipmentIds)
+    ? [...new Set(input.equipmentIds.map(value => Number(value)))]
+    : input.equipmentId === undefined ? undefined : [optionalNumber(input.equipmentId)].filter((value): value is number => !!value);
+  if (equipmentIds?.length) {
+    if (equipmentIds.some(value => !Number.isSafeInteger(value) || value <= 0 || value > 2147483647)) {
+      throw httpError(400, 'Equipamento inválido.');
+    }
+    const items = await getDb().select({categoryId: equipments.categoryId}).from(equipments).where(inArray(equipments.id, equipmentIds));
+    if (items.length !== equipmentIds.length || (interestCategoryId && items.some(item => item.categoryId !== interestCategoryId))) {
+      throw httpError(400, 'Equipamento incompatível com o grupo selecionado.');
+    }
+    if (items.every(item => item.categoryId === items[0].categoryId)) interestCategoryId = items[0].categoryId;
+  }
   const interestCategory = interestCategoryId ? await loadCategoryById(interestCategoryId) : null;
 
+  if (!id && !interestCategoryId && !equipmentIds?.length) {
+    throw httpError(400, 'Selecione um equipamento ou grupo de interesse.');
+  }
+  if (input.closedOn && input.attendedOn && textInput(input.closedOn) < textInput(input.attendedOn)) {
+    throw httpError(400, 'O fechamento não pode ser anterior ao atendimento.');
+  }
   if (interestCategoryId && !interestCategory) {
     throw httpError(400, 'Grupo de interesse inválido.');
   }
 
   const payload = {
+    personType: personTypeInput(input),
     nome: textInput(input.nome),
     document: textInput(input.document),
     email: textInput(input.email).toLowerCase(),
@@ -644,11 +828,19 @@ async function saveLead(input: Record<string, unknown>) {
     address: textInput(input.address),
     city: textInput(input.city),
     state: textInput(input.state).toUpperCase(),
+    contactName: input.contactName === undefined ? undefined : textInput(input.contactName),
+    contactId: input.contactId === undefined ? undefined : optionalNumber(input.contactId) || null,
+    ...crmFields(input),
+    attendedOn: input.attendedOn === undefined ? undefined : textInput(input.attendedOn) || null,
+    equipmentIds,
+    equipmentId: equipmentIds === undefined ? undefined : equipmentIds[0] ?? null,
+    ownerId: input.ownerId === undefined ? undefined : optionalNumber(input.ownerId) || null,
     origin: normalizeLeadOrigin(input.origin),
     interestCategoryId,
-    interestCategoryName: interestCategory?.nome ?? '',
+    interestCategoryName: interestCategory?.nome ?? (id && !interestCategoryId
+      ? sql`case when ${leads.interestCategoryId} is null then ${leads.interestCategoryName} else '' end` : ''),
     notes: textInput(input.notes),
-    customerId: optionalNumber(input.customerId) ?? null,
+    customerId: optionalNumber(input.customerId) || undefined,
     status: normalizeCatalogStatus(input.status),
   };
 
@@ -657,11 +849,12 @@ async function saveLead(input: Record<string, unknown>) {
   }
 
   const [row] = id
-    ? await getDb().update(leads).set(payload).where(eq(leads.id, id)).returning()
+    ? await getDb().update(leads).set(payload).where(and(eq(leads.id, id),
+      isLeadStage(input.expectedStage) ? eq(leads.stage, input.expectedStage) : undefined)).returning()
     : await getDb().insert(leads).values(payload).returning();
 
   if (!row) {
-    throw httpError(500, 'Não foi possível salvar o lead.');
+    throw httpError(409, 'O lead mudou. Reabra o cadastro para atualizar os dados.');
   }
 
   return mapLeadRow(row);
@@ -933,6 +1126,9 @@ function openInvoiceChargeFilter(contractId: number) {
 }
 
 async function createInvoiceCharge(input: Record<string, unknown>) {
+  if (new URL(getSupabaseConfig().supabaseUrl).hostname === '127.0.0.1') {
+    throw httpError(403, 'Emissão de PIX desativada na prévia local.');
+  }
   const contractId = numberInput(input.contractId);
   const dueDate = requiredDateInput(input.dueDate, 'Informe a data de vencimento.');
   const additionalInfo = textInput(input.additionalInfo);
@@ -963,7 +1159,7 @@ async function createInvoiceCharge(input: Record<string, unknown>) {
 
     const pixKey = company.pixKey || company.document || '';
     if (!pixKey) {
-      throw httpError(400, 'Cadastre a chave PIX em Dados da Empresa antes de gerar fatura PIX.');
+      throw httpError(400, 'Cadastre a chave PIX em Configurações antes de gerar fatura PIX.');
     }
 
     const pix = await buildInvoicePixCharge({
@@ -1480,6 +1676,9 @@ async function convertRentalQuoteToContract(id: number) {
 
   const saved = await getDb().transaction(async (tx) => {
     let customerId = lead?.customerId ?? quote.customerId ?? null;
+    if (lead && quote.customerId && lead.customerId !== quote.customerId) {
+      throw httpError(409, 'O vínculo do lead mudou. Revise o orçamento antes de converter.');
+    }
 
     if (!customerId) {
       const [customer] = await tx
@@ -1522,10 +1721,12 @@ async function convertRentalQuoteToContract(id: number) {
       throw httpError(500, 'Não foi possível definir o cliente do contrato.');
     }
 
+    await tx.update(customers).set({isCustomer:true}).where(and(eq(customers.id,customerId),eq(customers.isCustomer,false)));
     const [contract] = await tx
       .insert(rentalContracts)
       .values({
         customerId,
+        sourceQuoteId: quote.id,
         customerName: customerSnapshot.name,
         customerDocument: customerSnapshot.document,
         customerEmail: customerSnapshot.email,
@@ -1912,6 +2113,8 @@ function mapPriceRow(row: EquipmentPriceRow) {
 
 function mapCustomerRow(row: CustomerRow) {
   return {
+    isCustomer: row.isCustomer,
+    personType: row.personType ?? documentType(row.document),
     id: row.id,
     nome: row.nome,
     document: row.document || undefined,
@@ -1931,6 +2134,7 @@ function mapCustomerRow(row: CustomerRow) {
 
 function mapLeadRow(row: LeadRow) {
   return {
+    personType: row.personType ?? documentType(row.document),
     id: row.id,
     nome: row.nome,
     document: row.document || undefined,
@@ -1941,6 +2145,12 @@ function mapLeadRow(row: LeadRow) {
     address: row.address || undefined,
     city: row.city || undefined,
     state: row.state || undefined,
+    contactName: row.contactName,
+    contactId: row.contactId,
+    equipmentIds: row.equipmentIds,
+    stage: row.stage, attendedOn: row.attendedOn, closedOn: row.closedOn,
+    followUpOn: row.followUpOn, lossReason: row.lossReason, movements: row.movements,
+    ownerId: row.ownerId, equipmentId: row.equipmentId, nextAction: row.nextAction,
     origin: normalizeLeadOrigin(row.origin),
     interestCategoryId: row.interestCategoryId ?? undefined,
     interestCategoryName: row.interestCategoryName || undefined,
@@ -2264,6 +2474,8 @@ function errorResponse(error: unknown) {
       }
       cause = 'cause' in cause ? cause.cause : undefined;
     }
+    if (codes.includes('MG001')) return json({error: 'CPF/CNPJ já cadastrado. Selecione a pessoa ou empresa existente.'}, 409);
+    if (codes.includes('MG002')) return json({error: 'Este nome já consta nos contatos. Selecione o contato ou diferencie o nome.'}, 409);
     console.error('gestor-api error', statusCode, codes);
   }
   return json({ error: statusCode >= 500 ? 'Não foi possível concluir a operação.' : message }, statusCode);

@@ -9,11 +9,18 @@ Usa o mesmo Supabase para Google Auth, Storage e Postgres (via Drizzle). Não h�
 ```sh
 nvm use
 npm ci
-cp .dev.vars.example .dev.vars
-npm start
+npm run preview:local
 ```
 
-O Wrangler serve a aplicação e a API em `http://localhost:8788`. Configure apenas no servidor `DATABASE_URL`, `SUPABASE_URL` e `SUPABASE_ANON_KEY`. Nunca versione `.dev.vars`. Use um ambiente de teste para operações de gravação.
+O preview requer Docker em execução e Supabase CLI 3.6 ou compatível. O comando sobe um Supabase separado, aplica as migrações no primeiro início e carrega dados fictícios. O Wrangler serve o Gestor e a API com o Hyperdrive em modo local, conectado a esse banco. Nenhum projeto hospedado é necessário.
+
+1. Abra [Leads](http://127.0.0.1:8788/leads) e clique em **Entrar na prévia local**.
+2. Abra a [caixa de e-mail local](http://127.0.0.1:55424) e clique no link de acesso da mensagem. Use `127.0.0.1` em vez de `localhost`, para manter a sessão de login.
+3. Teste as operações normalmente. As mudanças ficam no banco local; a chave PIX e o CNPJ de produção não são carregados. O login Google não faz parte dessa prévia.
+
+Use `Ctrl+C` para fechar o servidor e `npm run preview:stop` para parar os contêineres sem apagar os dados. Depois de alterar código ou templates, execute `npm run preview:local` novamente para recompilar e aplicar novas migrações locais. Com o Supabase da prévia rodando, `npm run preview:reset` apaga os dados **somente da prévia** e restaura os exemplos.
+
+O build local da prévia fica em `tmp/preview/dist`, separado do build de publicação. O login local só é exposto nesse build, no endereço de loopback. Para configurações explícitas de outro ambiente de desenvolvimento, nunca versione `.dev.vars` nem use o banco de produção para testes.
 
 ```sh
 npm run typecheck
@@ -22,7 +29,27 @@ npm test -- --watch=false --browsers=ChromeHeadless
 npm run deploy
 ```
 
+## Ensaio de importação de leads
+
+Com a prévia ligada, em `apps/gestor`, execute
+`node scripts/preview-lead-import.mjs local/lead-import-example.json`.
+O script só aceita o banco do Supabase local na porta 55422. O arquivo de exemplo é fictício.
+Para validar vínculos, use um manifesto local revisado em `tmp/preview`; informe
+`confirmedQuoteId` ou `confirmedContractId` apenas para documentos existentes conferidos.
+Nunca versione um manifesto com dados de clientes.
+
+Atribua um UUID por negociação na conciliação e **reutilize-o** mesmo se a planilha
+for reordenada. Não use telefone, nome ou posição da linha como identidade.
+A combinação fonte + UUID é única; uma repetição não altera o lead operacional.
+Lote e posição registram a primeira carga. Alterações posteriores requerem revisão,
+não uma nova chave. Campos originais e referência histórica não alimentam o financeiro.
+Fechamento anterior ao atendimento ou em etapa não final fica apenas no histórico.
+Este comando não é um importador de produção.
+
 ## Publicação em paralelo
+
+- O piloto da listagem de Leads usa PrimeNG 22 e o tema em `src/app/mega-primeng-theme.ts`. Tailwind fica no layout e as outras telas continuam usando daisyUI durante a migração.
+- Configure `PRIMEUI_LICENSE` no ambiente ou no arquivo local `apps/gestor/.env.local`, ignorado pelo Git. O build do Gestor inclui a chave de licença no bundle do navegador; nunca use esse mecanismo para segredos de servidor. O comando de deploy exige que a chave esteja configurada.
 
 - Projeto Pages: `mega-gestor-rental`. Subdomínio: `gestor.megaequip.com.br`.
 - DNS: CNAME do subdomínio para `mega-gestor-rental.pages.dev`, mantendo o DNS do domínio raiz na Netlify.

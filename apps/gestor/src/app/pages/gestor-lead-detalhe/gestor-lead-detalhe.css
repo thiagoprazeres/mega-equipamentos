@@ -1,0 +1,7 @@
+:host { display: block; color: #182c39; }
+.detail-section { border-top: 1px solid #cedae0; padding: 1.25rem 0; }
+h2 { margin: 0 0 .875rem; font-size: 1.125rem; font-weight: 700; }
+.detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 1rem 1.5rem; }
+dt { color: #4f6572; font-size: .8125rem; font-weight: 600; }
+dd { margin: .25rem 0 0; overflow-wrap: anywhere; }
+.document-row + .document-row { border-top: 1px solid #e1e8eb; margin-top: .75rem; padding-top: .75rem; }

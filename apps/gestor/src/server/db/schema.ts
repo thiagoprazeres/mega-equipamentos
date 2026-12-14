@@ -1,6 +1,8 @@
 import { sql } from 'drizzle-orm';
 import {
   check,
+  boolean,
+  bigint,
   date,
   index,
   integer,
@@ -128,6 +130,8 @@ export const equipmentPrices = pgTable('equipment_prices', {
 ]);
 
 export const customers = pgTable('customers', {
+  isCustomer: boolean('is_customer').notNull().default(true),
+  personType: text('person_type'),
   id: integer('id').primaryKey().generatedByDefaultAsIdentity(),
   nome: text('nome').notNull(),
   document: text('document').notNull().default(''),
@@ -149,6 +153,19 @@ export const customers = pgTable('customers', {
 ]);
 
 export const leads = pgTable('leads', {
+  contactId: integer('contact_id'),
+  personType: text('person_type'),
+  contactName: text('contact_name').notNull().default(''),
+  equipmentIds: integer('equipment_ids').array().notNull().default(sql`'{}'`),
+  stage: text('stage').notNull().default('Novo'),
+  followUpOn: date('follow_up_on'),
+  lossReason: text('loss_reason').notNull().default(''),
+  movements: jsonb('stage_movements').notNull().default(sql`'[]'::jsonb`).$type<{stage: string; at: string}[]>(),
+  attendedOn: date('attended_on'),
+  closedOn: date('closed_on'),
+  nextAction: text('next_action').notNull().default(''),
+  ownerId: integer('owner_id').references(() => staffUsers.id, { onDelete: 'set null' }),
+  equipmentId: integer('equipment_id').references(() => equipments.id, { onDelete: 'set null' }),
   id: integer('id').primaryKey().generatedByDefaultAsIdentity(),
   nome: text('nome').notNull(),
   document: text('document').notNull().default(''),
@@ -222,6 +239,7 @@ export const companyProfile = pgTable('company_profile', {
 ]);
 
 export const rentalContracts = pgTable('rental_contracts', {
+  sourceQuoteId: integer('source_quote_id').references(() => rentalQuotes.id, { onDelete: 'set null' }),
   id: integer('id').primaryKey().generatedByDefaultAsIdentity(),
   contractNumber: text('contract_number')
     .notNull()
@@ -470,6 +488,25 @@ export const rentalQuotes = pgTable('rental_quotes', {
   check('rental_quotes_discount_cents_check', sql`${table.discountCents} >= 0`),
   check('rental_quotes_surcharge_cents_check', sql`${table.surchargeCents} >= 0`),
 ]);
+
+export const leadImportHistory = pgTable('lead_import_history', {
+  leadId: integer('lead_id').primaryKey().references(() => leads.id, {onDelete: 'restrict'}),
+  sourceId: text('source_id').notNull(),
+  negotiationKey: uuid('negotiation_key').notNull(),
+  batchId: uuid('batch_id').notNull(),
+  sheetName: text('sheet_name').notNull(),
+  sourceRow: integer('source_row').notNull(),
+  originalInterest: text('original_interest').notNull().default(''),
+  originalOwner: text('original_owner').notNull().default(''),
+  originalReference: text('original_reference').notNull().default(''),
+  originalAmountCents: bigint('original_amount_cents', {mode: 'number'}),
+  originalAttendedDate: text('original_attended_date').notNull().default(''),
+  originalClosedDate: text('original_closed_date').notNull().default(''),
+  originalStage: text('original_stage').notNull().default(''),
+  confirmedQuoteId: integer('confirmed_quote_id').references(() => rentalQuotes.id, {onDelete: 'restrict'}),
+  confirmedContractId: integer('confirmed_contract_id').references(() => rentalContracts.id, {onDelete: 'restrict'}),
+  importedAt: timestamp('imported_at', {withTimezone: true, mode: 'string'}).notNull().defaultNow(),
+}, table => [uniqueIndex('lead_import_history_source_id_negotiation_key_key').on(table.sourceId, table.negotiationKey)]);
 
 export const rentalQuoteItems = pgTable('rental_quote_items', {
   id: integer('id').primaryKey().generatedByDefaultAsIdentity(),

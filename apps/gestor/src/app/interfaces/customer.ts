@@ -1,6 +1,9 @@
 import type { CatalogStatus } from '../../../../../packages/catalogo/equipamento';
 
 export interface Customer {
+  isCustomer?: boolean;
+  contacts?: {id:number; name:string}[];
+  personType?: 'PF' | 'PJ' | null;
   id: number;
   nome: string;
   document?: string;

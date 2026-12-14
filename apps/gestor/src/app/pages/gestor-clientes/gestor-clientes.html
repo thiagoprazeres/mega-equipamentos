@@ -126,7 +126,7 @@
                     </div>
                   </td>
                   <td>{{ customerContact(customer) }}</td>
-                  <td>{{ customer.document || 'Não informado' }}</td>
+                  <td><strong>{{ customer.personType || 'A identificar' }}</strong><br>{{ customer.document || 'Não informado' }}</td>
                   <td>{{ customerLocation(customer) }}</td>
                   <td>
                     <span class="badge" [class.badge-success]="customer.status !== 'archived'">
@@ -195,8 +195,15 @@
     <form class="mt-6 space-y-5" [formGroup]="form" (submit)="saveCustomer()">
       <div class="grid gap-4 md:grid-cols-2">
         <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold text-base-content/80">Nome</span>
+          <span class="text-sm font-semibold text-base-content/80">{{ form.controls.personType.value === 'PJ' ? 'Razão social' : form.controls.personType.value === 'PF' ? 'Nome completo' : 'Nome ou razão social' }}</span>
           <input class="input input-bordered w-full" formControlName="nome" />
+        </label>
+        <label class="flex flex-col gap-1.5">Tipo de pessoa
+          <select class="select select-bordered w-full" formControlName="personType">
+            <option [ngValue]="null">A identificar</option>
+            <option value="PF">PF · Pessoa física</option>
+            <option value="PJ">PJ · Pessoa jurídica</option>
+          </select>
         </label>
 
         <label class="flex flex-col gap-1.5">

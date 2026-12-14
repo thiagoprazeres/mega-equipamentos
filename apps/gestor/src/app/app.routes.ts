@@ -60,21 +60,10 @@ export const routes: Routes = [
   {
     path: 'leads',
     canActivate: [gestorAuthGuard],
-    loadComponent: () => import('./pages/gestor-leads/gestor-leads').then(m => m.GestorLeadsPage),
+    loadChildren: () => import('./pages/gestor-leads/gestor-leads.routes').then(m => m.leadsRoutes),
     title: 'Leads | Área Gestora Mega Equipamentos',
   },
-  {
-    path: 'leads/novo',
-    canActivate: [gestorAuthGuard],
-    loadComponent: () => import('./pages/gestor-lead-form/gestor-lead-form').then(m => m.GestorLeadFormPage),
-    title: 'Novo Lead | Área Gestora Mega Equipamentos',
-  },
-  {
-    path: 'leads/:id/editar',
-    canActivate: [gestorAuthGuard],
-    loadComponent: () => import('./pages/gestor-lead-form/gestor-lead-form').then(m => m.GestorLeadFormPage),
-    title: 'Editar Lead | Área Gestora Mega Equipamentos',
-  },
+
   {
     path: 'leads/:id',
     canActivate: [gestorAuthGuard],
@@ -172,16 +161,31 @@ export const routes: Routes = [
     title: 'Meu Perfil | Área Gestora Mega Equipamentos',
   },
   {
+    path: 'financeiro/contas-a-receber',
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-financeiro/receivables').then(m => m.ReceivablesPage),
+    title: 'Contas a receber | Financeiro',
+  },
+  {
     path: 'financeiro',
     canActivate: [gestorAuthGuard],
     loadComponent: () => import('./pages/gestor-financeiro/gestor-financeiro').then(m => m.GestorFinanceiroPage),
     title: 'Financeiro | Área Gestora Mega Equipamentos',
   },
+  ...['contas-a-pagar','lancamentos','categorias'].map(section => ({
+    path: 'financeiro/' + section,
+    canActivate: [gestorAuthGuard],
+    loadComponent: () => import('./pages/gestor-financeiro/gestor-financeiro').then(m => m.GestorFinanceiroPage),
+    title: 'Financeiro | Área Gestora Mega Equipamentos',
+  })),
   {
-    path: 'empresa',
+    path: 'empresa', redirectTo: 'configuracoes', pathMatch: 'full',
+  },
+  {
+    path: 'configuracoes',
     canActivate: [gestorAuthGuard],
     loadComponent: () => import('./pages/gestor-empresa/gestor-empresa').then(m => m.GestorEmpresaPage),
-    title: 'Dados da Empresa | Área Gestora Mega Equipamentos',
+    title: 'Configurações | Área Gestora Mega Equipamentos',
   },
   { path: '**', redirectTo: '/' },
 ];

@@ -3,7 +3,7 @@
     <header class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
       <div>
         <p class="text-sm uppercase tracking-[0.2em] text-primary/70">Área gestora</p>
-        <h1 class="text-3xl font-extrabold text-primary md:text-4xl">Financeiro</h1>
+        <h1 class="text-3xl font-extrabold text-primary md:text-4xl">{{heading}}</h1>
       </div>
       <div class="flex flex-wrap gap-2">
         <button class="btn btn-outline" type="button" (click)="openCreateModal('income')">
@@ -64,6 +64,10 @@
       >
         Lançamentos
       </button>
+      <a class="btn btn-sm btn-outline" routerLink="/financeiro/contas-a-receber">
+        <svg [lucideIcon]="CalendarRange" class="size-4" aria-hidden="true"></svg>
+        Contas a receber
+      </a>
       <button
         class="btn btn-sm"
         type="button"

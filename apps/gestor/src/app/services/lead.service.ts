@@ -4,9 +4,19 @@ import type { CatalogStatus } from '../../../../../packages/catalogo/equipamento
 import type { Lead, LeadOrigin } from '../interfaces/lead';
 import { GestorApiService } from './gestor-api.service';
 
-export interface LeadEditorInput {
+export interface LeadStageInput extends Pick<Lead, 'closedOn' | 'followUpOn' | 'lossReason'> {
+  stage: string;
+  expectedStage?: string;
+}
+
+export interface LeadEditorInput extends Pick<Lead, 'stage' | 'attendedOn' | 'closedOn' | 'ownerId' | 'equipmentId' | 'followUpOn' | 'lossReason'> {
+  expectedStage?: string;
   id?: number;
   nome: string;
+  contactName?: string;
+  contactId?: number | null;
+  personType?: Lead['personType'];
+  equipmentIds?: number[];
   document?: string;
   email?: string;
   phone?: string;
@@ -36,6 +46,10 @@ export class LeadService {
 
   async archiveLead(id: number): Promise<void> {
     await this.updateLeadStatus(id, 'archived');
+  }
+
+  async moveLead(id: number, input: LeadStageInput): Promise<Lead> {
+    return this.api.request<Lead>(`/leads/${id}/stage`, { method: 'PATCH', body: input });
   }
 
   async restoreLead(id: number): Promise<void> {

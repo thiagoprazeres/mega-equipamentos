@@ -1,25 +1,28 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { LucideArrowLeft as ArrowLeft, LucidePencil as Pencil, LucideReceiptText as ReceiptText, LucideUserRound as UserRound, LucideDynamicIcon } from "@lucide/angular";
+import { LucideArrowLeft as ArrowLeft, LucidePencil as Pencil, LucideReceiptText as ReceiptText, LucideDynamicIcon } from '@lucide/angular';
+import { ButtonModule } from 'primeng/button';
+import { Message } from 'primeng/message';
+import { Tag } from 'primeng/tag';
 
-import type { CatalogStatus } from '../../../../../../packages/catalogo/equipamento';
 import type { EquipamentoCategoria } from '../../../../../../packages/catalogo/equipamento-categoria';
-import { leadOriginLabel, type Lead, type LeadOrigin } from '../../interfaces/lead';
+import { leadOriginLabel, leadStageLabel, type Lead, type LeadOrigin } from '../../interfaces/lead';
 import { CatalogService } from '../../services/catalog.service';
 import { LeadService } from '../../services/lead.service';
 
 @Component({
   selector: 'app-gestor-lead-detalhe',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideDynamicIcon],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon, ButtonModule, Message, Tag],
   templateUrl: './gestor-lead-detalhe.html',
+  styleUrl: './gestor-lead-detalhe.css',
 })
 export class GestorLeadDetalhePage implements OnInit {
   protected readonly ArrowLeft = ArrowLeft;
   protected readonly Pencil = Pencil;
   protected readonly ReceiptText = ReceiptText;
-  protected readonly UserRound = UserRound;
+  protected readonly stageLabel = leadStageLabel;
 
   protected lead: Lead | null = null;
   protected interestCategories: EquipamentoCategoria[] = [];
@@ -56,10 +59,6 @@ export class GestorLeadDetalhePage implements OnInit {
     }
   }
 
-  protected customerCode(lead: Lead): string {
-    return lead.customerId ? `#${lead.customerId}` : '-';
-  }
-
   protected formatDateTime(value?: string | Date): string {
     if (!value) {
       return '-';
@@ -68,11 +67,8 @@ export class GestorLeadDetalhePage implements OnInit {
     return new Intl.DateTimeFormat('pt-BR', {
       dateStyle: 'short',
       timeStyle: 'short',
+      timeZone: 'America/Recife',
     }).format(new Date(value));
-  }
-
-  protected leadContact(lead: Lead): string {
-    return lead.whatsapp || lead.phone || lead.email || '-';
   }
 
   protected leadInterestGroup(lead: Lead): string {
@@ -86,10 +82,6 @@ export class GestorLeadDetalhePage implements OnInit {
 
   protected leadOrigin(value?: LeadOrigin): string {
     return leadOriginLabel(value);
-  }
-
-  protected statusLabel(status?: CatalogStatus): string {
-    return status === 'archived' ? 'Arquivado' : 'Ativo';
   }
 
   protected value(value?: string | number | null): string {

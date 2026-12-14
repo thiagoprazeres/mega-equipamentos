@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   LucideBox as Box,
@@ -13,6 +13,9 @@ import {
 } from "@lucide/angular";
 
 import { AuthService } from '../../services/auth.service';
+import { SupabaseClientService } from '../../services/supabase-client.service';
+
+declare const MEGA_LOCAL_PREVIEW: boolean | undefined;
 
 const LOGIN_DESTINATION_KEY = 'gestor-login-destination';
 
@@ -23,6 +26,7 @@ const LOGIN_DESTINATION_KEY = 'gestor-login-destination';
   templateUrl: './gestor-login.html',
 })
 export class GestorLoginPage implements OnInit {
+  private readonly changeDetector = inject(ChangeDetectorRef);
   protected readonly Box = Box;
   protected readonly ExternalLink = ExternalLink;
   protected readonly FilePenLine = FilePenLine;
@@ -33,12 +37,36 @@ export class GestorLoginPage implements OnInit {
 
   protected loading = false;
   protected errorMessage = '';
+  protected readonly localPreview = typeof MEGA_LOCAL_PREVIEW !== 'undefined' && MEGA_LOCAL_PREVIEW
+    && globalThis.location?.origin === 'http://127.0.0.1:8788';
+  protected localLinkSent = false;
 
   constructor(
     private readonly authService: AuthService,
+    private readonly supabase: SupabaseClientService,
     private readonly router: Router,
     private readonly route: ActivatedRoute
   ) {}
+
+  protected async requestLocalLink() {
+    if (!this.localPreview || this.loading) return;
+    this.loading = true;
+    this.errorMessage = '';
+    try {
+      sessionStorage.setItem(LOGIN_DESTINATION_KEY, this.getDestination(false));
+      const { error } = await withTimeout(this.supabase.requireClient().then((client) =>
+        client.auth.signInWithOtp({ email: 'equipe@example.test',
+          options: { emailRedirectTo: location.origin + '/gestor/login' } }),
+      ), 10000);
+      if (error) throw error;
+      this.localLinkSent = true;
+    } catch {
+      this.errorMessage = 'Falha ao enviar o link para a caixa local.';
+    } finally {
+      this.loading = false;
+      this.changeDetector.markForCheck();
+    }
+  }
 
   async ngOnInit() {
     this.errorMessage = '';

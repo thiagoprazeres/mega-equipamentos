@@ -1,0 +1,17 @@
+.lead-editor { max-width: 64rem; margin: auto; padding: 2rem 1.25rem; color: #182c39; }
+.back, footer { display: flex; align-items: center; gap: .5rem; }
+.back { color: #075e70; width: fit-content; }
+h1 { font-size: 1.875rem; font-weight: 700; margin: .75rem 0 1.5rem; overflow-wrap: anywhere; }
+fieldset, details, section { border: 0; border-bottom: 1px solid #cedae0; padding: 0 0 1.5rem; margin: 0 0 1.5rem; min-width: 0; }
+legend, summary, h2 { font-weight: 700; font-size: 1.125rem; margin-bottom: 1rem; }
+summary { cursor: pointer; }
+.fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem 1.5rem; }
+label, .field { display: grid; gap: .35rem; min-width: 0; }
+label, dt { font-size: .875rem; font-weight: 600; }
+.wide { grid-column: 1 / -1; }
+dd { overflow-wrap: anywhere; }
+.document-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); gap: .75rem 1.5rem; }
+.document-fields + .document-fields { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid #cedae0; }
+footer { justify-content: flex-end; }
+[role=alert] { color: #95291f; margin: 1rem 0; }
+@media (max-width: 40rem) { .fields { grid-template-columns: minmax(0,1fr); } }

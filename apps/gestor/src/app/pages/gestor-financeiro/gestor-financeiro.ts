@@ -114,7 +114,19 @@ export class GestorFinanceiroPage implements OnInit {
     private readonly router: Router
   ) {}
 
+  protected heading = 'Financeiro';
   async ngOnInit() {
+    const path = this.router.url.split(/[?#]/)[0];
+    if (path.endsWith('/contas-a-pagar')) {
+      this.heading = 'Contas a pagar';
+      this.selectedType = 'expense';
+      this.selectedStatus = 'pending';
+    } else if (path.endsWith('/categorias')) {
+      this.heading = 'Categorias';
+      this.viewMode = 'categories';
+    } else if (path.endsWith('/lancamentos')) {
+      this.heading = 'Lançamentos';
+    }
     if (isBrowserRuntime()) {
       await this.loadPageData();
     }
@@ -164,8 +176,7 @@ export class GestorFinanceiroPage implements OnInit {
   }
 
   protected setViewMode(viewMode: FinanceViewMode) {
-    this.viewMode = viewMode;
-    this.query = '';
+    void this.router.navigateByUrl(viewMode === 'entries' ? '/financeiro/lancamentos' : '/financeiro/categorias');
   }
 
   protected setType(type: FinancialEntryType | 'all') {

@@ -1,0 +1,18 @@
+{
+  "project_id": "mega-gestor-preview",
+  "api": { "port": 55421 },
+  "db": {
+    "port": 55422,
+    "shadow_port": 55420,
+    "major_version": 17
+  },
+  "studio": { "enabled": false },
+  "local_smtp": { "enabled": true, "port": 55424 },
+  "auth": {
+    "site_url": "http://127.0.0.1:8788",
+    "additional_redirect_urls": ["http://127.0.0.1:8788/gestor/login"],
+    "email": { "enable_confirmations": true }
+  },
+  "analytics": { "enabled": false },
+  "edge_runtime": { "enabled": false }
+}

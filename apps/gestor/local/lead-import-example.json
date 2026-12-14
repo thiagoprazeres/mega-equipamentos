@@ -1,0 +1,19 @@
+{
+  "sourceId": "preview-exemplo",
+  "sheet": "LEAD",
+  "batchId": "26939b74-0161-479e-908b-786039767402",
+  "rows": [
+    {
+      "key": "6f6303b5-b42a-476e-b72a-1b217996efea",
+      "sourceRow": 8, "name": "Obras Exemplo", "contactName": "Contato A",
+      "attendedOn": "2026-10-05", "closedOn": "2026-10-02", "stage": "Em contato",
+      "owner": "Equipe antiga", "interest": "Andaime ou escora", "reference": "LEG-145", "amountCents": 20500
+    },
+    {
+      "key": "d79031ac-94e3-42bd-bcfa-5359e15cbc17",
+      "sourceRow": 9, "name": "Obras Exemplo", "contactName": "Contato A",
+      "attendedOn": "2026-11-10", "closedOn": "2026-11-12", "stage": "Em contato",
+      "interest": "Compactador", "reference": "LEG-201"
+    }
+  ]
+}

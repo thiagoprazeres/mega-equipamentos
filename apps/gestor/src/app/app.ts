@@ -9,7 +9,7 @@ import { GestorNavComponent } from './components/gestor-nav/gestor-nav';
   selector: 'app-root',
   templateUrl: './app.html',
   styleUrl: './app.css',
-  imports: [GestorNavComponent, RouterLink, RouterOutlet, LucideDynamicIcon]
+  imports: [GestorNavComponent, RouterOutlet, LucideDynamicIcon]
 })
 export class App {
   protected readonly title = signal('mega-gestor-rental');

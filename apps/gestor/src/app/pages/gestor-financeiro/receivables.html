@@ -1,0 +1,158 @@
+<main class="mx-auto grid max-w-7xl gap-5 px-4 py-7 sm:px-6">
+  <a pButton variant="text" routerLink="/financeiro" class="w-fit">
+    <svg [lucideIcon]="back" class="size-4" aria-hidden="true"></svg> Financeiro
+  </a>
+  <header class="flex flex-wrap items-end justify-between gap-3">
+    <h1>Contas a receber</h1>
+    <a pButton variant="outlined" routerLink="/recebimentos">Confirmar recebimento</a>
+    @if (!loading() && !failed()) {
+      <div class="balance">Saldo conciliado em aberto<strong>{{ balance() / 100 | currency:'BRL' }}</strong></div>
+    }
+  </header>
+  @if (loading()) {
+    <p role="status">Carregando parcelas…</p>
+  } @else if (failed()) {
+    <div role="alert">Não foi possível carregar as parcelas. <button pButton variant="text" (click)="load()">Tentar novamente</button></div>
+  } @else {
+    <div class="switch" role="group" aria-label="Situação das parcelas">
+      @for (tab of tabs(); track tab.key) {
+        <button type="button" [attr.aria-pressed]="kind() === tab.key" (click)="select(tab.key)">
+          {{ tab.title }} <span>{{ groups()[tab.key].length }}</span>
+        </button>
+      }
+    </div>
+    @if (kind() === 'review') {
+      <p class="notice">Linhas em revisão não entram no saldo. Um agrupamento pode incluir várias linhas de Entradas.</p>
+    }
+    @if (feedback()) { <p role="status">{{ feedback() }}</p> }
+    <div class="flex flex-wrap items-center gap-3">
+      <input type="search" pInputText class="w-full max-w-md" placeholder="Cliente, contrato ou linha da planilha"
+        aria-label="Buscar parcelas" #search [value]="query()" (input)="query.set(search.value); first.set(0)">
+      @if (kind() === 'review') {
+        <select aria-label="Aba de origem" #sheet [value]="source()" (change)="source.set(sheet.value); first.set(0)">
+          <option value="">Todas as origens</option>
+          <option value="ATRASADOS">Atrasados</option>
+          <option value="ENTRADAS">Entradas</option>
+        </select>
+      }
+      <span aria-live="polite">{{ visible().length }} de {{ groups()[kind()].length }} registros</span>
+    </div>
+    <div class="min-w-0">
+      <p-table [value]="visible()" [scrollable]="true" size="small" [rowHover]="true"
+        [paginator]="visible().length > 15" [rows]="15" [first]="first()" (firstChange)="first.set($event ?? 0)"
+        [tableStyle]="{'min-width': kind() === 'open' ? '59rem' : '72rem'}">
+        <ng-template #header>
+          <tr>
+            @if (kind() === 'review') { <th>Ação</th> }
+            <th pSortableColumn="customer">Cliente <p-sort-icon field="customer"/></th>
+            <th pSortableColumn="contract">Contrato <p-sort-icon field="contract"/></th>
+            <th pSortableColumn="dueDate">Vencimento <p-sort-icon field="dueDate"/></th>
+            <th pSortableColumn="amountCents">Valor original <p-sort-icon field="amountCents"/></th>
+            <th pSortableColumn="sourceRow">Origem <p-sort-icon field="sourceRow"/></th>
+            <th>{{ kind() === 'open' ? 'Situação' : 'Conferência' }}</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            @if (kind() === 'review') {
+              <td><button pButton size="small" variant="outlined" (click)="review(row)"
+                [attr.aria-label]="'Revisar ' + row.source + ' ' + row.sourceRow">Revisar</button></td>
+            }
+            <td>
+              @if (row.customerId) {
+                <a [routerLink]="['/clientes', row.customerId]">{{ row.customer }}</a>
+              } @else { {{ row.customer || '—' }} }
+            </td>
+            <td>{{ row.contract || '—' }}</td>
+            <td>{{ row.dueDate | date:'dd/MM/yyyy' }}</td>
+            <td class="money">{{ row.amountCents / 100 | currency:'BRL' }}</td>
+            <td>{{ row.source === 'ATRASADOS' ? 'Atrasados' : 'Entradas' }} · {{ row.sourceRow }}
+              @if (row.related) { <small>Entradas · {{ row.related }}</small> }
+            </td>
+            <td>
+              @if (row.kind === 'open') {
+                <strong [class.overdue]="row.dueDate < today">{{ row.dueDate < today ? 'Vencida' : 'Em aberto' }}</strong>
+                @if (row.details) { <small>{{row.details}}</small> }
+              } @else {
+                @if (row.suggestion; as hint) {
+                  <strong>{{ hint.customer || 'Sem cliente identificado' }} @if (hint.number) { · {{ hint.number }} }</strong>
+                  <small>{{ hint.evidence }}</small>
+                } @else { <strong>{{ row.reason }}</strong><small>{{ row.details }}</small> }
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage><tr><td [attr.colspan]="kind() === 'review' ? 7 : 6">Nenhum registro encontrado.</td></tr></ng-template>
+      </p-table>
+    </div>
+  }
+</main>
+
+<p-dialog header="Revisar parcela" [visible]="!!target()" [modal]="true" [closable]="!saving()"
+  [closeOnEscape]="!saving()" (visibleChange)="!$event && target.set(null)"
+  [style]="{width:'35rem', maxWidth:'95vw'}">
+  @if (target(); as row) {
+    <div class="review-fields">
+      <div>
+        <small>{{ row.source }} · Linha {{row.sourceRow}} · Contrato {{row.contract || '—'}}</small>
+        <strong>{{ row.customer }}</strong>
+        <p>{{ row.amountCents / 100 | currency:'BRL' }} · Vencimento {{ row.dueDate | date:'dd/MM/yyyy' }}</p>
+      </div>
+      @if (row.suggestion; as hint) {
+        <div class="suggestion">
+          <small>Sugestão para conferência</small>
+          <strong>{{hint.customer || 'Sem cliente identificado'}} @if (hint.number) { · Contrato {{hint.number}} }</strong>
+          @if (hint.number) {
+            <p>Total do contrato: {{ (hint.total ?? 0) / 100 | currency:'BRL' }} · Vencimento: {{ (hint.due | date:'dd/MM/yyyy') || 'Não informado' }}</p>
+          }
+          <p class="notice">{{hint.evidence}}</p>
+        </div>
+      } @else { <p class="notice">{{row.reason}}. {{row.details}}</p> }
+      @if (row.related?.includes(',')) {
+        <strong>Parcelas de Entradas</strong>
+        @for (part of components(); track part.sourceRow) {
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p>Linha {{part.sourceRow}} · {{part.contract}} · {{part.amountCents / 100 | currency:'BRL'}}</p>
+            @if (part.kind === 'review') {
+              <button pButton size="small" variant="outlined" (click)="review(part)">Revisar parcela</button>
+            } @else { <strong>{{part.kind === 'paid' ? 'Paga' : 'Em aberto'}}</strong> }
+          </div>
+        }
+      } @else if (!row.amountCents) {
+        <p role="alert">O valor é zero. Corrija a parcela na origem antes de confirmar.</p>
+      } @else {
+        <div><label for="client">Cliente</label>
+          <p-select inputId="client" [options]="customers()" optionLabel="label" optionValue="id"
+            [filter]="true" filterBy="label,digits" [showClear]="true" [loading]="fetching()" appendTo="body"
+            placeholder="Nome ou CPF/CNPJ" [ngModel]="customerId()" fluid
+            (ngModelChange)="customerId.set($event); contract.set(null); outcome.set(null)" />
+        </div>
+        <div><label for="contract">Contrato</label>
+          <p-select inputId="contract" [options]="contracts()" optionLabel="label" dataKey="id" [filter]="true" filterBy="label,digits"
+            [ngModel]="contract()" [loading]="fetching()" placeholder="Número do contrato" appendTo="body" fluid
+            (ngModelChange)="contract.set($event); customerId.set($event.customerId); outcome.set(null)" />
+        </div>
+        @if (!fetching() && customerId() && !contracts().length) {
+          <p class="notice">Nenhum contrato disponível para o cliente selecionado.</p>
+        }
+        @if (contract(); as linked) {
+          <p>Vincular a <strong>{{linked.customer}}</strong> · Contrato <strong>{{linked.number}}</strong></p>
+        }
+        <fieldset class="flex flex-wrap gap-5">
+          <legend>Situação confirmada</legend>
+          <label><input type="radio" name="outcome" [checked]="outcome() === 'open'" (change)="outcome.set('open')"> Em aberto</label>
+          <label><input type="radio" name="outcome" [checked]="outcome() === 'paid'" (change)="outcome.set('paid')"> Paga</label>
+        </fieldset>
+        <label>Observação (opcional)<input pInputText fluid maxlength="500" [(ngModel)]="note"></label>
+      }
+      @if (error()) { <p role="alert">{{error()}}</p> }
+    </div>
+  }
+  <ng-template #footer>
+    <p-button label="Cancelar" severity="secondary" variant="text" [disabled]="saving()" (onClick)="target.set(null)" />
+    @if (target()?.amountCents && !target()?.related?.includes(',')) {
+      <p-button [label]="outcome() === 'paid' ? 'Confirmar como paga' : outcome() ? 'Confirmar em aberto' : 'Confirmar'"
+        [disabled]="!contract() || !outcome()" [loading]="saving()" (onClick)="confirm()" />
+    }
+  </ng-template>
+</p-dialog>

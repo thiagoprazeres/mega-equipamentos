@@ -1,126 +1,91 @@
-<section class="min-h-[80vh] bg-base-200 px-3 py-8">
-  <div class="mx-auto max-w-4xl space-y-6">
-    <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-      <div class="space-y-3">
-        <a class="btn btn-ghost w-fit" routerLink="/leads">
-          <svg [lucideIcon]="ArrowLeft" class="h-4 w-4"></svg>
-          Leads
-        </a>
-        <div>
-          <p class="text-sm uppercase tracking-[0.2em] text-primary/70">Área gestora</p>
-          <h1 class="text-3xl font-extrabold text-primary md:text-4xl">{{ pageTitle }}</h1>
-          <p class="mt-1 text-sm text-base-content/65">
-            Leads podem virar orçamento, cliente e contrato sem perder o histórico comercial.
-          </p>
-        </div>
-      </div>
-    </div>
-
-    @if (errorMessage) {
-      <div class="alert alert-error">{{ errorMessage }}</div>
-    }
-
-    @if (successMessage) {
-      <div class="alert alert-success">{{ successMessage }}</div>
-    }
-
-    @if (loading) {
-      <div class="flex justify-center py-16">
-        <span class="loading loading-spinner loading-lg text-primary"></span>
-      </div>
-    } @else if (loadFailed) {
-      <div class="rounded-box border border-base-300 bg-base-100 p-6">
-        <a class="btn btn-primary" routerLink="/leads">Voltar para leads</a>
-      </div>
-    } @else {
-      <form class="space-y-6 rounded-box border border-base-300 bg-base-100 p-5" [formGroup]="form" (submit)="saveLead()">
-        <div class="grid gap-4 md:grid-cols-2">
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold text-base-content/80">Nome</span>
-            <input class="input input-bordered w-full" formControlName="nome" />
-          </label>
-
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold text-base-content/80">CPF/CNPJ</span>
-            <input class="input input-bordered w-full" inputmode="numeric" formControlName="document" />
-          </label>
-
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold text-base-content/80">E-mail</span>
-            <input class="input input-bordered w-full" type="email" formControlName="email" />
-          </label>
-
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold text-base-content/80">Telefone</span>
-            <input class="input input-bordered w-full" inputmode="tel" formControlName="phone" />
-          </label>
-
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold text-base-content/80">WhatsApp</span>
-            <input class="input input-bordered w-full" inputmode="tel" formControlName="whatsapp" />
-          </label>
-
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold text-base-content/80">Origem</span>
-            <select class="select select-bordered w-full" formControlName="origin">
-              @for (option of originOptions; track option.value) {
-                <option [ngValue]="option.value">{{ option.label }}</option>
-              }
-            </select>
-          </label>
-
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold text-base-content/80">Grupo de interesse</span>
-            <select class="select select-bordered w-full" formControlName="interestCategoryId">
-              <option [ngValue]="0">Não informado</option>
-              @for (category of interestCategories; track category.id) {
-                <option [ngValue]="category.id">{{ category.nome }}</option>
-              }
-            </select>
-          </label>
-
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold text-base-content/80">CEP</span>
-            <input class="input input-bordered w-full" inputmode="numeric" formControlName="zipCode" />
-          </label>
-
-          <label class="flex flex-col gap-1.5 md:col-span-2">
-            <span class="text-sm font-semibold text-base-content/80">Endereço</span>
-            <input class="input input-bordered w-full" formControlName="address" />
-          </label>
-
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold text-base-content/80">Cidade</span>
-            <input class="input input-bordered w-full" formControlName="city" />
-          </label>
-
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold text-base-content/80">UF</span>
-            <select class="select select-bordered w-full" formControlName="state">
-              @for (state of stateOptions; track state) {
-                <option [value]="state">{{ state }}</option>
-              }
-            </select>
-          </label>
-
-          <label class="flex flex-col gap-1.5 md:col-span-2">
-            <span class="text-sm font-semibold text-base-content/80">Observações</span>
-            <textarea class="textarea textarea-bordered h-28 w-full" formControlName="notes"></textarea>
-          </label>
-        </div>
-
-        <div class="flex flex-wrap justify-end gap-2">
-          <a class="btn btn-ghost" routerLink="/leads">Cancelar</a>
-          <button class="btn btn-primary" type="submit" [disabled]="saving">
-            @if (saving) {
-              <span class="loading loading-spinner loading-sm"></span>
-            } @else {
-              <svg [lucideIcon]="Save" class="h-4 w-4"></svg>
+<main class="lead-editor">
+  <a routerLink="/leads" class="back"><svg [lucideIcon]="ArrowLeft" class="size-4"></svg> Leads</a>
+  <h1>{{pageTitle}}</h1>
+  @if (loading) { <p role="status">Carregando cadastro…</p> }
+  @else if (loadFailed) { <p role="alert">{{errorMessage}}</p> }
+  @else {
+    <form [formGroup]="form" (ngSubmit)="saveLead()">
+      <fieldset><legend>Identificação</legend>
+        <label for="person">Pessoa ou empresa cadastrada</label>
+        <p-select inputId="person" formControlName="customerId" [options]="people" optionLabel="label" optionValue="id"
+          [filter]="true" [showClear]="!editingLead" placeholder="Novo cadastro ou buscar por nome, documento ou código"
+          (onChange)="choosePerson($event.value)" fluid appendTo="body"/>
+        <div class="fields">
+        @if (person?.isCustomer) {
+          <a [routerLink]="['/clientes',person?.id]">{{person?.nome}} · Ver cliente</a>
+        } @else {
+        <label class="flex flex-col gap-1.5">Tipo de pessoa
+          <select class="select select-bordered w-full" formControlName="personType">
+            <option [ngValue]="null">A identificar</option>
+            <option value="PF">PF · Pessoa física</option>
+            <option value="PJ">PJ · Pessoa jurídica</option>
+          </select>
+        </label>
+        <label>{{ form.controls.personType.value === 'PJ' ? 'Razão social' : form.controls.personType.value === 'PF' ? 'Nome completo' : 'Nome ou razão social' }} *<input pInputText type="text" formControlName="nome" required/></label>
+        }
+        @if (person?.contacts?.length) {
+          <label>Contato cadastrado<select formControlName="contactId" (change)="form.controls.contactName.setValue('')">
+            <option [ngValue]="null">Outro contato</option>
+            @for (contact of person?.contacts; track contact.id) {
+              <option [ngValue]="contact.id">{{contact.name}}</option>
             }
-            Salvar
-          </button>
-        </div>
-      </form>
-    }
-  </div>
-</section>
+          </select></label>
+        }
+        @if (!form.controls.contactId.value) {
+          <label>Nome do contato<input pInputText type="text" formControlName="contactName" /></label>
+        }
+<label>CPF/CNPJ<input pInputText type="text" formControlName="document" /></label>
+<label>E-mail<input pInputText type="email" formControlName="email" /></label>
+<label>Telefone<input pInputText type="tel" formControlName="phone" /></label>
+<label>WhatsApp<input pInputText type="tel" formControlName="whatsapp" /></label></div></fieldset>
+      <fieldset><legend>Interesse no catálogo</legend><div class="fields"><div class="field"><label for="interestCategoryId">Grupo de interesse</label><p-select inputId="interestCategoryId" formControlName="interestCategoryId" [options]="interestCategories" optionLabel="nome" optionValue="id" [filter]="true" [showClear]="true" placeholder="Selecione a categoria" (onChange)="changeGroup()" fluid appendTo="body"/></div>
+<div class="field"><label for="equipmentIds">Equipamentos de interesse</label><p-multiselect inputId="equipmentIds" formControlName="equipmentIds" [options]="filteredEquipment" optionLabel="nome" optionValue="id" [filter]="true" [showClear]="true" placeholder="Selecione os equipamentos" fluid appendTo="body"/></div></div></fieldset>
+      <fieldset><legend>Negociação</legend><div class="fields"><div class="field"><label for="origin">Origem</label><p-select inputId="origin" formControlName="origin" [options]="originOptions" optionLabel="label" optionValue="value" fluid appendTo="body"/></div>
+<div class="field"><label for="stage">Etapa do funil</label><p-select inputId="stage" formControlName="stage" [options]="stages" optionLabel="label" optionValue="value" fluid appendTo="body"/></div>
+<label>Data de atendimento<input pInputText type="date" formControlName="attendedOn" /></label>
+@if (isClosed(form.controls.stage.value)) {
+  <label>Data de fechamento<input pInputText type="date" formControlName="closedOn" [attr.min]="form.controls.attendedOn.value || null"/></label>
+} @else {
+  <label>Retorno agendado<input pInputText type="date" formControlName="followUpOn"/></label>
+}
+@if (form.controls.stage.value === 'Perdido') {
+  <div class="field"><label for="lossReason">Motivo da perda</label><p-select inputId="lossReason" formControlName="lossReason" [options]="lossReasons" placeholder="Selecione o motivo" fluid appendTo="body"/></div>
+}
+<div class="field"><label for="ownerId">Responsável</label><p-select inputId="ownerId" formControlName="ownerId" [options]="owners" optionLabel="nome" optionValue="id" [filter]="true" [showClear]="true" placeholder="Não atribuído" fluid appendTo="body"/></div>
+<label class="wide">Observações<textarea pTextarea rows="3" formControlName="notes"></textarea></label></div></fieldset>
+      <details open><summary>Endereço</summary><div class="fields"><label>CEP<input pInputText type="text" formControlName="zipCode" /></label>
+<label>Endereço<input pInputText type="text" formControlName="address" /></label>
+<label>Cidade<input pInputText type="text" formControlName="city" /></label>
+<div class="field"><label for="state">UF</label><p-select inputId="state" formControlName="state" [options]="stateOptions"  fluid appendTo="body"/></div></div></details>
+      <section>
+        <h2>Documentos vinculados</h2>
+        @for (doc of editingLead?.documents; track $index) {
+          <dl class="document-fields">
+            <div><dt>Nº do orçamento</dt><dd>{{ doc.quoteNumber }}</dd></div>
+            <div><dt>Valor do orçamento</dt><dd>{{ doc.totalCents / 100 | currency:'BRL' }}</dd></div>
+            <div><dt>Nº do contrato</dt><dd>{{ doc.contractNumber || '—' }}</dd></div>
+          </dl>
+        } @empty {
+          <p>Nenhum orçamento ou contrato vinculado.</p>
+        }
+      </section>
+      @if (editingLead?.history; as h) {
+        <section><h2>Histórico da planilha</h2><dl class="fields">
+          <div><dt>Origem</dt><dd>{{ (h.sheetName + ' · linha ' + h.sourceRow) || '—' }}</dd></div>
+<div><dt>Interesse original</dt><dd>{{ (h.originalInterest) || '—' }}</dd></div>
+<div><dt>Responsável original</dt><dd>{{ (h.originalOwner) || '—' }}</dd></div>
+<div><dt>Etapa original</dt><dd>{{ (h.originalStage) || '—' }}</dd></div>
+<div><dt>Atendimento original</dt><dd>{{ (h.originalAttendedDate) || '—' }}</dd></div>
+<div><dt>Fechamento original</dt><dd>{{ (h.originalClosedDate) || '—' }}</dd></div>
+<div><dt>Referência histórica</dt><dd>{{ (h.originalReference) || '—' }}</dd></div>
+<div><dt>Valor histórico</dt><dd>{{ (h.originalAmountCents == null ? '—' : (h.originalAmountCents / 100 | currency:'BRL')) || '—' }}</dd></div>
+<div><dt>Orçamento confirmado</dt><dd>{{ (h.confirmedQuote) || '—' }}</dd></div>
+<div><dt>Contrato confirmado</dt><dd>{{ (h.confirmedContract) || '—' }}</dd></div>
+        </dl></section>
+      }
+      @if (errorMessage) { <p role="alert">{{errorMessage}}</p> }
+      <footer><a routerLink="/leads" pButton severity="secondary" variant="text">Cancelar</a>
+        <button pButton type="submit" [disabled]="saving"><svg [lucideIcon]="Save" class="size-4"></svg>{{saving ? 'Salvando…' : 'Salvar lead'}}</button></footer>
+    </form>
+  }
+</main>

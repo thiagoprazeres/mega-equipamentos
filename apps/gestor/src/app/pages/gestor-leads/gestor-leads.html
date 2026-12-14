@@ -1,291 +1,232 @@
-<section class="min-h-[80vh] bg-base-200 px-3 py-8">
-  <div class="mx-auto max-w-7xl space-y-6">
-    <header class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+<section class="leads-page min-h-[80vh] px-4 py-8 sm:px-6" aria-labelledby="leads-title">
+  <div class="mx-auto grid min-w-0 w-full gap-5">
+    <header class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p class="text-sm uppercase tracking-[0.2em] text-primary/70">Área gestora</p>
-        <h1 class="text-3xl font-extrabold text-primary md:text-4xl">Leads</h1>
+        <p class="leads-section">Comercial</p>
+        <h1 id="leads-title">Leads</h1>
       </div>
-      <div class="flex flex-wrap gap-2">
-        <a class="btn btn-primary" routerLink="/leads/novo">
-          <svg [lucideIcon]="Plus" class="h-4 w-4"></svg>
-          Novo lead
-        </a>
-      </div>
+      <a pButton routerLink="/leads/novo">
+        <svg [lucideIcon]="icons.Plus" class="size-4" aria-hidden="true"></svg>
+        <span pButtonLabel>Novo lead</span>
+      </a>
     </header>
-    @if (errorMessage) {
-      <div class="alert alert-error">{{ errorMessage }}</div>
+
+    @if (loadError()) {
+      <p-message severity="error">
+        <div class="flex flex-wrap items-center gap-3">
+          <span>{{ loadError() }}</span>
+          <button pButton type="button" variant="text" (click)="loadLeads()">Tentar novamente</button>
+        </div>
+      </p-message>
+    }
+    @if (feedback(); as message) {
+      <p-message [severity]="message.severity">{{ message.text }}</p-message>
     }
 
-    @if (successMessage) {
-      <div class="alert alert-success">{{ successMessage }}</div>
-    }
-
-    <section class="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
-      <label class="input input-bordered flex items-center gap-2">
-        <svg [lucideIcon]="Search" class="h-4 w-4 opacity-60"></svg>
-        <input
-          class="grow"
-          type="search"
-          placeholder="Buscar por código, nome, origem, grupo de interesse ou contato"
-          [value]="query"
-          (input)="query = $any($event.target).value"
-        />
-      </label>
-
-      <div role="tablist" class="tabs tabs-box w-fit">
-        <button
-          role="tab"
-          type="button"
-          class="tab"
-          [class.tab-active]="activeStatus === 'all'"
-          (click)="setStatus('all')"
-        >
-          Todos
-        </button>
-        <button
-          role="tab"
-          type="button"
-          class="tab"
-          [class.tab-active]="activeStatus === 'active'"
-          (click)="setStatus('active')"
-        >
-          Ativos
-        </button>
-        <button
-          role="tab"
-          type="button"
-          class="tab"
-          [class.tab-active]="activeStatus === 'archived'"
-          (click)="setStatus('archived')"
-        >
-          Arquivados
-        </button>
+    <section class="pipeline" aria-labelledby="pipeline-title">
+      <h2 id="pipeline-title">Funil comercial</h2>
+      <div class="stage-strip" role="group" aria-label="Filtrar por etapa">
+        <button type="button" [attr.aria-pressed]="!stageFilter()" (click)="stageFilter.set(''); first.set(0)">Todas <strong>{{ scopeCount() }}</strong></button>
+        @for (stage of funnel(); track stage.value) {
+          <button type="button" [attr.data-stage]="stage.value" [attr.aria-pressed]="stageFilter() === stage.value"
+            (click)="stageFilter.set(stage.value); first.set(0)">{{ stage.label }} <strong>{{ stage.count }}</strong></button>
+        }
       </div>
     </section>
-
-    <p class="text-sm text-base-content/60">
-      {{ filteredLeadsCount() }} de {{ leads.length }} lead(s)
-    </p>
-
-    @if (loading) {
-      <div class="flex justify-center py-16">
-        <span class="loading loading-spinner loading-lg text-primary"></span>
-      </div>
-    } @else {
-      <section class="rounded-box border border-base-300 bg-base-100">
-        <div class="overflow-x-auto">
-          <table class="table table-zebra">
-            <thead>
-              <tr>
-                <th>
-                  <button class="flex items-center gap-1 font-bold" type="button" (click)="setSort('code')">
-                    Código <span class="text-xs">{{ sortIndicator('code') }}</span>
-                  </button>
-                </th>
-                <th>
-                  <button class="flex items-center gap-1 font-bold" type="button" (click)="setSort('name')">
-                    Lead <span class="text-xs">{{ sortIndicator('name') }}</span>
-                  </button>
-                </th>
-                <th>
-                  <button class="flex items-center gap-1 font-bold" type="button" (click)="setSort('origin')">
-                    Origem <span class="text-xs">{{ sortIndicator('origin') }}</span>
-                  </button>
-                </th>
-                <th>
-                  <button class="flex items-center gap-1 font-bold" type="button" (click)="setSort('interest')">
-                    Grupo de interesse <span class="text-xs">{{ sortIndicator('interest') }}</span>
-                  </button>
-                </th>
-                <th>
-                  <button class="flex items-center gap-1 font-bold" type="button" (click)="setSort('contact')">
-                    Contato <span class="text-xs">{{ sortIndicator('contact') }}</span>
-                  </button>
-                </th>
-                <th>
-                  <button class="flex items-center gap-1 font-bold" type="button" (click)="setSort('status')">
-                    Status <span class="text-xs">{{ sortIndicator('status') }}</span>
-                  </button>
-                </th>
-                <th class="text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (lead of filteredLeads(); track lead.id) {
-                <tr>
-                  <td class="font-mono text-sm text-base-content/70">#{{ lead.id }}</td>
-                  <td>
-                    <div class="flex min-w-72 items-center gap-3">
-                      <div class="grid h-11 w-11 place-items-center rounded-box bg-primary/10 text-primary">
-                        <svg [lucideIcon]="UserRound" class="h-5 w-5"></svg>
-                      </div>
-                      <div>
-                        <p class="font-bold text-primary">{{ lead.nome }}</p>
-                        <p class="text-xs text-base-content/60">{{ lead.email || 'Sem e-mail' }}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td>{{ leadOriginLabel(lead.origin) }}</td>
-                  <td>{{ leadInterestGroup(lead) }}</td>
-                  <td>{{ leadContact(lead) }}</td>
-                  <td>
-                    <span class="badge" [class.badge-success]="lead.status !== 'archived'">
-                      {{ lead.status === 'archived' ? 'Arquivado' : 'Ativo' }}
-                    </span>
-                  </td>
-                  <td>
-                    <div class="flex justify-end gap-2">
-                      <a
-                        class="btn btn-square btn-ghost"
-                        title="Visualizar lead"
-                        aria-label="Visualizar lead"
-                        [routerLink]="['/leads', lead.id]"
-                      >
-                        <svg [lucideIcon]="Eye" class="h-4 w-4"></svg>
-                      </a>
-                      <a
-                        class="btn btn-square btn-ghost"
-                        title="Gerar orçamento"
-                        aria-label="Gerar orçamento"
-                        [routerLink]="['/orcamentos/novo']"
-                        [queryParams]="{ leadId: lead.id }"
-                      >
-                        <svg [lucideIcon]="ReceiptText" class="h-4 w-4"></svg>
-                      </a>
-                      <a
-                        class="btn btn-square btn-ghost"
-                        title="Editar lead"
-                        aria-label="Editar lead"
-                        [routerLink]="['/leads', lead.id, 'editar']"
-                      >
-                        <svg [lucideIcon]="Pencil" class="h-4 w-4"></svg>
-                      </a>
-                      @if (lead.status === 'archived') {
-                        <button class="btn btn-square btn-ghost" type="button" (click)="restore(lead)">
-                          <svg [lucideIcon]="RotateCcw" class="h-4 w-4"></svg>
-                        </button>
-                      } @else {
-                        <button class="btn btn-square btn-ghost" type="button" (click)="archive(lead)">
-                          <svg [lucideIcon]="Archive" class="h-4 w-4"></svg>
-                        </button>
-                      }
-                    </div>
-                  </td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td colspan="7" class="py-10 text-center text-base-content/60">
-                    Nenhum lead encontrado.
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+    <div class="leads-list min-w-0">
+      <div class="flex flex-wrap items-end gap-4 p-4">
+        <div class="grid min-w-0 gap-2">
+          <label class="filter-label" for="lead-search">Buscar leads</label>
+          <p-iconfield>
+            <p-inputicon>
+              <svg [lucideIcon]="icons.Search" class="size-4" aria-hidden="true"></svg>
+            </p-inputicon>
+            <input
+              pInputText id="lead-search" type="search" fluid
+              placeholder="Empresa, nome, documento ou orçamento"
+              [value]="query()" (input)="setQuery(search.value)" #search
+            />
+          </p-iconfield>
         </div>
-      </section>
-    }
+        <div class="grid min-w-0 gap-2">
+          <label class="filter-label" for="owner-filter">Responsável</label>
+          <select id="owner-filter" #owner (change)="ownerFilter.set(owner.value); first.set(0)">
+            <option value="">Todos</option>
+            @for (name of owners(); track name) { <option [value]="name">{{ name }}</option> }
+          </select>
+        </div>
+        <label class="due-filter"><input type="checkbox" [checked]="dueOnly()" (change)="dueOnly.set(!dueOnly()); first.set(0)"/> Retornos até hoje</label>
+        <div role="group" aria-label="Visualização" class="view-toggle">
+          <button type="button" [attr.aria-pressed]="viewMode() === 'table'" (click)="viewMode.set('table')"><svg [lucideIcon]="icons.Grid" class="size-4" aria-hidden="true"></svg>Tabela</button>
+          <button type="button" [attr.aria-pressed]="viewMode() === 'board'" (click)="viewMode.set('board')"><svg [lucideIcon]="icons.Board" class="size-4" aria-hidden="true"></svg>Quadro</button>
+        </div>
+      </div>
+
+      @if (viewMode() === 'board') {
+        <div class="board" aria-label="Quadro de negociações" tabindex="0">
+          @for (lane of lanes(); track lane.value) {
+            <section class="lane">
+              <h3>{{lane.label}} <span>{{lane.count}}</span></h3>
+              @for (lead of lane.cards; track lead.id) {
+                <article class="opportunity">
+                  <a [routerLink]="['/leads',lead.id]" class="lead-name">{{lead.nome}}</a>
+                  @if (lead.contactName) { <p>{{lead.contactName}}</p> }
+                  <p>{{lead.interest}}</p>
+                  <small>{{lead.ownerName || 'Sem responsável'}}</small>
+                  @if (lead.followUpOn) { <small [class.return-due]="isDue(lead)">Retorno: {{lead.followUpOn.split('-').reverse().join('/')}}</small> }
+                  @if (lead.status !== 'archived') {
+                    <button type="button" class="stage-edit" [attr.aria-label]="'Movimentar ' + lead.nome" (click)="openMove(lead)">
+                      <svg [lucideIcon]="icons.ChangeStage" class="size-4" aria-hidden="true"></svg>Movimentar
+                    </button>
+                  }
+                </article>
+              } @empty { <p class="lane-empty">{{loading() ? 'Carregando…' : 'Sem negociações'}}</p> }
+              @if (lane.count > lane.cards.length) {
+                <button pButton variant="text" size="small" type="button" (click)="moreCards(lane.value)">Mostrar mais</button>
+              }
+            </section>
+          }
+        </div>
+      } @else {
+      <p-table
+        [value]="filteredLeads()" dataKey="id" size="small" [rowHover]="true"
+        [loading]="loading()" [scrollable]="true"
+        [tableStyle]="{ width: '100%', 'min-width': '151rem', 'table-layout': 'fixed' }"
+        sortField="newest" [sortOrder]="-1"
+        [paginator]="filteredLeads().length > 20" [rows]="20"
+        [first]="first()" (firstChange)="first.set($event ?? 0)"
+      >
+        <ng-template #header>
+          <tr>
+            <th pSortableColumn="attendedOn">Atendimento <p-sort-icon field="attendedOn" /></th>
+            <th pSortableColumn="nome">Pessoa ou empresa <p-sort-icon field="nome" /></th>
+            <th pSortableColumn="contactName">Contato <p-sort-icon field="contactName" /></th>
+            <th class="phone-heading" pSortableColumn="contact">Telefone <p-sort-icon field="contact" /></th>
+            <th pSortableColumn="email">E-mail <p-sort-icon field="email" /></th>
+            <th class="origin-heading" pSortableColumn="originLabel">Origem <p-sort-icon field="originLabel" /></th>
+            <th class="interest-heading" pSortableColumn="interest">Interesse <p-sort-icon field="interest" /></th>
+            <th style="width:14rem" pSortableColumn="stage">Etapa do funil <p-sort-icon field="stage" /></th>
+            <th pSortableColumn="followUpOn">Retorno <p-sort-icon field="followUpOn" /></th><th>Responsável</th><th>Fechamento</th>
+            <th style="width:11rem">Nº do orçamento</th>
+            <th style="width:11rem">Valor do orçamento</th>
+            <th style="width:10rem">Nº do contrato</th>
+            <th class="actions-heading">Ações</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-lead>
+          <tr>
+            <td>{{ lead.attendedOn ? lead.attendedOn.split('-').reverse().join('/') : '—' }}</td>
+            <td>
+              <a class="lead-name cell-text" [title]="lead.nome" [routerLink]="['/leads', lead.id]">{{ lead.nome }}</a>
+              <small>{{ lead.personType || 'A identificar' }}</small>
+            </td>
+            <td><span class="cell-text" [title]="lead.contactName || ''">{{ lead.contactName || '—' }}</span></td>
+            <td class="lead-contact"><span class="cell-text" [title]="lead.contact">{{ lead.contact || '—' }}</span></td>
+            <td><span class="cell-text" [title]="lead.email || ''">{{ lead.email || '—' }}</span></td>
+            <td><span class="cell-text" [title]="lead.originLabel">{{ lead.originLabel }}</span></td>
+            <td><span class="cell-text" [title]="lead.interest">{{ lead.interest }}</span></td>
+            <td>
+              <button type="button" class="stage-edit" [disabled]="lead.status === 'archived'"
+                [attr.aria-label]="'Movimentar ' + lead.nome" (click)="openMove(lead)">
+                <p-tag [severity]="lead.stage === 'Fechado' ? 'success' : lead.stage === 'Perdido' ? 'danger' : 'secondary'"
+                  [value]="stageLabel(lead.stage)" />
+                @if (lead.status !== 'archived') { <svg [lucideIcon]="icons.ChangeStage" class="size-4" aria-hidden="true"></svg> }
+              </button>
+            </td>
+            <td>
+              <span [class.return-due]="isDue(lead)">{{ lead.followUpOn ? lead.followUpOn.split('-').reverse().join('/') : '—' }}</span>
+            </td>
+            <td><span class="cell-text" [title]="lead.ownerName || ''">{{lead.ownerName || '—'}}</span></td>
+            <td>{{lead.closedOn ? lead.closedOn.split('-').reverse().join('/') : '—'}}</td>
+            <td><span class="cell-text" [title]="lead.quoteNumbers || ''">{{ lead.quoteNumbers || '—' }}</span></td>
+            <td><span class="cell-text" [title]="lead.quoteValues || ''">{{ lead.quoteValues || '—' }}</span></td>
+            <td><span class="cell-text" [title]="lead.contractNumbers || ''">{{ lead.contractNumbers || '—' }}</span></td>
+            <td>
+              <div class="row-actions flex items-center justify-end">
+                <a pButton variant="text" size="small" [routerLink]="['/leads', lead.id]"
+                   pTooltip="Visualizar" [attr.aria-label]="'Visualizar ' + lead.nome">
+                  <svg [lucideIcon]="icons.Eye" class="size-4" aria-hidden="true"></svg>
+                </a>
+                <a pButton variant="text" size="small" routerLink="/orcamentos/novo"
+                   [queryParams]="{ leadId: lead.id }" pTooltip="Gerar orçamento"
+                   [attr.aria-label]="'Gerar orçamento para ' + lead.nome">
+                  <svg [lucideIcon]="icons.ReceiptText" class="size-4" aria-hidden="true"></svg>
+                </a>
+                <a pButton variant="text" size="small" [routerLink]="['/leads', lead.id, 'editar']"
+                   pTooltip="Editar" [attr.aria-label]="'Editar ' + lead.nome">
+                  <svg [lucideIcon]="icons.Pencil" class="size-4" aria-hidden="true"></svg>
+                </a>
+                @if (lead.status === 'archived') {
+                  <button pButton variant="text" size="small" type="button" pTooltip="Restaurar"
+                          [disabled]="updating()" [attr.aria-label]="'Restaurar ' + lead.nome"
+                          (click)="updateStatus(lead, 'active')">
+                    <svg [lucideIcon]="icons.RotateCcw" class="size-4" aria-hidden="true"></svg>
+                  </button>
+                } @else {
+                  <button pButton variant="text" size="small" type="button" pTooltip="Arquivar"
+                          [disabled]="updating()" [attr.aria-label]="'Arquivar ' + lead.nome"
+                          (click)="archiveTarget.set(lead)">
+                    <svg [lucideIcon]="icons.Archive" class="size-4" aria-hidden="true"></svg>
+                  </button>
+                }
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          @if (!loading() && !loadError()) {
+            <tr><td colspan="15" class="empty-state">Nenhum lead encontrado.</td></tr>
+          }
+        </ng-template>
+      </p-table>
+      }
+      <p class="lead-count px-4 py-3" aria-live="polite">
+        {{ loading() ? 'Carregando leads…' : filteredLeads().length + ' de ' + totalLeads() + ' leads' }}
+        <button pButton type="button" variant="text" size="small"
+          (click)="setStatus(status() === 'archived' ? 'active' : 'archived')">
+          {{ status() === 'archived' ? 'Voltar ao funil' : 'Ver arquivados' }}
+        </button>
+      </p>
+    </div>
   </div>
 </section>
 
-<dialog class="modal" [open]="modalOpen">
-  <div class="modal-box max-w-4xl">
-    <div class="flex items-start justify-between gap-4">
-      <div>
-        <h2 class="text-2xl font-extrabold text-primary">
-          {{ editingLead ? 'Editar lead' : 'Novo lead' }}
-        </h2>
-      </div>
-      <button class="btn btn-square btn-ghost" type="button" (click)="closeModal()">
-        <svg [lucideIcon]="X" class="h-5 w-5"></svg>
-      </button>
+<p-dialog header="Movimentar negociação" [modal]="true" [visible]="moveTarget() !== null" [closable]="!updating()"
+  [closeOnEscape]="!updating()" (visibleChange)="!$event && moveTarget.set(null)" [style]="{width:'26rem',maxWidth:'95vw'}">
+  @if (moveTarget(); as lead) {
+    <div class="move-fields">
+      <strong>{{ lead.nome }}</strong>
+      <label>Etapa do funil<select [(ngModel)]="draftStage">@for (stage of stages; track stage.value) {
+        <option [value]="stage.value">{{ stage.label }}</option>
+      }</select></label>
+      @if (draftStage === 'Perdido') {
+        <label>Motivo da perda<select [(ngModel)]="draftReason"><option value="">Selecione o motivo</option>
+          @for (reason of reasons; track reason) { <option [value]="reason">{{reason}}</option> }
+        </select></label>
+      }
+      @if (!isClosed(draftStage)) { <label>Retorno agendado<input pInputText type="date" [(ngModel)]="draftReturn"/></label> }
+      @if (moveError) { <p-message severity="error">{{moveError}}</p-message> }
     </div>
+  }
+  <ng-template #footer>
+    <p-button label="Cancelar" severity="secondary" [disabled]="updating()" (onClick)="moveTarget.set(null)" />
+    <p-button label="Salvar" [loading]="updating()" (onClick)="saveMove()" />
+  </ng-template>
+</p-dialog>
 
-    <form class="mt-6 space-y-5" [formGroup]="form" (submit)="saveLead()">
-      <div class="grid gap-4 md:grid-cols-2">
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold text-base-content/80">Nome</span>
-          <input class="input input-bordered w-full" formControlName="nome" />
-        </label>
-
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold text-base-content/80">CPF/CNPJ</span>
-          <input class="input input-bordered w-full" inputmode="numeric" formControlName="document" />
-        </label>
-
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold text-base-content/80">E-mail</span>
-          <input class="input input-bordered w-full" type="email" formControlName="email" />
-        </label>
-
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold text-base-content/80">Telefone</span>
-          <input class="input input-bordered w-full" inputmode="tel" formControlName="phone" />
-        </label>
-
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold text-base-content/80">WhatsApp</span>
-          <input class="input input-bordered w-full" inputmode="tel" formControlName="whatsapp" />
-        </label>
-
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold text-base-content/80">Origem</span>
-          <select class="select select-bordered w-full" formControlName="origin">
-            @for (option of originOptions; track option.value) {
-              <option [ngValue]="option.value">{{ option.label }}</option>
-            }
-          </select>
-        </label>
-
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold text-base-content/80">Grupo de interesse</span>
-          <select class="select select-bordered w-full" formControlName="interestCategoryId">
-            <option [ngValue]="0">Não informado</option>
-            @for (category of interestCategories; track category.id) {
-              <option [ngValue]="category.id">{{ category.nome }}</option>
-            }
-          </select>
-        </label>
-
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold text-base-content/80">CEP</span>
-          <input class="input input-bordered w-full" inputmode="numeric" formControlName="zipCode" />
-        </label>
-
-        <label class="flex flex-col gap-1.5 md:col-span-2">
-          <span class="text-sm font-semibold text-base-content/80">Endereço</span>
-          <input class="input input-bordered w-full" formControlName="address" />
-        </label>
-
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold text-base-content/80">Cidade</span>
-          <input class="input input-bordered w-full" formControlName="city" />
-        </label>
-
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold text-base-content/80">UF</span>
-          <input class="input input-bordered w-full" maxlength="2" formControlName="state" />
-        </label>
-
-        <label class="flex flex-col gap-1.5 md:col-span-2">
-          <span class="text-sm font-semibold text-base-content/80">Observações</span>
-          <textarea class="textarea textarea-bordered h-24 w-full" formControlName="notes"></textarea>
-        </label>
-      </div>
-
-      <div class="modal-action">
-        <button class="btn btn-ghost" type="button" (click)="closeModal()">Cancelar</button>
-        <button class="btn btn-primary" type="submit" [disabled]="saving">
-          @if (saving) {
-            <span class="loading loading-spinner loading-sm"></span>
-          } @else {
-            <svg [lucideIcon]="Save" class="h-4 w-4"></svg>
-          }
-          Salvar
-        </button>
-      </div>
-    </form>
-  </div>
-  <form method="dialog" class="modal-backdrop">
-    <button type="button" (click)="closeModal()">Fechar</button>
-  </form>
-</dialog>
+<p-dialog
+  header="Arquivar lead" [modal]="true" [visible]="archiveTarget() !== null"
+  [closable]="!updating()" [closeOnEscape]="!updating()"
+  (visibleChange)="!$event && archiveTarget.set(null)"
+  [style]="{ width: '26rem', maxWidth: 'calc(100vw - 2rem)' }"
+>
+  @if (archiveTarget(); as lead) {
+    <p>Arquivar <strong>{{ lead.nome }}</strong>?</p>
+  }
+  <ng-template #footer>
+    <p-button label="Cancelar" severity="secondary" [disabled]="updating()" (onClick)="archiveTarget.set(null)" />
+    @if (archiveTarget(); as lead) {
+      <p-button label="Arquivar" [loading]="updating()" (onClick)="updateStatus(lead, 'archived')" />
+    }
+  </ng-template>
+</p-dialog>

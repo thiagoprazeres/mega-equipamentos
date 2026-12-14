@@ -5,6 +5,7 @@ import type { CatalogStatus } from '../../../../../packages/catalogo/equipamento
 import { GestorApiService } from './gestor-api.service';
 
 export interface CustomerEditorInput {
+  personType?: Customer['personType'];
   id?: number;
   nome: string;
   document?: string;
@@ -22,6 +23,10 @@ export interface CustomerEditorInput {
 @Injectable({ providedIn: 'root' })
 export class CustomerService {
   private readonly api = inject(GestorApiService);
+
+  listPeople(): Promise<Customer[]> {
+    return this.api.request<Customer[]>('/customers?people=1&includeArchived=1');
+  }
 
   async listCustomers(includeArchived = false): Promise<Customer[]> {
     return this.api.request<Customer[]>(`/customers${includeArchived ? '?includeArchived=1' : ''}`);

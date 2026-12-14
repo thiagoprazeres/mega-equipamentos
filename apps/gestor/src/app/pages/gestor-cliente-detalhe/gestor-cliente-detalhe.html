@@ -87,7 +87,7 @@
                 <dd class="mt-1 text-base-content/70">{{ customer.nome }}</dd>
               </div>
               <div class="client-print-field">
-                <dt class="font-semibold">CPF/CNPJ</dt>
+                <dt class="font-semibold">{{ customer.personType || 'A identificar' }} · CPF/CNPJ</dt>
                 <dd class="mt-1 text-base-content/70">{{ value(customer.document) }}</dd>
               </div>
               <div class="client-print-field">
@@ -99,6 +99,8 @@
 
           <section class="client-print-section rounded-box border border-base-300 bg-base-100 p-5">
             <h3 class="client-print-section-title text-xl font-bold text-primary">Contato</h3>
+            @for (contact of customer.contacts; track contact.id) { <p>{{contact.name}}</p> }
+            <a class="link print:hidden" routerLink="/leads/novo" [queryParams]="{cliente:customer.id}">Nova oportunidade</a>
             <dl class="client-print-fields mt-4 grid gap-4">
               <div class="client-print-field">
                 <dt class="font-semibold">E-mail</dt>

@@ -1,381 +1,223 @@
-import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import {
   LucideArchive as Archive,
+  LucideDynamicIcon,
   LucideEye as Eye,
-  LucideLogOut as LogOut,
   LucidePencil as Pencil,
   LucidePlus as Plus,
   LucideReceiptText as ReceiptText,
   LucideRotateCcw as RotateCcw,
-  LucideSave as Save,
   LucideSearch as Search,
-  LucideUserRound as UserRound,
-  LucideX as X,
-  LucideDynamicIcon,
-} from "@lucide/angular";
+  LucideChevronsUpDown as ChangeStage,
+  LucideColumns3 as Board, LucideTable2 as Grid,
+} from '@lucide/angular';
+import { ButtonModule } from 'primeng/button';
+import { Dialog } from 'primeng/dialog';
+import { IconField } from 'primeng/iconfield';
+import { InputIcon } from 'primeng/inputicon';
+import { InputText } from 'primeng/inputtext';
+import { Message } from 'primeng/message';
+import { TableModule } from 'primeng/table';
+import { Tag } from 'primeng/tag';
+import { Tooltip } from 'primeng/tooltip';
 
 import type { CatalogStatus } from '../../../../../../packages/catalogo/equipamento';
-import type { EquipamentoCategoria } from '../../../../../../packages/catalogo/equipamento-categoria';
-import {
-  LEAD_ORIGIN_OPTIONS,
-  leadOriginLabel,
-  type Lead,
-  type LeadOrigin,
-} from '../../interfaces/lead';
-import { AuthService } from '../../services/auth.service';
+import { LEAD_STAGE_OPTIONS, LEAD_LOSS_REASONS, leadStageLabel, isClosedLead, leadOriginLabel, type Lead } from '../../interfaces/lead';
 import { CatalogService } from '../../services/catalog.service';
-import { LeadEditorInput, LeadService } from '../../services/lead.service';
+import { LeadService } from '../../services/lead.service';
 import { matchesSearchQuery } from '../../utils/search';
 
-const LEADS_LOAD_TIMEOUT_MS = 6500;
-type SortDirection = 'asc' | 'desc';
-type LeadSortKey = 'createdAt' | 'code' | 'name' | 'origin' | 'interest' | 'contact' | 'status';
+const formatBRL = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
 
 @Component({
   selector: 'app-gestor-leads',
-  standalone: true,
   imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    RouterLink,
-    LucideDynamicIcon,
+    ButtonModule, Dialog, FormsModule, IconField, InputIcon, InputText, LucideDynamicIcon,
+    Message, RouterLink, TableModule, Tag, Tooltip,
   ],
   templateUrl: './gestor-leads.html',
+  styleUrl: './gestor-leads.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GestorLeadsPage implements OnInit {
-  private readonly formBuilder = inject(FormBuilder);
+  private readonly catalogService = inject(CatalogService);
+  private readonly leadService = inject(LeadService);
+  private readonly categoryNames = signal(new Map<number, string>());
+  private readonly leads = signal<Lead[]>([]);
 
-  protected readonly Archive = Archive;
-  protected readonly Eye = Eye;
-  protected readonly LogOut = LogOut;
-  protected readonly Pencil = Pencil;
-  protected readonly Plus = Plus;
-  protected readonly ReceiptText = ReceiptText;
-  protected readonly RotateCcw = RotateCcw;
-  protected readonly Save = Save;
-  protected readonly Search = Search;
-  protected readonly UserRound = UserRound;
-  protected readonly X = X;
-  protected readonly originOptions = LEAD_ORIGIN_OPTIONS;
+  protected readonly icons = { Archive, Eye, Pencil, Plus, ReceiptText, RotateCcw, Search, ChangeStage, Board, Grid };
+  protected readonly viewMode = signal<'table' | 'board'>('table');
+  protected readonly cardLimits = signal<Record<string, number>>({});
+  protected readonly stages = LEAD_STAGE_OPTIONS;
+  protected readonly reasons = LEAD_LOSS_REASONS;
+  protected readonly stageLabel = leadStageLabel;
+  protected readonly isClosed = isClosedLead;
+  protected readonly dueOnly = signal(false);
+  protected readonly ownerFilter = signal('');
+  protected readonly owners = computed(() => [...new Set(this.rows().map(r => r.ownerName).filter((n): n is string => !!n))].sort());
+  protected readonly moveTarget = signal<Lead | null>(null);
+  protected draftStage = '';
+  protected draftReturn = '';
+  protected draftReason = '';
+  protected moveError = '';
+  private readonly today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Recife' }).format(new Date());
+  protected readonly stageFilter = signal('');
+  protected readonly query = signal('');
+  protected readonly status = signal<CatalogStatus>('active');
+  protected readonly first = signal(0);
+  protected readonly loading = signal(true);
+  protected readonly loadError = signal('');
+  protected readonly feedback = signal<{ severity: 'success' | 'error'; text: string } | null>(null);
+  protected readonly updating = signal(false);
+  protected readonly archiveTarget = signal<Lead | null>(null);
+  protected readonly totalLeads = computed(() => this.leads().length);
 
-  protected leads: Lead[] = [];
-  protected interestCategories: EquipamentoCategoria[] = [];
-  protected query = '';
-  protected activeStatus: CatalogStatus | 'all' = 'active';
-  protected loading = false;
-  protected saving = false;
-  protected modalOpen = false;
-  protected editingLead: Lead | null = null;
-  protected errorMessage = '';
-  protected successMessage = '';
-  protected sortKey: LeadSortKey = 'createdAt';
-  protected sortDirection: SortDirection = 'desc';
-
-  protected readonly form = this.formBuilder.nonNullable.group({
-    nome: ['', Validators.required],
-    document: [''],
-    email: ['', Validators.email],
-    phone: [''],
-    whatsapp: [''],
-    zipCode: [''],
-    address: [''],
-    city: [''],
-    state: [''],
-    origin: ['whatsapp' as LeadOrigin, Validators.required],
-    interestCategoryId: [0],
-    notes: [''],
+  private readonly rows = computed(() => {
+    const categoryNames = this.categoryNames();
+    return this.leads().map((lead) => ({
+      ...lead,
+      status: lead.status ?? 'active',
+      newest: (lead.createdAt ? Date.parse(lead.createdAt) || 0 : 0) + lead.id / 1_000_000,
+      contact: lead.whatsapp || lead.phone || '',
+      stage: lead.stage || 'Novo',
+      ownerName: lead.ownerName || lead.history?.originalOwner,
+      interest: lead.equipmentName || lead.interestCategoryName || categoryNames.get(lead.interestCategoryId ?? 0) || lead.history?.originalInterest || 'Não informado',
+      quoteNumbers: lead.documents?.length
+        ? lead.documents.map(d => d.quoteNumber).join('; ') : lead.history?.confirmedQuote,
+      quoteValues: lead.documents?.length
+        ? lead.documents.map(d => formatBRL.format(d.totalCents / 100)).join('; ') : undefined,
+      contractNumbers: lead.documents?.length
+        ? lead.documents.map(d => d.contractNumber || '—').join('; ') : lead.history?.confirmedContract,
+      originLabel: leadOriginLabel(lead.origin),
+    }));
   });
 
-  constructor(
-    private readonly authService: AuthService,
-    private readonly catalogService: CatalogService,
-    private readonly changeDetector: ChangeDetectorRef,
-    private readonly leadService: LeadService,
-    private readonly router: Router
-  ) {}
-
-  async ngOnInit() {
-    if (isBrowserRuntime()) {
-      await this.loadPageData();
-    }
-  }
-
-  protected filteredLeads(): Lead[] {
-    const filtered = this.leads.filter((lead) => {
-      const matchesStatus = this.activeStatus === 'all' || (lead.status ?? 'active') === this.activeStatus;
-      const matchesQuery = matchesSearchQuery(this.query, [
-        lead.id,
-        lead.nome,
-        lead.document,
-        lead.email,
-        lead.phone,
-        lead.whatsapp,
-        lead.city,
-        lead.state,
-        this.leadContact(lead),
-        this.leadInterestGroup(lead),
-        this.leadOriginLabel(lead.origin),
-      ]);
-
-      return matchesStatus && matchesQuery;
-    });
-
-    return sortBy(filtered, (lead) => this.leadSortValue(lead), this.sortDirection);
-  }
-
-  protected filteredLeadsCount(): number {
-    return this.filteredLeads().length;
-  }
-
-  protected setSort(key: LeadSortKey) {
-    if (this.sortKey === key) {
-      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
-      return;
-    }
-
-    this.sortKey = key;
-    this.sortDirection = 'asc';
-  }
-
-  protected sortIndicator(key: LeadSortKey): string {
-    if (this.sortKey !== key) {
-      return '';
-    }
-
-    return this.sortDirection === 'asc' ? '^' : 'v';
-  }
-
-  protected setStatus(status: CatalogStatus | 'all') {
-    this.activeStatus = status;
-  }
-
-  protected openCreateModal() {
-    this.editingLead = null;
-    this.errorMessage = '';
-    this.form.reset({
-      nome: '',
-      document: '',
-      email: '',
-      phone: '',
-      whatsapp: '',
-      zipCode: '',
-      address: '',
-      city: '',
-      state: '',
-      origin: 'whatsapp',
-      interestCategoryId: 0,
-      notes: '',
-    });
-    this.modalOpen = true;
-  }
-
-  protected openEditModal(lead: Lead) {
-    this.editingLead = lead;
-    this.errorMessage = '';
-    this.form.reset({
-      nome: lead.nome,
-      document: lead.document ?? '',
-      email: lead.email ?? '',
-      phone: lead.phone ?? '',
-      whatsapp: lead.whatsapp ?? '',
-      zipCode: lead.zipCode ?? '',
-      address: lead.address ?? '',
-      city: lead.city ?? '',
-      state: lead.state ?? '',
-      origin: lead.origin,
-      interestCategoryId: lead.interestCategoryId ?? 0,
-      notes: lead.notes ?? '',
-    });
-    this.modalOpen = true;
-  }
-
-  protected closeModal() {
-    this.modalOpen = false;
-    this.editingLead = null;
-  }
-
-  protected async saveLead() {
-    if (this.form.invalid || this.saving) {
-      this.form.markAllAsTouched();
-      return;
-    }
-
-    this.saving = true;
-    this.errorMessage = '';
-    this.successMessage = '';
-
-    try {
-      const value = this.form.getRawValue();
-      const interestCategoryId = Number(value.interestCategoryId);
-      const payload: LeadEditorInput = {
-        id: this.editingLead?.id,
-        nome: value.nome,
-        document: value.document,
-        email: value.email,
-        phone: value.phone,
-        whatsapp: value.whatsapp,
-        zipCode: value.zipCode,
-        address: value.address,
-        city: value.city,
-        state: value.state,
-        origin: value.origin,
-        interestCategoryId: Number.isFinite(interestCategoryId) && interestCategoryId > 0
-          ? interestCategoryId
-          : null,
-        notes: value.notes,
-        customerId: this.editingLead?.customerId,
-        status: this.editingLead?.status ?? 'active',
-      };
-
-      await this.leadService.saveLead(payload);
-      this.successMessage = 'Lead salvo com sucesso.';
-      this.closeModal();
-      await this.loadPageData(false);
-    } catch (error) {
-      this.errorMessage =
-        error instanceof Error && error.message ? error.message : 'Não foi possível salvar o lead.';
-    } finally {
-      this.saving = false;
-      this.changeDetector.detectChanges();
-    }
-  }
-
-  protected async archive(lead: Lead) {
-    if (!confirm(`Arquivar ${lead.nome}?`)) {
-      return;
-    }
-
-    await this.leadService.archiveLead(lead.id);
-    this.successMessage = 'Lead arquivado.';
-    await this.loadPageData(false);
-    this.changeDetector.detectChanges();
-  }
-
-  protected async restore(lead: Lead) {
-    await this.leadService.restoreLead(lead.id);
-    this.successMessage = 'Lead restaurado.';
-    await this.loadPageData(false);
-    this.changeDetector.detectChanges();
-  }
-
-  protected leadContact(lead: Lead): string {
-    return lead.whatsapp || lead.phone || lead.email || 'Sem contato';
-  }
-
-  protected leadInterestGroup(lead: Lead): string {
-    if (lead.interestCategoryName) {
-      return lead.interestCategoryName;
-    }
-
-    const category = this.interestCategories.find((item) => item.id === lead.interestCategoryId);
-    return category?.nome ?? 'Não informado';
-  }
-
-  protected leadOriginLabel(origin?: LeadOrigin): string {
-    return leadOriginLabel(origin);
-  }
-
-  protected async signOut() {
-    await this.authService.signOut();
-    void this.router.navigateByUrl('/login');
-  }
-
-  private leadSortValue(lead: Lead): string | number {
-    switch (this.sortKey) {
-      case 'createdAt':
-        return newestSortValue(lead.createdAt, lead.id);
-      case 'code':
-        return String(lead.id).padStart(8, '0');
-      case 'origin':
-        return this.leadOriginLabel(lead.origin);
-      case 'interest':
-        return this.leadInterestGroup(lead);
-      case 'contact':
-        return this.leadContact(lead);
-      case 'status':
-        return lead.status ?? 'active';
-      case 'name':
-      default:
-        return lead.nome;
-    }
-  }
-
-  private async loadPageData(showLoading = true) {
-    if (showLoading) {
-      this.loading = true;
-    }
-
-    this.errorMessage = '';
-
-    try {
-      const [leads, categories] = await withTimeout(
-        Promise.all([
-          this.leadService.listLeads(true),
-          this.catalogService.listCategories({ includeArchived: true }),
-        ]),
-        LEADS_LOAD_TIMEOUT_MS
-      );
-      this.leads = leads;
-      this.interestCategories = categories;
-    } catch (error) {
-      console.error('leads manager load failed', error);
-      this.errorMessage = 'Não foi possível carregar os leads.';
-    } finally {
-      this.loading = false;
-      this.changeDetector.detectChanges();
-    }
-  }
-}
-
-function isBrowserRuntime(): boolean {
-  return typeof window !== 'undefined' && typeof document !== 'undefined';
-}
-
-function sortBy<Item>(
-  items: Item[],
-  getValue: (item: Item) => string | number | undefined,
-  direction: SortDirection
-): Item[] {
-  const multiplier = direction === 'asc' ? 1 : -1;
-
-  return [...items].sort((left, right) => {
-    const leftValue = getValue(left) ?? '';
-    const rightValue = getValue(right) ?? '';
-
-    if (typeof leftValue === 'number' && typeof rightValue === 'number') {
-      return (leftValue - rightValue) * multiplier;
-    }
-
-    return String(leftValue).localeCompare(String(rightValue), 'pt-BR', {
-      numeric: true,
-      sensitivity: 'base',
-    }) * multiplier;
-  });
-}
-
-function newestSortValue(createdAt: string | undefined, id: number): number {
-  const timestamp = createdAt ? Date.parse(createdAt) : Number.NaN;
-  return Number.isFinite(timestamp) ? timestamp + id / 1_000_000 : id;
-}
-
-function withTimeout<Result>(promise: Promise<Result>, timeoutMs: number): Promise<Result> {
-  return new Promise((resolve, reject) => {
-    const timeoutId = setTimeout(() => {
-      reject(new Error('LEADS_LOAD_TIMEOUT'));
-    }, timeoutMs);
-
-    promise.then(
-      (result) => {
-        clearTimeout(timeoutId);
-        resolve(result);
-      },
-      (error) => {
-        clearTimeout(timeoutId);
-        reject(error);
-      }
+  private readonly scope = computed(() => {
+    const status = this.status();
+    const query = this.query();
+    return this.rows().filter((lead) =>
+      (!this.ownerFilter() || (lead.ownerName || '') === this.ownerFilter()) &&
+      (!this.dueOnly() || this.isDue(lead)) &&
+      lead.status === status &&
+      matchesSearchQuery(query, [
+        lead.id, lead.nome, lead.contactName, lead.document, lead.email, lead.phone, lead.whatsapp,
+        lead.personType || 'A identificar',
+        lead.city, lead.state, lead.interest, lead.originLabel, lead.quoteNumbers, lead.quoteValues,
+        lead.contractNumbers, lead.history?.originalReference, lead.history?.confirmedQuote,
+        lead.history?.confirmedContract, lead.ownerName, leadStageLabel(lead.stage),
+      ]),
     );
   });
+
+  protected readonly funnel = computed(() => {
+    const counts = new Map<string, number>();
+    for (const lead of this.scope()) counts.set(lead.stage, (counts.get(lead.stage) || 0) + 1);
+    return this.stages.map(stage => ({ ...stage, count: counts.get(stage.value) || 0 }));
+  });
+  protected readonly scopeCount = computed(() => this.scope().length);
+  protected readonly filteredLeads = computed(() => this.scope().filter(r => !this.stageFilter() || r.stage === this.stageFilter()));
+  protected readonly lanes = computed(() => {
+    const sorted = [...this.filteredLeads()].sort((a,b) => b.newest - a.newest);
+    return this.funnel().filter(s => !this.stageFilter() || s.value === this.stageFilter()).map(s => ({
+      ...s, cards: sorted.filter(r => r.stage === s.value).slice(0, this.cardLimits()[s.value] || 10),
+    }));
+  });
+
+  protected moreCards(stage: string): void {
+    this.cardLimits.update(limits => ({ ...limits, [stage]: (limits[stage] || 10) + 10 }));
+  }
+
+  protected isDue(lead: Lead): boolean {
+    return lead.status !== 'archived' && !isClosedLead(lead.stage) && !!lead.followUpOn && lead.followUpOn <= this.today;
+  }
+
+  protected openMove(lead: Lead): void {
+    this.draftStage = lead.stage || 'Novo';
+    this.draftReturn = lead.followUpOn || '';
+    this.draftReason = lead.lossReason || '';
+    this.moveError = '';
+    this.moveTarget.set(lead);
+  }
+
+  protected async saveMove(): Promise<void> {
+    const target = this.moveTarget();
+    if (!target || this.updating()) return;
+    if (this.draftStage === 'Perdido' && !this.draftReason && target.stage !== 'Perdido') {
+      this.moveError = 'Selecione o motivo da perda.';
+      return;
+    }
+    this.updating.set(true);
+    try {
+      const saved = await this.leadService.moveLead(target.id, {
+        stage: this.draftStage, expectedStage: target.stage || 'Novo', followUpOn: this.draftReturn,
+        closedOn: this.draftStage === target.stage ? target.closedOn : undefined, lossReason: this.draftReason,
+      });
+      this.leads.update(rows => rows.map(row => row.id !== target.id ? row : {
+        ...row, stage: saved.stage, closedOn: saved.closedOn, followUpOn: saved.followUpOn,
+        lossReason: saved.lossReason, movements: saved.movements,
+      }));
+      this.moveTarget.set(null);
+      this.feedback.set({severity: 'success', text: 'Negociação atualizada.'});
+    } catch (error) {
+      this.moveError = error instanceof Error ? error.message : 'Não foi possível atualizar a negociação.';
+    } finally {
+      this.updating.set(false);
+    }
+  }
+
+  ngOnInit(): void {
+    void this.loadLeads();
+  }
+
+  protected async loadLeads(): Promise<void> {
+    this.loading.set(true);
+    this.loadError.set('');
+    try {
+      const [leads, categories] = await Promise.all([
+        this.leadService.listLeads(true),
+        this.catalogService.listCategories({ includeArchived: true }),
+      ]);
+      this.categoryNames.set(new Map(categories.map((category) => [category.id, category.nome])));
+      this.leads.set(leads);
+    } catch {
+      this.loadError.set('Não foi possível carregar os leads.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  protected setQuery(query: string): void {
+    this.query.set(query);
+    this.first.set(0);
+  }
+
+  protected setStatus(status: CatalogStatus): void {
+    this.status.set(status);
+    this.stageFilter.set('');
+    this.dueOnly.set(false);
+    this.first.set(0);
+  }
+
+  protected async updateStatus(lead: Lead, status: CatalogStatus): Promise<void> {
+    if (this.updating()) return;
+    this.updating.set(true);
+    this.feedback.set(null);
+    try {
+      if (status === 'archived') {
+        await this.leadService.archiveLead(lead.id);
+      } else {
+        await this.leadService.restoreLead(lead.id);
+      }
+      this.leads.update((leads) => leads.map((item) => item.id === lead.id ? { ...item, status } : item));
+      this.first.set(0);
+      this.feedback.set({ severity: 'success', text: status === 'archived' ? 'Lead arquivado.' : 'Lead restaurado.' });
+    } catch {
+      this.feedback.set({ severity: 'error', text: 'Não foi possível atualizar o status do lead.' });
+    } finally {
+      this.archiveTarget.set(null);
+      this.updating.set(false);
+    }
+  }
 }
