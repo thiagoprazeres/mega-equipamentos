@@ -1,0 +1,82 @@
+<section class="page">
+  <header class="head">
+    <div>
+      <p class="eyebrow"><a routerLink="/equipamentos">Estoque</a></p>
+      <h1>Disponibilidade</h1>
+      <p class="sub">Total menos o que está em obra menos o que está em manutenção.</p>
+    </div>
+    <label class="date">Na data
+      <input type="date" [value]="data()?.date ?? ''" (change)="changeDate($any($event.target).value)" />
+    </label>
+  </header>
+
+  @if (error()) { <p-message severity="error">{{ error() }}</p-message> }
+  @if (saved()) { <p-message severity="success">{{ saved() }}</p-message> }
+
+  @if (data(); as d) {
+    <div class="kpis">
+      <div><b>{{ summary().inUse }}</b><span>peças em obra {{ isToday() ? 'hoje' : 'na data' }}</span></div>
+      <div><b>{{ summary().short }}</b><span>equipamentos sem disponível</span></div>
+      <div [class.warn]="summary().suspect"><b>{{ summary().suspect }}</b><span>totais a conferir</span></div>
+      <div [class.warn]="summary().lateContracts"><b>{{ summary().lateContracts }}</b><span>com contrato atrasado sem baixa</span>
+        <a routerLink="/contratos/devolucoes-atrasadas">resolver</a></div>
+    </div>
+
+    <div class="filters">
+      <input class="search" type="search" placeholder="Buscar equipamento" aria-label="Buscar equipamento"
+        [value]="query()" (input)="query.set($any($event.target).value)" />
+      <p-select [options]="categories()" optionLabel="label" optionValue="value" [ngModel]="category()"
+        (ngModelChange)="category.set($event)" aria-label="Categoria" />
+      <p-select [options]="filters" optionLabel="label" optionValue="value" [ngModel]="filter()"
+        (ngModelChange)="filter.set($event)" aria-label="Mostrar" />
+    </div>
+
+    <p-table [value]="rows()" dataKey="id" [tableStyle]="{ 'min-width': '52rem' }" styleClass="p-datatable-sm">
+      <ng-template #header>
+        <tr>
+          <th pSortableColumn="nome">Equipamento <p-sort-icon field="nome" /></th>
+          <th class="num" pSortableColumn="total">Total <p-sort-icon field="total" /></th>
+          <th class="num" pSortableColumn="inUse">Em obra <p-sort-icon field="inUse" /></th>
+          <th class="num" pSortableColumn="maintenance">Manutenção <p-sort-icon field="maintenance" /></th>
+          <th class="num" pSortableColumn="available">Disponível <p-sort-icon field="available" /></th>
+          <th>Atenção</th>
+          <th></th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-i>
+        <tr>
+          <td><a class="name" [routerLink]="['/equipamentos', i.id]">{{ i.nome }}</a><small>{{ i.category }}</small></td>
+          @if (editing()?.id === i.id) {
+            <td class="num"><p-inputnumber [ngModel]="editing()!.total" (ngModelChange)="editing.set({ id: i.id, total: $event ?? 0, maintenance: editing()!.maintenance })"
+              [min]="0" [max]="1000000" inputStyleClass="qty" [attr.aria-label]="'Total de ' + i.nome" /></td>
+            <td class="num">{{ i.inUse }}</td>
+            <td class="num"><p-inputnumber [ngModel]="editing()!.maintenance" (ngModelChange)="editing.set({ id: i.id, total: editing()!.total, maintenance: $event ?? 0 })"
+              [min]="0" [max]="1000000" inputStyleClass="qty" [attr.aria-label]="'Manutenção de ' + i.nome" /></td>
+            <td class="num">{{ editing()!.total - i.inUse - editing()!.maintenance }}</td>
+            <td></td>
+            <td class="actions">
+              <button pButton type="button" size="small" [loading]="saving()" (click)="save()"><span pButtonLabel>Salvar</span></button>
+              <button pButton type="button" size="small" variant="text" severity="secondary" [disabled]="saving()" (click)="editing.set(null)"><span pButtonLabel>Cancelar</span></button>
+            </td>
+          } @else {
+            <td class="num" [class.suspect]="i.suspectTotal">{{ i.total }}</td>
+            <td class="num">{{ i.inUse }}@if (i.inUseContracts) { <small>{{ i.inUseContracts }} contr.</small> }</td>
+            <td class="num">{{ i.maintenance }}</td>
+            <td class="num avail" [class.neg]="i.available <= 0">{{ i.available }}</td>
+            <td><div class="tags">
+              @for (t of issuesOf(i); track t) {
+                <p-tag [value]="t === 'Atrasado sem baixa' ? t + ' (' + i.late + ')' : t"
+                  [severity]="t === 'Faltam peças' ? 'danger' : t === 'Sem valor patrimonial' || t === 'Sem preço' ? 'secondary' : 'warn'" />
+              }
+            </div></td>
+            <td class="actions"><button pButton type="button" size="small" variant="text" (click)="edit(i)"><span pButtonLabel>Corrigir</span></button></td>
+          }
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage><tr><td colspan="7" class="empty">Nenhum equipamento com esse filtro.</td></tr></ng-template>
+    </p-table>
+    <p class="note">"Em obra" soma os contratos ativos vigentes na data. Contratos que passaram do fim sem baixa ficam em "Atrasado sem baixa" e não entram na conta, porque muitos já voltaram e só falta registrar.</p>
+  } @else if (loading()) {
+    <p-skeleton height="6rem" /><p-skeleton height="24rem" />
+  }
+</section>
