@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onboarding do Mega Gestor</title>
+<meta name="claude:search" content="Guia de boas-vindas para a equipe usar o Mega Gestor, sistema de locação de equipamentos. Mostra o caminho do lead ao orçamento, ao contrato e à logística do dia, com passos curtos por tela e regras que o sistema pede. Página em azul e branco, estilo manual de equipe, com uma trilha ilustrada do fluxo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1220);--ink:light-dark(#0f172a,#e8eefc);--mute:light-dark(#475569,#a9b6d3);--blue:#004aad;--deep:light-dark(#004aad,#0d2c66);--sky:light-dark(#eef4ff,#13203d);--line:light-dark(#dbe4f3,#223252);--sun:#ffb81c;--card:light-dark(#ffffff,#101a30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(34px,5.4vw,52px);font-weight:800}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:800}
+h3{font-size:19px;font-weight:700}
+p{margin:.5em 0}
+a{color:inherit}
+.band{padding-block:clamp(28px,4vw,64px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--deep);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero p{color:#dbe7ff;font-size:17px;max-width:34em}
+.hero .lead{font-size:19px;color:#fff}
+.go{display:inline-flex;align-items:center;gap:8px;margin-top:14px;background:var(--sun);color:#1b1300;font-weight:700;text-decoration:none;padding:12px 18px;border-radius:10px;min-height:44px}
+.go:focus-visible,.nav a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+svg.trail{width:100%;height:auto;display:block}
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:8px max(5vw,16px)}
+.nav a{white-space:nowrap;text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:600;font-size:15px;color:var(--mute)}
+.nav a:hover{background:var(--sky);color:var(--ink)}
+.scroll{overflow-x:auto}.scroll a{flex:none}
+.sec{border-bottom:1px solid var(--line)}
+.sec .head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:clamp(16px,4vw,48px)}
+.sec .head p.k{color:var(--mute);font-size:17px}
+.where{display:inline-block;margin-top:10px;font-weight:600;color:var(--blue);background:var(--sky);padding:4px 10px;border-radius:999px;font-size:14px}
+:root[data-theme=dark] .where{color:#9cc0ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .where{color:#9cc0ff}}
+ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+ol.steps li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+ol.steps li b.n{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;font:700 15px "Inter Tight",sans-serif}
+ol.steps li strong{display:block}
+ol.steps li span{color:var(--mute)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:18px}
+.rule{border-left:4px solid var(--sun);background:var(--sky);border-radius:0 10px 10px 0;padding:12px 14px}
+.rule strong{display:block}
+.day{background:var(--sky)}
+.timeline{display:grid;gap:10px;margin-top:8px}
+.tl{display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;align-items:baseline}
+.tl b{font:700 18px "Inter Tight",sans-serif;color:var(--blue)}
+:root[data-theme=dark] .tl b{color:#9cc0ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tl b{color:#9cc0ff}}
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 4px}
+.stage{border-radius:10px;padding:12px;color:#fff;font-weight:700}
+.stage small{display:block;font-weight:500;opacity:.9;font-size:13px}
+.foot{background:var(--deep);color:#dbe7ff}
+.foot h2{color:#fff}
+.foot ul{padding-left:1.2em}
+@media(max-width:820px){.hero .wrap,.sec .head{grid-template-columns:minmax(0,1fr)}.stages{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <div>
+      <h1>Bem-vindo ao Mega Gestor</h1>
+      <p class="lead">Todo aluguel segue o mesmo caminho: alguém pergunta, vira lead, recebe um orçamento, fecha um contrato e o equipamento sai e volta.</p>
+      <p>Este guia mostra o que fazer em cada passo e as poucas regras que o sistema pede. Leva uns 10 minutos.</p>
+      <a class="go" href="https://gestor.megaequip.com.br/logistica">Abrir o gestor</a>
+    </div>
+    <svg class="trail" viewBox="0 0 640 380" role="img" aria-label="Caminho do aluguel: lead, orçamento, contrato e logística">
+      <defs>
+        <linearGradient id="road" x1="0" x2="1"><stop offset="0" stop-color="#1a5fc4"/><stop offset="1" stop-color="#0b3a85"/></linearGradient>
+      </defs>
+      <path d="M40 320 C 170 320 150 210 280 210 S 420 110 600 90" fill="none" stroke="url(#road)" stroke-width="34" stroke-linecap="round"/>
+      <path d="M40 320 C 170 320 150 210 280 210 S 420 110 600 90" fill="none" stroke="#ffb81c" stroke-width="3" stroke-dasharray="14 12" stroke-linecap="round"/>
+      <!-- lead -->
+      <g transform="translate(58 250)">
+        <ellipse cx="34" cy="74" rx="34" ry="7" fill="#00225a" opacity=".5"/>
+        <rect x="6" y="0" width="56" height="64" rx="12" fill="#ffffff"/>
+        <rect x="6" y="40" width="56" height="24" rx="0" fill="#e3ecff"/>
+        <circle cx="34" cy="24" r="11" fill="#004aad"/>
+        <path d="M16 58 C 20 44 48 44 52 58" fill="#004aad"/>
+        <rect x="44" y="-10" width="30" height="20" rx="6" fill="#ffb81c"/>
+        <path d="M50 10 l-4 7 l10 -7z" fill="#ffb81c"/>
+      </g>
+      <text x="92" y="362" fill="#ffffff" font-family="Inter Tight, sans-serif" font-weight="700" font-size="20" text-anchor="middle">Lead</text>
+      <!-- orçamento -->
+      <g transform="translate(232 120)">
+        <ellipse cx="34" cy="80" rx="36" ry="7" fill="#00225a" opacity=".5"/>
+        <rect x="4" y="0" width="60" height="74" rx="6" fill="#ffffff"/>
+        <path d="M4 60 L64 60 L64 68 Q64 74 58 74 L10 74 Q4 74 4 68z" fill="#dbe6fb"/>
+        <rect x="14" y="12" width="40" height="6" rx="3" fill="#004aad"/>
+        <rect x="14" y="26" width="30" height="5" rx="2.5" fill="#9db6e3"/>
+        <rect x="14" y="36" width="34" height="5" rx="2.5" fill="#9db6e3"/>
+        <rect x="14" y="48" width="22" height="7" rx="3" fill="#ffb81c"/>
+      </g>
+      <text x="266" y="260" fill="#ffffff" font-family="Inter Tight, sans-serif" font-weight="700" font-size="20" text-anchor="middle">Orçamento</text>
+      <!-- contrato -->
+      <g transform="translate(400 52)">
+        <ellipse cx="36" cy="82" rx="36" ry="7" fill="#00225a" opacity=".5"/>
+        <rect x="6" y="0" width="60" height="76" rx="6" fill="#ffffff"/>
+        <rect x="16" y="12" width="40" height="6" rx="3" fill="#004aad"/>
+        <rect x="16" y="26" width="40" height="4" rx="2" fill="#9db6e3"/>
+        <rect x="16" y="35" width="40" height="4" rx="2" fill="#9db6e3"/>
+        <path d="M18 60 q8 -12 14 0 t14 -2" fill="none" stroke="#004aad" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="58" cy="64" r="11" fill="#ffb81c"/><path d="M53 64 l4 4 l7 -8" fill="none" stroke="#1b1300" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <text x="436" y="160" fill="#ffffff" font-family="Inter Tight, sans-serif" font-weight="700" font-size="20" text-anchor="middle">Contrato</text>
+      <!-- caminhão -->
+      <g transform="translate(520 20)">
+        <ellipse cx="54" cy="70" rx="56" ry="7" fill="#00225a" opacity=".5"/>
+        <rect x="0" y="8" width="70" height="44" rx="5" fill="#ffffff"/>
+        <rect x="0" y="40" width="70" height="12" fill="#dbe6fb"/>
+        <path d="M70 22 h22 l14 16 v14 h-36z" fill="#ffb81c"/>
+        <path d="M76 26 h14 l9 11 h-23z" fill="#cfe0ff"/>
+        <path d="M10 18 h48 M10 28 h48" stroke="#004aad" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="20" cy="56" r="9" fill="#0f172a"/><circle cx="20" cy="56" r="3.5" fill="#cbd5e1"/>
+        <circle cx="86" cy="56" r="9" fill="#0f172a"/><circle cx="86" cy="56" r="3.5" fill="#cbd5e1"/>
+      </g>
+      <text x="572" y="122" fill="#ffffff" font-family="Inter Tight, sans-serif" font-weight="700" font-size="20" text-anchor="middle">Logística</text>
+    </svg>
+  </div>
+</header>
+
+<nav class="nav" aria-label="Seções do guia">
+  <div class="scroll">
+    <a href="#dia">Seu dia</a><a href="#lead">Lead</a><a href="#funil">Funil</a><a href="#orcamento">Orçamento</a><a href="#contrato">Contrato</a><a href="#logistica">Logística</a><a href="#clientes">Clientes</a><a href="#ajuda">Dúvidas</a>
+  </div>
+</nav>
+
+<section class="band day sec" id="dia">
+  <div class="wrap head">
+    <div>
+      <h2>Comece o dia pela Logística e pelos Atendimentos</h2>
+      <p class="k">Duas telas dizem tudo o que precisa ser feito hoje.</p>
+    </div>
+    <div class="timeline">
+      <div class="tl"><b>Abrir</b><span><strong>Operacional › Logística</strong>: entregas, coletas e cobranças do dia, mais os avisos de devoluções atrasadas, parcelas vencidas e retornos pendentes.</span></div>
+      <div class="tl"><b>Retornar</b><span><strong>Comercial › Atendimentos</strong> abre em "Para hoje": os leads com retorno marcado para hoje ou atrasado. O número no menu conta quantos são.</span></div>
+      <div class="tl"><b>Fechar</b><span>Antes de sair, marque o que foi entregue e coletado e reagende os retornos que ficaram para amanhã.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band sec" id="lead">
+  <div class="wrap head">
+    <div>
+      <h2>Quem pergunta vira lead, mesmo que seja só uma sondagem</h2>
+      <p class="k">Basta o nome e um contato. O resto se completa quando a conversa avançar.</p>
+      <span class="where">Atendimentos › Novo atendimento</span>
+    </div>
+    <div>
+      <ol class="steps">
+        <li><b class="n">1</b><div><strong>Busque no cadastro primeiro</strong><span>Digite nome, CPF/CNPJ ou telefone. Se a pessoa já existe, escolha-a: o histórico fica junto.</span></div></li>
+        <li><b class="n">2</b><div><strong>Se não existir, preencha o mínimo</strong><span>Nome e um contato: WhatsApp, telefone ou e-mail. Pessoa física ou jurídica é opcional.</span></div></li>
+        <li><b class="n">3</b><div><strong>"Falou com"</strong><span>Em empresa, escolha com quem você conversou: um contato salvo ou uma pessoa vinculada à empresa.</span></div></li>
+        <li><b class="n">4</b><div><strong>O que quer, se já souber</strong><span>Grupos e equipamentos de interesse são opcionais. Pode marcar mais de um grupo.</span></div></li>
+        <li><b class="n">5</b><div><strong>Confira o próximo retorno</strong><span>Já vem marcado para daqui a 2 dias. Ajuste a data se combinou outra coisa.</span></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="band sec" id="funil">
+  <div class="wrap head">
+    <div>
+      <h2>Todo lead está em uma de quatro etapas</h2>
+      <p class="k">No Quadro, arraste o card para a coluna nova e confirme na janela que abrir.</p>
+      <span class="where">Atendimentos › Quadro</span>
+    </div>
+    <div>
+      <div class="stages">
+        <div class="stage" style="background:#5b7fbf">Entrada<small>chegou, ainda sem proposta</small></div>
+        <div class="stage" style="background:#004aad">Proposta enviada<small>recebeu orçamento</small></div>
+        <div class="stage" style="background:#0f7a4f">Ganho<small>virou contrato</small></div>
+        <div class="stage" style="background:#8a4b52">Perdido<small>com motivo da perda</small></div>
+      </div>
+      <div class="rules">
+        <div class="rule"><strong>Aberto sempre tem retorno</strong>Entrada e Proposta enviada pedem a data do próximo contato.</div>
+        <div class="rule"><strong>Perdido pede o motivo</strong>Preço, indisponibilidade, prazo, sem retorno, desistência ou outro: é isso que alimenta o relatório.</div>
+        <div class="rule"><strong>O sistema anda sozinho</strong>Enviar um orçamento leva o lead para Proposta enviada; gerar o contrato marca Ganho.</div>
+        <div class="rule"><strong>Encerrar parados</strong>Leads sem movimento há mais de 60 dias podem ser encerrados em lote, como Perdido "sem retorno".</div>
+      </div>
+      <p style="margin-top:14px;color:var(--mute)">O botão <strong>Relatório</strong> mostra conversão, origem dos leads, motivos de perda e o mês a mês.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band sec" id="orcamento">
+  <div class="wrap head">
+    <div>
+      <h2>Cada orçamento é de um lead de verdade</h2>
+      <p class="k">Nada de "Interessado" genérico: o orçamento precisa dizer de quem é.</p>
+      <span class="where">Orçamentos › Novo orçamento</span>
+    </div>
+    <div>
+      <ol class="steps">
+        <li><b class="n">1</b><div><strong>Escolha o atendimento da pessoa</strong><span>Busque pelo nome, documento ou telefone. Os dados do lead entram sozinhos.</span></div></li>
+        <li><b class="n">2</b><div><strong>Ainda não tem atendimento?</strong><span>Deixe "Novo lead" e preencha nome e contato em "Dados do lead": o lead é criado junto com o orçamento.</span></div></li>
+        <li><b class="n">3</b><div><strong>Vendedor, período e itens</strong><span>Sem vendedor e sem pelo menos um equipamento, o orçamento não vira contrato.</span></div></li>
+        <li><b class="n">4</b><div><strong>Mande o PDF</strong><span>Baixe o PDF no detalhe do orçamento e marque como enviado.</span></div></li>
+      </ol>
+      <p style="margin-top:14px;color:var(--mute)">Orçamentos antigos feitos sem identificar o cliente aparecem como <strong>"Sem identificação"</strong>. Se souber de quem é, corrija; se for rascunho velho, marque como recusado ou expirado.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band sec" id="contrato">
+  <div class="wrap head">
+    <div>
+      <h2>Na hora de fechar, o sistema pergunta para quem é o contrato</h2>
+      <p class="k">Assim o contrato já nasce no cliente certo, sem editar depois.</p>
+      <span class="where">Orçamento › Gerar contrato</span>
+    </div>
+    <div>
+      <ol class="steps">
+        <li><b class="n">1</b><div><strong>Lead do orçamento</strong><span>O caso normal: o contrato fica com a pessoa do orçamento.</span></div></li>
+        <li><b class="n">2</b><div><strong>Outro cliente cadastrado</strong><span>Quando quem assina é outra pessoa ou empresa, busque por nome, CPF/CNPJ ou telefone. Não achou? Cadastre em Clientes e volte.</span></div></li>
+        <li><b class="n">3</b><div><strong>Complete o contrato</strong><span>A tela de edição abre em seguida: confira documento, endereço da obra, datas e pagamento.</span></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="band sec" id="logistica">
+  <div class="wrap head">
+    <div>
+      <h2>Equipamento que sai, equipamento que volta</h2>
+      <p class="k">A Logística mostra o dia escolhido; use ‹ e › para ver ontem e amanhã.</p>
+      <span class="where">Operacional › Logística</span>
+    </div>
+    <div>
+      <ol class="steps">
+        <li><b class="n">1</b><div><strong>Entregas</strong><span>Contratos que começam no dia. Ao entregar, toque em <strong>Entregue</strong>: a hora fica registrada. Errou? <strong>Desfazer</strong>.</span></div></li>
+        <li><b class="n">2</b><div><strong>Coletas e renovações</strong><span>Contratos que terminam no dia. <strong>Coletado</strong> quando o equipamento volta; <strong>Renovado</strong> quando o cliente fica com ele (lance o contrato novo).</span></div></li>
+        <li><b class="n">3</b><div><strong>Cobranças do dia</strong><span>Parcelas que vencem hoje. A baixa é feita em Contas a receber.</span></div></li>
+        <li><b class="n">4</b><div><strong>Devoluções atrasadas</strong><span>Contratos que passaram do fim sem baixa. Resolva um a um: coletado ou renovado.</span></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="band sec" id="clientes">
+  <div class="wrap head">
+    <div>
+      <h2>Um cadastro por pessoa ou empresa</h2>
+      <p class="k">A ficha do cliente reúne atendimentos, orçamentos, contratos e o que está em aberto.</p>
+      <span class="where">Comercial › Clientes</span>
+    </div>
+    <div class="rules" style="margin-top:0">
+      <div class="rule"><strong>Busque antes de cadastrar</strong>O sistema liga leads novos a quem já tem o mesmo CPF/CNPJ ou telefone.</div>
+      <div class="rule"><strong>Pessoas da empresa</strong>Na ficha de uma empresa, vincule engenheiros, compradores e donos. Eles aparecem em "Falou com".</div>
+      <div class="rule"><strong>Duplicados</strong>Achou duas fichas da mesma pessoa? Não apague nenhuma: avise o administrador, que junta as duas sem perder histórico.</div>
+      <div class="rule"><strong>Prospect ou cliente</strong>Quem ainda não fechou é prospect; o primeiro contrato transforma em cliente.</div>
+    </div>
+  </div>
+</section>
+
+<footer class="band foot" id="ajuda">
+  <div class="wrap head" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:clamp(16px,4vw,48px)">
+    <div><h2>Ficou com dúvida?</h2></div>
+    <div>
+      <ul>
+        <li><strong>Mensagem de erro ao salvar</strong>: leia o texto, ele diz o que falta (nome, contato, data de retorno, motivo da perda).</li>
+        <li><strong>Algo não carrega</strong>: recarregue a página. Se continuar, avise com o print e o endereço da tela.</li>
+        <li><strong>Regra de ouro</strong>: todo lead aberto tem uma data de retorno, e todo orçamento tem um dono.</li>
+      </ul>
+      <a class="go" href="https://gestor.megaequip.com.br/atendimentos">Ir para Atendimentos</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
