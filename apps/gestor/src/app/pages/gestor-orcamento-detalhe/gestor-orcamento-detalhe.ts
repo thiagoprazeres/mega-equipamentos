@@ -1,4 +1,11 @@
+import { isGenericQuoteName, quoteLeadLabel } from '../../utils/quote-identity';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Dialog } from 'primeng/dialog';
+import { Select } from 'primeng/select';
+import { ButtonModule } from 'primeng/button';
+import { CustomerService } from '../../services/customer.service';
+import type { Customer } from '../../interfaces/customer';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideArrowLeft as ArrowLeft, LucideClipboardList as ClipboardList, LucideDownload as Download, LucideFilePenLine as FilePenLine, LucideFileText as FileText, LucideDynamicIcon } from "@lucide/angular";
@@ -30,10 +37,12 @@ const STATUS_LABELS: Record<RentalQuoteStatus, string> = {
 @Component({
   selector: 'app-gestor-orcamento-detalhe',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideDynamicIcon],
+  imports: [CommonModule, FormsModule, RouterLink, LucideDynamicIcon, Dialog, Select, ButtonModule],
   templateUrl: './gestor-orcamento-detalhe.html',
 })
 export class GestorOrcamentoDetalhePage implements OnInit {
+  protected readonly leadLabel = quoteLeadLabel;
+  protected readonly isGeneric = isGenericQuoteName;
   protected readonly ArrowLeft = ArrowLeft;
   protected readonly ClipboardList = ClipboardList;
   protected readonly Download = Download;
@@ -44,6 +53,11 @@ export class GestorOrcamentoDetalhePage implements OnInit {
   protected loading = true;
   protected exporting = false;
   protected converting = false;
+  /** Janela "Para quem é o contrato?" */
+  protected choosing = false;
+  protected target: 'lead' | 'customer' = 'lead';
+  protected customerId: number | null = null;
+  protected people: Customer[] = [];
   protected errorMessage = '';
   protected successMessage = '';
 
@@ -51,6 +65,7 @@ export class GestorOrcamentoDetalhePage implements OnInit {
     private readonly changeDetector: ChangeDetectorRef,
     private readonly companyProfileService: CompanyProfileService,
     private readonly quoteService: RentalQuoteService,
+    private readonly customerService: CustomerService,
     private readonly route: ActivatedRoute,
     private readonly router: Router
   ) {}
@@ -93,8 +108,29 @@ export class GestorOrcamentoDetalhePage implements OnInit {
     }
   }
 
+  protected async openConvert() {
+    if (!this.quote || !this.canConvertQuote(this.quote)) return;
+    const generic = isGenericQuoteName(this.quote.leadName || this.quote.customerName);
+    this.target = generic ? 'customer' : 'lead';
+    this.customerId = null;
+    this.choosing = true;
+    if (!this.people.length) {
+      try {
+        this.people = (await this.customerService.listPeople())
+          .filter(p => p.status === 'active' && !isGenericQuoteName(p.nome));
+      } catch {
+        this.errorMessage = 'Não foi possível carregar os clientes.';
+      }
+      this.changeDetector.detectChanges();
+    }
+  }
+
   protected async convertToContract() {
     if (!this.quote || this.converting || !this.canConvertQuote(this.quote)) {
+      return;
+    }
+    if (this.target === 'customer' && !this.customerId) {
+      this.errorMessage = 'Escolha o cliente do contrato.';
       return;
     }
 
@@ -103,7 +139,9 @@ export class GestorOrcamentoDetalhePage implements OnInit {
     this.successMessage = '';
 
     try {
-      const contract = await this.quoteService.convertToContract(this.quote.id);
+      const contract = await this.quoteService.convertToContract(this.quote.id,
+        this.target === 'customer' ? this.customerId ?? undefined : undefined);
+      this.choosing = false;
       this.successMessage = `Orçamento ${this.quote.quoteNumber} transformado no contrato ${contract.contractNumber}.`;
       void this.router.navigate(['/contratos', contract.id, 'editar']);
     } catch (error) {

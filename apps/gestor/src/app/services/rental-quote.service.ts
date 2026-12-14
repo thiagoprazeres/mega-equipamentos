@@ -46,9 +46,9 @@ export class RentalQuoteService {
     });
   }
 
-  async convertToContract(id: number): Promise<RentalContract> {
+  async convertToContract(id: number, customerId?: number): Promise<RentalContract> {
     return this.api.request<RentalContract>(`/rental-quotes/${id}/convert-to-contract`, {
-      method: 'POST',
+      method: 'POST', body: customerId ? { customerId } : {},
     });
   }
 }

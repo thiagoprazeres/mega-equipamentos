@@ -44,13 +44,13 @@
                 placeholder="Buscar por nome, CPF/CNPJ, telefone, e-mail ou cidade"
               />
               <select class="select select-bordered w-full" formControlName="leadId" (change)="changeQuoteLead()">
-                <option [value]="0">Sem atendimento</option>
+                <option [value]="0">Novo lead (preencha abaixo)</option>
                 @for (lead of filteredLeadOptions(); track lead.id) {
                   <option [value]="lead.id">{{ leadOptionLabel(lead) }}</option>
                 }
               </select>
               <span class="text-xs text-base-content/60">
-                Opcional. Se selecionar um atendimento, os dados do interessado são preenchidos abaixo.
+                Escolha o atendimento da pessoa. Se ela ainda não tem, preencha nome e contato abaixo: o lead é criado junto com o orçamento.
               </span>
             </label>
 
@@ -113,9 +113,9 @@
           </div>
 
           <div class="mt-5 rounded-box border border-base-300 bg-base-200/50 p-4">
-            <h3 class="font-bold text-primary">Dados do interessado</h3>
+            <h3 class="font-bold text-primary">Dados do lead</h3>
             <p class="mt-1 text-sm text-base-content/60">
-              Preencha manualmente quando o orçamento não tiver atendimento.
+              Para lead novo, basta o nome e um contato (WhatsApp, telefone ou e-mail).
             </p>
 
             <div class="mt-4 grid gap-4 md:grid-cols-2">

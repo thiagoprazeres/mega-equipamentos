@@ -1,3 +1,4 @@
+import { isGenericQuoteName, quoteLeadLabel } from '../../utils/quote-identity';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -36,6 +37,8 @@ type QuoteSortKey = 'createdAt' | 'number' | 'lead' | 'seller' | 'period' | 'val
   templateUrl: './gestor-orcamentos.html',
 })
 export class GestorOrcamentosPage implements OnInit {
+  protected readonly leadLabel = quoteLeadLabel;
+  protected readonly isGeneric = isGenericQuoteName;
   protected readonly ClipboardList = ClipboardList;
   protected readonly Download = Download;
   protected readonly Eye = Eye;
