@@ -178,6 +178,14 @@ function routeSegments(event: HandlerEvent): string[] {
 }
 
 async function handleEquipments(event: HandlerEvent, id?: string, action?: string) {
+  if (id === 'availability' && event.httpMethod === 'GET') {
+    return json(await equipmentAvailability(event));
+  }
+
+  if (id && action === 'stock' && event.httpMethod === 'PATCH') {
+    return json(await updateEquipmentStock(Number(id), await readJson(event)));
+  }
+
   if (!id) {
     if (event.httpMethod === 'GET') {
       return listEquipments(event);
@@ -590,6 +598,65 @@ async function listCategories(event: HandlerEvent) {
     .orderBy(categoryCodeOrderSql(), asc(categories.categoryCode), asc(categories.sortOrder), asc(categories.nome));
 
   return json(rows.map(mapCategoryRow));
+}
+
+/** Total cadastrado que provavelmente não é real (ex.: 9.999.999 ou 10.000). */
+const SUSPECT_STOCK = 1000;
+
+/**
+ * Disponibilidade por equipamento numa data: total menos o que está em obra
+ * (contratos ativos vigentes na data) menos o que está em manutenção.
+ * Contratos ativos que já passaram do fim sem baixa aparecem à parte.
+ */
+async function equipmentAvailability(event: HandlerEvent) {
+  const db = getDb();
+  const [today] = await db.execute(sql`select (now() at time zone 'America/Recife')::date::text as d`);
+  const requested = queryValue(event, 'date');
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : String(today['d']);
+  const rows = await db.execute(sql`
+    select e.id, e.nome, e.status, coalesce(cat.nome, '') as category, e.stock_quantity::int as total,
+      e.maintenance_quantity::int as maintenance, e.asset_value_cents::bigint as "assetCents",
+      coalesce(p.daily_price_cents + p.weekly_price_cents + p.fortnightly_price_cents + p.monthly_price_cents, 0)::bigint as "priceSum",
+      coalesce(sum(i.quantity) filter (where c.start_date <= ${day}::date and c.end_date >= ${day}::date), 0)::int as "inUse",
+      count(distinct c.id) filter (where c.start_date <= ${day}::date and c.end_date >= ${day}::date)::int as "inUseContracts",
+      coalesce(sum(i.quantity) filter (where c.end_date < ${String(today['d'])}::date), 0)::int as late,
+      count(distinct c.id) filter (where c.end_date < ${String(today['d'])}::date)::int as "lateContracts"
+    from public.equipments e
+    left join public.categories cat on cat.id = e.category_id
+    left join public.equipment_prices p on p.equipment_id = e.id
+    left join public.rental_contract_items i on i.equipment_id = e.id
+    left join public.rental_contracts c on c.id = i.contract_id and c.status = 'active'
+    where e.status = 'active'
+    group by e.id, cat.nome, p.daily_price_cents, p.weekly_price_cents, p.fortnightly_price_cents, p.monthly_price_cents
+    order by cat.nome nulls last, e.sort_order, e.nome`);
+  return {
+    date: day, today: String(today['d']), suspectStock: SUSPECT_STOCK,
+    items: rows.map(r => {
+      const total = Number(r['total']), inUse = Number(r['inUse']), maintenance = Number(r['maintenance']);
+      return {
+        id: Number(r['id']), nome: String(r['nome']), category: String(r['category']),
+        total, maintenance, inUse, inUseContracts: Number(r['inUseContracts']),
+        late: Number(r['late']), lateContracts: Number(r['lateContracts']),
+        available: total - inUse - maintenance,
+        missingPrice: Number(r['priceSum']) === 0, missingAsset: Number(r['assetCents']) === 0,
+        suspectTotal: total >= SUSPECT_STOCK || total === 0,
+      };
+    }),
+  };
+}
+
+/** Corrige o total e a quantidade em manutenção de um equipamento. */
+async function updateEquipmentStock(id: number, input: Record<string, unknown>) {
+  if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) throw httpError(400, 'Equipamento inválido.');
+  const total = Number(input.stockQuantity), maintenance = Number(input.maintenanceQuantity);
+  if (![total, maintenance].every(n => Number.isSafeInteger(n) && n >= 0 && n <= 1000000)) {
+    throw httpError(400, 'Informe quantidades inteiras entre 0 e 1.000.000.');
+  }
+  if (maintenance > total) throw httpError(400, 'A manutenção não pode passar do total.');
+  const rows = await getDb().update(equipments).set({ stockQuantity: total, maintenanceQuantity: maintenance })
+    .where(eq(equipments.id, id)).returning({ id: equipments.id });
+  if (!rows.length) throw httpError(404, 'Equipamento não encontrado.');
+  return { ok: true };
 }
 
 async function listEquipments(event: HandlerEvent) {

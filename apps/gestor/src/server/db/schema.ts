@@ -96,6 +96,7 @@ export const equipments = pgTable('equipments', {
   totalInvestedCents: integer('total_invested_cents').notNull().default(0),
   notes: text('notes').notNull().default(''),
   stockQuantity: integer('stock_quantity').notNull().default(0),
+  maintenanceQuantity: integer('maintenance_quantity').notNull().default(0),
   status: catalogStatus('status').notNull().default('active'),
   sortOrder: integer('sort_order').notNull().default(0),
   createdAt: createdAt(),
