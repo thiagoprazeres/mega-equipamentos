@@ -125,9 +125,7 @@
                 <tr>
                   <td>
                     <div class="flex min-w-72 items-center gap-3">
-                      <div class="grid h-11 w-11 place-items-center rounded-box bg-primary/10 text-primary">
-                        <svg [lucideIcon]="UserRound" class="h-5 w-5"></svg>
-                      </div>
+                      <app-user-avatar [src]="user.avatarUrl" [name]="user.nome" [size]="44" />
                       <div>
                         <p class="font-bold text-primary">{{ user.nome }}</p>
                         <p class="text-xs text-base-content/60">{{ user.email || 'Sem e-mail' }}</p>

@@ -9,6 +9,7 @@ import localePt from '@angular/common/locales/pt';
 import { registerLocaleData } from '@angular/common';
 import { provideRouter, withInMemoryScrolling } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
+import { MegaPreset } from './theme/mega-preset';
 
 import { routes } from './app.routes';
 
@@ -22,6 +23,10 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     providePrimeNG({
       license: typeof PRIMEUI_LICENSE === 'undefined' ? undefined : PRIMEUI_LICENSE,
+      theme: {
+        preset: MegaPreset,
+        options: { darkModeSelector: false, cssLayer: { name: 'primeng', order: 'theme, base, primeng, components, utilities' } },
+      },
     }),
     provideRouter(
       routes,

@@ -118,6 +118,8 @@ export const handler = async (event: HandlerEvent): Promise<ResponseShape> => {
         if (id === 'resolve') return await requireMethod(event, 'POST', () => resolveReceivable(event, actor));
         if (id) throw httpError(404, 'Recurso não encontrado.');
         return await requireMethod(event, 'GET', listReceivables);
+      case 'dashboard':
+        return await requireMethod(event, 'GET', dashboardSummary);
       case 'financial-categories':
         return await handleFinancialCategories(event, id, action);
       default:
@@ -413,6 +415,76 @@ async function listReceivables(countOnly = false) {
   }
   const rows = await getDb().execute(sql`${query} order by "dueDate" desc, "sourceRow" desc`);
   return json(rows.map(row => ({ ...row, amountCents: Number(row['amountCents']) })));
+}
+
+async function dashboardSummary() {
+  const db = getDb();
+  const [today] = await db.execute(sql`select (now() at time zone 'America/Recife')::date::text as d`);
+  const day = String(today['d']);
+  const receivables = sql`
+    select a.due_date, a.original_amount_cents::bigint as cents
+    from reconciliation.open_receivables a where not a.paid`;
+  const [money] = await db.execute(sql`
+    select count(*)::int as "openCount", coalesce(sum(cents), 0)::bigint as "openCents",
+      count(*) filter (where due_date < ${day}::date)::int as "overdueCount",
+      coalesce(sum(cents) filter (where due_date < ${day}::date), 0)::bigint as "overdueCents",
+      coalesce(sum(cents) filter (where due_date between ${day}::date and ${day}::date + 30), 0)::bigint as "next30Cents"
+    from (${receivables}) r`);
+  const [review] = await db.execute(sql`
+    select count(*)::int as n from reconciliation.pending_rows r
+    where not r.paid and (r.related_entries not like '%,%' or not (
+      select count(*) = cardinality(string_to_array(r.related_entries, ','))
+        and sum(a.original_amount_cents) = r.original_amount_cents
+      from reconciliation.open_receivables a where a.spreadsheet_id = r.spreadsheet_id
+        and a.entries_row = any(string_to_array(r.related_entries, ',')::integer[])))`);
+  const [ops] = await db.execute(sql`
+    select
+      (select count(*) from rental_contracts where status = 'active')::int as "activeContracts",
+      (select count(*) from rental_contracts where status = 'active' and end_date < ${day}::date)::int as "lateReturns",
+      (select coalesce(sum(stock_quantity), 0) from equipments where status = 'active')::int as "totalUnits",
+      (select coalesce(sum(i.quantity), 0) from rental_contract_items i
+        join rental_contracts c on c.id = i.contract_id where c.status = 'active')::int as "rentedUnits",
+      (select count(*) from leads where status = 'active' and stage not in ('Fechado', 'Perdido')
+        and follow_up_on <= ${day}::date)::int as "followUps",
+      (select count(*) from leads where status = 'active' and stage not in ('Fechado', 'Perdido'))::int as "openLeads",
+      (select count(*) from rental_quotes where status = 'sent')::int as "sentQuotes",
+      (select coalesce(sum(total_cents), 0) from rental_quotes where status = 'sent')::bigint as "sentQuotesCents"`);
+  const ending = await db.execute(sql`
+    select id, contract_number as number, customer_name as customer, end_date::text as "endDate"
+    from rental_contracts where status = 'active' and end_date between ${day}::date and ${day}::date + 7
+    order by end_date, id limit 8`);
+  const months = await db.execute(sql`
+    with m as (
+      select to_char(d, 'YYYY-MM') as key, d::date as start
+      from generate_series(date_trunc('month', ${day}::date) - interval '5 months',
+        date_trunc('month', ${day}::date) + interval '2 months', interval '1 month') d)
+    select m.key,
+      coalesce((select sum(amount_cents) from financial_transactions t where t.status = 'confirmed' and t.type = 'income'
+        and t.movement_date >= m.start and t.movement_date < m.start + interval '1 month'), 0)::bigint as income,
+      coalesce((select sum(amount_cents) from financial_transactions t where t.status = 'confirmed' and t.type = 'expense'
+        and t.movement_date >= m.start and t.movement_date < m.start + interval '1 month'), 0)::bigint as expense,
+      coalesce((select sum(cents) from (${receivables}) r
+        where r.due_date >= greatest(m.start, ${day}::date) and r.due_date < m.start + interval '1 month'), 0)::bigint as expected
+    from m order by m.key`);
+  const n = (row: Record<string, unknown>, key: string) => Number(row[key] ?? 0);
+  return json({
+    today: day,
+    receivables: {
+      openCount: n(money, 'openCount'), openCents: n(money, 'openCents'),
+      overdueCount: n(money, 'overdueCount'), overdueCents: n(money, 'overdueCents'),
+      next30Cents: n(money, 'next30Cents'), reviewCount: n(review, 'n'),
+    },
+    operations: {
+      activeContracts: n(ops, 'activeContracts'), lateReturns: n(ops, 'lateReturns'),
+      totalUnits: n(ops, 'totalUnits'), rentedUnits: n(ops, 'rentedUnits'),
+      endingSoon: ending.map(row => ({ id: n(row, 'id'), number: String(row['number']), customer: String(row['customer']), endDate: String(row['endDate']) })),
+    },
+    sales: {
+      openLeads: n(ops, 'openLeads'), followUps: n(ops, 'followUps'),
+      sentQuotes: n(ops, 'sentQuotes'), sentQuotesCents: n(ops, 'sentQuotesCents'),
+    },
+    months: months.map(row => ({ key: String(row['key']), income: n(row, 'income'), expense: n(row, 'expense'), expected: n(row, 'expected') })),
+  });
 }
 
 async function handleFinancialTransactions(event: HandlerEvent, id?: string, action?: string) {
@@ -876,13 +948,21 @@ async function listStaffUsers(event: HandlerEvent) {
     filters.push(eq(staffUsers.role, normalizeStaffUserRole(role)));
   }
 
+  const avatarUrl = sql<string | null>`(
+    select coalesce(u.raw_user_meta_data->>'avatar_url', u.raw_user_meta_data->>'picture')
+    from auth.users u
+    where u.id = ${staffUsers.authUserId}
+      or (${staffUsers.authUserId} is null and ${staffUsers.email} <> '' and lower(u.email) = lower(${staffUsers.email}))
+    order by (u.id = ${staffUsers.authUserId}) desc nulls last
+    limit 1
+  )`;
   const rows = await getDb()
-    .select()
+    .select({ user: staffUsers, avatarUrl })
     .from(staffUsers)
     .where(filters.length ? and(...filters) : undefined)
     .orderBy(desc(staffUsers.createdAt), desc(staffUsers.id));
 
-  return rows.map(mapStaffUserRow);
+  return rows.map(({ user, avatarUrl }) => ({ ...mapStaffUserRow(user), avatarUrl: safeAvatarUrl(avatarUrl) }));
 }
 
 async function saveStaffUser(input: Record<string, unknown>) {
@@ -2160,6 +2240,15 @@ function mapLeadRow(row: LeadRow) {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
+}
+
+function safeAvatarUrl(value: string | null): string | undefined {
+  if (!value) return undefined;
+  try {
+    return new URL(value).protocol === 'https:' ? value : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function mapStaffUserRow(row: StaffUserRow) {

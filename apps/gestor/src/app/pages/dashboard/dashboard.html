@@ -1,47 +1,108 @@
-<section class="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-8">
-  <header class="mb-6 flex flex-wrap items-center justify-between gap-3">
-    <h1 class="text-3xl font-extrabold text-primary">Dashboard</h1>
-    <div class="flex flex-wrap gap-2">
-      <a routerLink="/equipamentos" class="btn btn-sm">Estoque</a>
-      <a routerLink="/contratos" class="btn btn-sm">Contratos</a>
-      <a routerLink="/financeiro" class="btn btn-sm btn-primary">Financeiro</a>
-    </div>
+<section class="page">
+  <header class="mb-6">
+    <h1 class="text-2xl font-bold text-slate-900">Dashboard</h1>
+    @if (summary(); as s) {
+      <p class="text-sm text-slate-500">Situação em {{ dayLabel(s.today) }}</p>
+    }
   </header>
+
   @if (loading()) {
-    <p role="status" class="flex items-center gap-2"><span class="loading loading-spinner loading-sm"></span> Carregando indicadores</p>
-  } @else if (error()) {
-    <div class="flex flex-wrap items-center gap-3" role="alert">
-      <p>Não foi possível carregar os indicadores.</p>
-      <button type="button" class="btn btn-sm btn-outline" (click)="load()">Tentar novamente</button>
+    <div class="grid gap-4" role="status" aria-label="Carregando indicadores">
+      <p-skeleton height="7rem" borderRadius="12px" />
+      <div class="kpis">
+        @for (i of [1, 2, 3, 4]; track i) { <p-skeleton height="6.5rem" borderRadius="12px" /> }
+      </div>
+      <p-skeleton height="20rem" borderRadius="12px" />
     </div>
-  } @else {
-    <dl class="grid gap-3 border-y border-base-300 py-4 sm:grid-cols-3">
-      @for (card of cards(); track card.label) {
-        <div class="min-w-0 px-3 py-2">
-          <dt class="flex items-center gap-2 text-sm font-medium">
-            <svg [lucideIcon]="card.icon" class="h-5 w-5 shrink-0" [class]="card.color"></svg>
-            {{ card.label }}
-          </dt>
-          <dd class="mt-2 break-words text-xl font-bold tabular-nums sm:text-2xl">{{ money(card.value) }}</dd>
-          <dd class="mt-1 text-sm text-base-content/70">{{ card.period }}</dd>
+  } @else if (error()) {
+    <p-message severity="error">
+      <div class="flex flex-wrap items-center gap-3">
+        Não foi possível carregar os indicadores.
+        <p-button label="Tentar novamente" size="small" [outlined]="true" severity="danger" (onClick)="load()" />
+      </div>
+    </p-message>
+  } @else if (summary(); as s) {
+    <section class="panel mb-4" aria-labelledby="attention-title">
+      <h2 id="attention-title" class="panel-title">
+        <svg [lucideIcon]="clock"></svg> Atenção hoje
+      </h2>
+      @if (alerts().length) {
+        <ul class="alerts">
+          @for (alert of alerts(); track alert.label) {
+            <li>
+              <a [routerLink]="alert.link" class="todo" [attr.data-severity]="alert.severity">
+                <span class="todo-icon"><svg [lucideIcon]="alert.icon"></svg></span>
+                <span class="min-w-0">
+                  <strong>{{ alert.label }}</strong>
+                  <small>{{ alert.detail }}</small>
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="text-sm text-slate-500">Nada pendente. Tudo em dia.</p>
+      }
+    </section>
+
+    <dl class="kpis mb-4">
+      @for (kpi of kpis(); track kpi.label) {
+        <div class="panel kpi">
+          <dt>{{ kpi.label }}</dt>
+          <dd class="value">{{ kpi.value }}</dd>
+          @if (kpi.occupancy !== undefined) {
+            <dd><p-progressbar [value]="kpi.occupancy" [showValue]="false" styleClass="occupancy" /></dd>
+          }
+          <dd class="hint">
+            @if (kpi.change !== null) {
+              <p-tag [value]="(kpi.change > 0 ? '+' : '') + kpi.change + '%'" [severity]="kpi.change >= 0 ? 'success' : 'danger'" />
+            }
+            {{ kpi.hint }}
+          </dd>
         </div>
       }
     </dl>
-    <section class="mt-6 min-w-0">
-      <h2 class="text-lg font-bold">Movimentação financeira</h2>
-      <p class="mb-3 text-sm text-base-content/70">Lançamentos confirmados · últimos 6 meses</p>
-      <div #plot class="h-72 w-full min-w-0" aria-hidden="true"></div>
-      <details class="mt-3 border-y border-base-300 py-2">
-        <summary class="w-fit cursor-pointer text-sm font-semibold">Ver valores por mês</summary>
-        <table class="table table-sm mt-2">
-          <thead><tr><th scope="col">Mês</th><th scope="col">Entradas</th><th scope="col">Saídas</th></tr></thead>
-          <tbody>
-            @for (month of months(); track month.key) {
-              <tr><th scope="row">{{ monthLabel(month.key) }}</th><td>{{ money(month.income) }}</td><td>{{ money(month.expense) }}</td></tr>
+
+    <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <section class="panel min-w-0" aria-labelledby="flow-title">
+        <h2 id="flow-title" class="panel-title">Fluxo financeiro</h2>
+        <p class="mb-3 text-sm text-slate-500">Realizado nos últimos 6 meses e previsto a receber pelos vencimentos em aberto</p>
+        @if (hasMovement()) {
+          <div #plot class="h-80 w-full min-w-0" role="img"
+            aria-label="Gráfico de entradas, saídas e previsão de recebimento por mês"></div>
+          <details class="mt-3 text-sm">
+            <summary class="cursor-pointer font-medium text-slate-600">Ver valores por mês</summary>
+            <table class="values">
+              <thead><tr><th scope="col">Mês</th><th scope="col">Entradas</th><th scope="col">Saídas</th><th scope="col">Previsto</th></tr></thead>
+              <tbody>
+                @for (m of s.months; track m.key) {
+                  <tr><th scope="row">{{ monthLabel(m.key) }}</th><td>{{ money(m.income) }}</td><td>{{ money(m.expense) }}</td><td>{{ money(m.expected) }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </details>
+        } @else {
+          <p class="empty">Ainda não há lançamentos confirmados nem parcelas a receber neste período.</p>
+        }
+      </section>
+
+      <section class="panel" aria-labelledby="ending-title">
+        <h2 id="ending-title" class="panel-title">Terminam em 7 dias</h2>
+        @if (s.operations.endingSoon.length) {
+          <ul class="ending">
+            @for (c of s.operations.endingSoon; track c.id) {
+              <li>
+                <a [routerLink]="['/contratos', c.id]">
+                  <span class="min-w-0"><strong class="truncate">{{ c.customer || 'Cliente' }}</strong><small>Contrato {{ c.number }}</small></span>
+                  <p-tag [value]="dayLabel(c.endDate)" severity="secondary" />
+                </a>
+              </li>
             }
-          </tbody>
-        </table>
-      </details>
-    </section>
+          </ul>
+        } @else {
+          <p class="empty">Nenhum contrato termina nos próximos 7 dias.</p>
+        }
+      </section>
+    </div>
   }
 </section>
