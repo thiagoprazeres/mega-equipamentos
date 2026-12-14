@@ -33,7 +33,7 @@ import { CatalogService } from '../../services/catalog.service';
 import { LeadService } from '../../services/lead.service';
 import { matchesSearchQuery } from '../../utils/search';
 import { leadAttention, STALE_DAYS, whatsappLink, type LeadAttention, leadQuoteValue } from './lead-attention';
-import { displayCase } from '../../utils/text-case';
+import { displayCase, sentenceCase } from '../../utils/text-case';
 
 const formatBRL = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
 
@@ -57,6 +57,7 @@ export class GestorLeadsPage implements OnInit {
   private readonly leads = signal<Lead[]>([]);
 
   protected readonly nice = displayCase;
+  protected readonly sentence = sentenceCase;
   protected readonly icons = { Archive, Eye, Pencil, Plus, ReceiptText, RotateCcw, Search, ChangeStage, Board, Grid, Chat, Chart: ChartIcon };
   protected readonly staleDays = STALE_DAYS;
   protected readonly whatsapp = whatsappLink;
