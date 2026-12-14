@@ -143,7 +143,13 @@
               @if (isClosed(lead.stage)) {
                 <span class="muted">{{ lead.closedOn ? 'Encerrado em ' + lead.closedOn.split('-').reverse().join('/') : 'Encerrado' }}</span>
               } @else {
-                <span [class.return-due]="lead.attention === 'vencido'">{{ lead.followUpOn ? lead.followUpOn.split('-').reverse().join('/') : '—' }}</span>
+                @if (lead.followUpOn) {
+                  <span [class.return-due]="lead.attention === 'vencido'">{{ lead.followUpOn.split('-').reverse().join('/') }}</span>
+                  @if (lead.nextAction) { <small class="cell-text" [title]="lead.nextAction">{{ sentence(lead.nextAction) }}</small> }
+                } @else if (lead.nextAction) {
+                  <span class="cell-text" [title]="lead.nextAction">{{ sentence(lead.nextAction) }}</span>
+                }
+                @else { <span>—</span> }
                 @if (lead.attention) { <small class="warn">{{ attentionText(lead.attention) }}</small> }
               }
             </td>

@@ -15,3 +15,11 @@ export function displayCase(value: string | null | undefined): string {
     return lower.charAt(0).toLocaleUpperCase('pt-BR') + lower.slice(1);
   }).join('');
 }
+
+/** Frase cadastrada em CAIXA ALTA com só a primeira letra maiúscula ("CONFIRMAR O PEDIDO" → "Confirmar o pedido"). */
+export function sentenceCase(value: string | null | undefined): string {
+  const text = (value ?? '').trim();
+  if (!text || text !== text.toLocaleUpperCase('pt-BR')) return text;
+  const lower = text.toLocaleLowerCase('pt-BR').replace(/\bgoogle\b/g, 'Google');
+  return lower.charAt(0).toLocaleUpperCase('pt-BR') + lower.slice(1);
+}

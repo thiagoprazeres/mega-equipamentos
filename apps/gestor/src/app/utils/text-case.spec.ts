@@ -1,4 +1,4 @@
-import { displayCase } from './text-case';
+import { displayCase, sentenceCase } from './text-case';
 
 describe('displayCase', () => {
   it('converte CAIXA ALTA em título', () => {
@@ -14,3 +14,12 @@ describe('displayCase', () => {
     expect(displayCase('  ')).toBe('');
   });
 });
+
+describe('sentenceCase', () => {
+  it('deixa só a primeira letra maiúscula', () => {
+    expect(sentenceCase('CONFIRMAR O PEDIDO')).toBe('Confirmar o pedido');
+    expect(sentenceCase('SOLICITAR AVALIAÇÃO DO GOOGLE ')).toBe('Solicitar avaliação do Google');
+    expect(sentenceCase('Ligar amanhã')).toBe('Ligar amanhã');
+  });
+});
+
