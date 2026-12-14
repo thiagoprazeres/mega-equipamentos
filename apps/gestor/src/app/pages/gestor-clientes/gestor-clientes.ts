@@ -100,7 +100,7 @@ export class GestorClientesPage implements OnInit {
   protected readonly Save = Save;
   protected readonly Search = Search;
   protected readonly personTypes = [
-    { value: 'PF', label: 'Pessoa física' }, { value: 'PJ', label: 'Pessoa jurídica' }, { value: null, label: 'A identificar' },
+    { value: 'PF', label: 'Pessoa física' }, { value: 'PJ', label: 'Pessoa jurídica' }
   ];
   protected readonly situationLabels: Record<CustomerSituation, string> = {
     ativo: 'Ativo', inativo: 'Inativo', 'sem-contrato': 'Sem contrato',

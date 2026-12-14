@@ -49,7 +49,7 @@ export class GestorLeadFormPage implements OnInit {
   protected readonly matchReason = { documento: 'mesmo CPF/CNPJ', telefone: 'mesmo telefone', nome: 'mesmo nome' } as const;
   protected person?: Customer;
   protected readonly personTypeOptions = [
-    { value: 'PF', label: 'Pessoa física' }, { value: 'PJ', label: 'Pessoa jurídica' }, { value: null, label: 'A identificar' },
+    { value: 'PF', label: 'Pessoa física' }, { value: 'PJ', label: 'Pessoa jurídica' }
   ] as const;
   protected contactOptions() {
     return [{ id: null, name: 'Outro contato' }, ...(this.person?.contacts ?? [])];
