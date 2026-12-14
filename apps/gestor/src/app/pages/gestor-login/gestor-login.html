@@ -10,7 +10,7 @@
 
     @if (localPreview) {
       @if (localLinkSent) {
-        <a pButton class="w-full" href="http://127.0.0.1:55424" label="Abrir caixa de e-mail local"></a>
+        <a pButton class="w-full" href="http://127.0.0.1:55424"><span pButtonLabel>Abrir caixa de e-mail local</span></a>
       } @else {
         <p-button styleClass="w-full" label="Entrar na prévia local" [loading]="loading" (onClick)="requestLocalLink()" />
       }

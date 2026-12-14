@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { LucideDynamicIcon, LucideExternalLink as ExternalLink } from '@lucide/angular';
-import { Button } from 'primeng/button';
+import { ButtonModule } from 'primeng/button';
 import { Message } from 'primeng/message';
 
 import { AuthService } from '../../services/auth.service';
@@ -14,7 +14,7 @@ const LOGIN_DESTINATION_KEY = 'gestor-login-destination';
 @Component({
   selector: 'app-gestor-login',
   standalone: true,
-  imports: [LucideDynamicIcon, Button, Message],
+  imports: [LucideDynamicIcon, ButtonModule, Message],
   templateUrl: './gestor-login.html',
   styleUrl: './gestor-login.css',
 })
