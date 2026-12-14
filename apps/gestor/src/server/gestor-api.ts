@@ -1211,14 +1211,7 @@ async function listStaffUsers(event: HandlerEvent) {
     filters.push(eq(staffUsers.role, normalizeStaffUserRole(role)));
   }
 
-  const avatarUrl = sql<string | null>`(
-    select coalesce(u.raw_user_meta_data->>'avatar_url', u.raw_user_meta_data->>'picture')
-    from auth.users u
-    where u.id = ${staffUsers.authUserId}
-      or (${staffUsers.authUserId} is null and ${staffUsers.email} <> '' and lower(u.email) = lower(${staffUsers.email}))
-    order by (u.id = ${staffUsers.authUserId}) desc nulls last
-    limit 1
-  )`;
+  const avatarUrl = sql<string | null>`public.staff_avatar_url(${staffUsers.authUserId}, ${staffUsers.email})`;
   const rows = await getDb()
     .select({ user: staffUsers, avatarUrl })
     .from(staffUsers)
