@@ -27,6 +27,7 @@ import {
   parseCurrencyToCents,
 } from '../../../../../../packages/catalogo/prices';
 import { matchesSearchQuery } from '../../utils/search';
+import { parsePriceCents, priceInput } from '../../utils/price-input';
 import { GestorApiService } from '../../services/gestor-api.service';
 import type { AvailabilityDay, AvailabilityItem } from '../gestor-disponibilidade/gestor-disponibilidade';
 import { ButtonModule } from 'primeng/button';
@@ -613,12 +614,10 @@ export class GestorOrcamentoFormPage implements OnInit {
 
   protected resetItemPrice(index: number) {
     const price = this.tablePrice(this.quoteItems[index]!);
-    if (price !== null) this.setItemPrice(index, String(price / 100).replace('.', ','));
+    if (price !== null) this.setItemPrice(index, priceInput(price));
   }
 
-  protected priceInput(cents: number): string {
-    return (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
+  protected readonly priceInput = priceInput;
 
   private recalculateItemTotals() {
     const count = this.currentRentalPeriodCount();
@@ -753,12 +752,4 @@ function dateInputValue(value: Date): string {
 function formatBr(iso: string): string {
   const [y, m, d] = iso.split('-');
   return `${d}/${m}/${y}`;
-}
-
-/** "1.234,56", "12,5" ou "R$ 30" em centavos; null se não for um valor válido. */
-export function parsePriceCents(text: string): number | null {
-  const clean = text.replace(/[R$\s]/g, '');
-  if (!/^\d{1,3}(\.\d{3})*(,\d{1,2})?$|^\d+(,\d{1,2})?$/.test(clean)) return null;
-  const cents = Math.round(Number(clean.replace(/\./g, '').replace(',', '.')) * 100);
-  return cents <= 100_000_000 ? cents : null;
 }

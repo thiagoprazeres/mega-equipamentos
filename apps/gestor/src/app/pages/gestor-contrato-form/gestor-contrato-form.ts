@@ -43,6 +43,7 @@ import {
   digitsToCurrencyInput,
 } from '../../../../../../packages/catalogo/prices';
 import { matchesSearchQuery } from '../../utils/search';
+import { parsePriceCents, priceInput } from '../../utils/price-input';
 
 const CONTRACT_FORM_LOAD_TIMEOUT_MS = 6500;
 type PriceCentsField =
@@ -276,7 +277,7 @@ export class GestorContratoFormPage implements OnInit {
   }
 
   protected changeContractRentalPeriodCount() {
-    this.repriceContractItemsForBillingPeriod(this.form.controls.billingPeriod.value);
+    this.recalculateItemTotals();
     this.syncEndDateFromRentalPeriod();
   }
 
@@ -700,6 +701,35 @@ export class GestorContratoFormPage implements OnInit {
       equipmentId: 0,
       quantity: 1,
     });
+  }
+
+  protected readonly priceInput = priceInput;
+
+  /** Preço da tabela do equipamento para o período atual. */
+  protected tablePrice(item: RentalContractItem): number | null {
+    const equipment = this.equipments.find((candidate) => candidate.id === item.equipmentId);
+    return equipment?.precos?.[PRICE_FIELD_BY_PERIOD[this.form.controls.billingPeriod.value]] ?? null;
+  }
+
+  /** Muda o preço só neste contrato; o cadastro do equipamento não é alterado. */
+  protected setItemPrice(index: number, text: string) {
+    const cents = parsePriceCents(text);
+    if (cents === null) {
+      this.contractItems = [...this.contractItems];
+      return;
+    }
+    this.contractItems = this.contractItems.map((item, i) => (i === index ? { ...item, unitPriceCents: cents } : item));
+    this.recalculateItemTotals();
+  }
+
+  protected resetItemPrice(index: number) {
+    const price = this.tablePrice(this.contractItems[index]!);
+    if (price !== null) this.setItemPrice(index, priceInput(price));
+  }
+
+  private recalculateItemTotals() {
+    const count = this.currentRentalPeriodCount();
+    this.contractItems = this.contractItems.map((item) => ({ ...item, totalPriceCents: item.unitPriceCents * item.quantity * count }));
   }
 
   private repriceContractItemsForBillingPeriod(billingPeriod: RentalBillingPeriod) {

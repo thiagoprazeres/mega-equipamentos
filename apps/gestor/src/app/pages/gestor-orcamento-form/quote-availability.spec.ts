@@ -1,5 +1,6 @@
 import type { AvailabilityItem } from '../gestor-disponibilidade/gestor-disponibilidade';
-import { parsePriceCents, quoteEndDate, shortageNote } from './gestor-orcamento-form';
+import { parsePriceCents } from '../../utils/price-input';
+import { quoteEndDate, shortageNote } from './gestor-orcamento-form';
 
 const item = { available: 5, suspectTotal: false } as AvailabilityItem;
 
