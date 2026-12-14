@@ -210,6 +210,15 @@ async function handleCustomers(event: HandlerEvent, id?: string, action?: string
     return json(await customerTimeline(Number(id)));
   }
 
+  if (id && action === 'links' && event.httpMethod === 'POST') {
+    return json(await savePersonLink(Number(id), await readJson(event)));
+  }
+
+  if (id && action === 'links' && event.httpMethod === 'DELETE') {
+    const other = Number(event.queryStringParameters?.['other']);
+    return json(await deletePersonLink(Number(id), other));
+  }
+
   if (id && action === 'status' && event.httpMethod === 'PATCH') {
     const body = await readJson(event);
     await updateCustomerStatus(Number(id), normalizeCatalogStatus(body.status));
@@ -843,7 +852,9 @@ async function customerTimeline(id: number) {
         a.original_amount_cents::bigint, a.contract_number::text, a.due_date::text, null
       from reconciliation.open_receivables a where a.customer_id = ${id}
     ) e order by date desc nulls last, kind, id desc`);
+  const links = await personLinks(id);
   return {
+    links,
     customer: { ...mapCustomerRow(row), contacts: contacts.map(c => ({ id: Number(c['id']), name: String(c['name']) })), ...stats },
     rentedCents: Number(totals?.['rentedCents'] ?? 0),
     firstContractOn: totals?.['firstContractOn'] ? String(totals['firstContractOn']) : null,
@@ -854,6 +865,51 @@ async function customerTimeline(id: number) {
       detail: e['detail'] ? String(e['detail']) : '',
     })),
   };
+}
+
+function personId(value: unknown) {
+  const id = Number(value);
+  if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) throw httpError(400, 'Cadastro inválido.');
+  return id;
+}
+
+/** Vínculos PF–PJ vistos do lado do cadastro `id` (empresas dele, ou pessoas da empresa). */
+async function personLinks(id: number) {
+  const rows = await getDb().execute(sql`
+    select o.id, o.nome, o.person_type as "personType", o.is_customer as "isCustomer",
+      coalesce(nullif(o.whatsapp, ''), nullif(o.phone, '')) as phone, l.role
+    from public.person_links l
+    join public.customers o on o.id = case when l.company_id = ${id} then l.person_id else l.company_id end
+    where ${id} in (l.company_id, l.person_id)
+    order by o.nome`);
+  return rows.map(r => ({
+    id: Number(r['id']), nome: String(r['nome']), personType: r['personType'] ? String(r['personType']) : null,
+    isCustomer: Boolean(r['isCustomer']), phone: r['phone'] ? String(r['phone']) : null, role: String(r['role'] ?? ''),
+  }));
+}
+
+async function savePersonLink(id: number, input: Record<string, unknown>) {
+  const self = personId(id), other = personId(input.otherId);
+  if (self === other) throw httpError(400, 'Escolha outro cadastro.');
+  const role = String(input.role ?? '').trim().slice(0, 60);
+  const people = await getDb().execute(sql`select id, person_type from public.customers where id in (${self}, ${other})`);
+  if (people.length !== 2) throw httpError(404, 'Cadastro não encontrado.');
+  const type = (pid: number) => people.find(p => Number(p['id']) === pid)?.['person_type'];
+  const [company, person] = type(self) === 'PJ' ? [self, other] : [other, self];
+  if (type(company) !== 'PJ') throw httpError(400, 'Um dos cadastros precisa ser pessoa jurídica.');
+  if (type(person) === 'PJ') throw httpError(400, 'Vincule uma pessoa física (ou a identificar) a uma empresa.');
+  await getDb().execute(sql`
+    insert into public.person_links(company_id, person_id, role) values (${company}, ${person}, ${role})
+    on conflict (company_id, person_id) do update set role = excluded.role`);
+  return personLinks(self);
+}
+
+async function deletePersonLink(id: number, other: number) {
+  const self = personId(id), them = personId(other);
+  await getDb().execute(sql`
+    delete from public.person_links
+    where (company_id = ${self} and person_id = ${them}) or (company_id = ${them} and person_id = ${self})`);
+  return personLinks(self);
 }
 
 function documentType(document: string) {

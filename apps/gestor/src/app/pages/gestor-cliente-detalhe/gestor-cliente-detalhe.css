@@ -39,3 +39,16 @@ a.ev-title:hover { color: var(--p-primary-color); text-decoration: underline; }
 .sub { font-size: .8125rem; color: #64748b; overflow-wrap: anywhere; }
 .empty { padding: 2rem; text-align: center; color: #64748b; }
 @media (max-width: 40rem) { .head { grid-template-columns: 1fr; } .stats { grid-template-columns: 1fr; } .actions { flex-direction: row; flex-wrap: wrap; } }
+
+.links { display: grid; gap: .75rem; }
+.links-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.links-head h2 { font-size: 1rem; font-weight: 700; }
+.link-form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.link-form input { flex: 1 1 14rem; }
+:host ::ng-deep .link-pick { flex: 2 1 18rem; min-width: 0; }
+.link-list { display: grid; }
+.link-list li { display: flex; align-items: center; gap: .75rem; padding: .5rem 0; border-top: 1px solid #f1f5f9; }
+.link-list li:first-child { border-top: 0; }
+.link-name { font-weight: 600; color: var(--p-primary-color); }
+.link-meta { flex: 1; min-width: 0; font-size: .8125rem; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-list .empty, .hint { font-size: .875rem; color: #64748b; }

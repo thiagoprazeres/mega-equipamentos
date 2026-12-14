@@ -11,6 +11,8 @@ import { Message } from 'primeng/message';
 import { SelectButton } from 'primeng/selectbutton';
 import { Skeleton } from 'primeng/skeleton';
 import { Tag } from 'primeng/tag';
+import { Select } from 'primeng/select';
+import { InputText } from 'primeng/inputtext';
 import { FormsModule } from '@angular/forms';
 
 import type { Customer, CustomerSituation } from '../../interfaces/customer';
@@ -24,7 +26,7 @@ const FILTER_KINDS: Record<KindFilter, TimelineKind[] | null> = {
 
 @Component({
   selector: 'app-gestor-cliente-detalhe',
-  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, LucideDynamicIcon, ButtonModule, Message, SelectButton, Skeleton, Tag],
+  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, LucideDynamicIcon, ButtonModule, Message, Select, InputText, SelectButton, Skeleton, Tag],
   templateUrl: './gestor-cliente-detalhe.html',
   styleUrl: './gestor-cliente-detalhe.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -79,8 +81,62 @@ export class GestorClienteDetalhePage implements OnInit {
     return (c.contacts ?? []).map(x => x.name).join(', ');
   }
 
-  async ngOnInit() {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
+  protected readonly adding = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly linkError = signal('');
+  protected readonly candidates = signal<{ id: number; label: string; search: string }[]>([]);
+  protected newOther: number | null = null;
+  protected newRole = '';
+
+  protected isText(value: unknown): boolean {
+    return typeof value === 'string' && value.length > 0;
+  }
+
+  protected async openAdd(c: Customer) {
+    this.adding.set(true);
+    this.newOther = null;
+    this.newRole = '';
+    this.linkError.set('');
+    const taken = new Set([c.id, ...(this.data()?.links ?? []).map(l => l.id)]);
+    const people = await this.customers.listPeople();
+    this.candidates.set(people
+      .filter(p => !taken.has(p.id) && p.status !== 'archived' && (c.personType === 'PJ' ? p.personType !== 'PJ' : p.personType === 'PJ'))
+      .map(p => ({ id: p.id, label: `${p.nome} · #${p.id}`, search: [p.nome, p.document, p.whatsapp, p.phone, p.id].filter(Boolean).join(' ') })));
+  }
+
+  protected async addLink(id: number) {
+    if (!this.newOther) return;
+    await this.updateLinks(() => this.customers.linkPerson(id, this.newOther!, this.newRole));
+    if (!this.linkError()) this.adding.set(false);
+  }
+
+  protected removeLink(id: number, other: number) {
+    return this.updateLinks(() => this.customers.unlinkPerson(id, other));
+  }
+
+  private async updateLinks(call: () => Promise<CustomerTimeline['links']>) {
+    this.saving.set(true);
+    this.linkError.set('');
+    try {
+      const links = await call();
+      const d = this.data();
+      if (d) this.data.set({ ...d, links });
+    } catch (e) {
+      this.linkError.set(e instanceof Error && e.message ? e.message : 'Não foi possível salvar o vínculo.');
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  ngOnInit() {
+    // A ficha troca de pessoa sem recriar o componente ao seguir um vínculo.
+    this.route.paramMap.subscribe(params => void this.load(Number(params.get('id'))));
+  }
+
+  private async load(id: number) {
+    this.loading.set(true);
+    this.adding.set(false);
+    this.error.set('');
     try {
       this.data.set(await this.customers.getTimeline(id));
     } catch (e) {

@@ -44,6 +44,39 @@
         <small>{{ (c.openCents ?? 0) / 100 | currency:'BRL' }} em aberto</small></div>
     </section>
 
+    <section class="card links" aria-labelledby="links-title">
+      <div class="links-head">
+        <h2 id="links-title">{{ c.personType === 'PJ' ? 'Pessoas da empresa' : 'Empresas em que atua' }}</h2>
+        @if (!adding()) {
+          <button pButton type="button" size="small" severity="secondary" variant="outlined" (click)="openAdd(c)">
+            <svg [lucideIcon]="Plus" class="size-4"></svg><span pButtonLabel>Vincular</span></button>
+        }
+      </div>
+      @if (adding()) {
+        <div class="link-form">
+          <p-select [options]="candidates()" optionLabel="label" optionValue="id" [(ngModel)]="newOther" [filter]="true" filterBy="search"
+            [placeholder]="c.personType === 'PJ' ? 'Buscar pessoa' : 'Buscar empresa (PJ)'" appendTo="body" styleClass="link-pick" [loading]="!candidates().length" />
+          <input pInputText type="text" [(ngModel)]="newRole" maxlength="60" placeholder="Papel (sócio, comprador, engenheiro…)" />
+          <button pButton type="button" size="small" [disabled]="!newOther || saving()" (click)="addLink(c.id)"><span pButtonLabel>Salvar</span></button>
+          <button pButton type="button" size="small" variant="text" severity="secondary" (click)="adding.set(false)"><span pButtonLabel>Cancelar</span></button>
+        </div>
+        @if (c.personType !== 'PJ') { <p class="hint">Só aparecem empresas cadastradas como pessoa jurídica.</p> }
+      }
+      @if (linkError()) { <p-message severity="error" size="small">{{ linkError() }}</p-message> }
+      <ul class="link-list">
+        @for (l of d.links; track l.id) {
+          <li>
+            <a [routerLink]="['/clientes', l.id]" class="link-name">{{ l.nome }}</a>
+            <span class="link-meta">{{ [l.role, l.isCustomer ? 'Cliente' : 'Prospect', l.phone].filter(isText).join(' · ') }}</span>
+            <button pButton type="button" size="small" variant="text" severity="secondary" [disabled]="saving()"
+              [attr.aria-label]="'Desvincular ' + l.nome" (click)="removeLink(c.id, l.id)"><span pButtonLabel>Desvincular</span></button>
+          </li>
+        } @empty {
+          @if (!adding()) { <li class="empty">Nenhum vínculo.</li> }
+        }
+      </ul>
+    </section>
+
     <section class="card timeline">
       <div class="timeline-head">
         <h2>Histórico</h2>
