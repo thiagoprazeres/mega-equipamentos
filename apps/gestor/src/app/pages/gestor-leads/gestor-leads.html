@@ -44,10 +44,10 @@
     <section class="pipeline" aria-labelledby="pipeline-title">
       <h2 id="pipeline-title">Funil comercial</h2>
       <div class="stage-strip" role="group" aria-label="Filtrar por etapa">
-        <button type="button" [attr.aria-pressed]="!stageFilter()" (click)="stageFilter.set(''); first.set(0)">Todas <strong>{{ scopeCount() }}</strong></button>
+        <button type="button" [attr.aria-pressed]="!stageFilter()" (click)="stageFilter.set(''); first.set(0)">Todas @if (loading()) { <p-skeleton width="2.5rem" height="1.5rem" styleClass="mt-1" /> } @else { <strong>{{ scopeCount() }}</strong> }</button>
         @for (stage of funnel(); track stage.value) {
           <button type="button" [attr.data-stage]="stage.value" [attr.aria-pressed]="stageFilter() === stage.value"
-            (click)="stageFilter.set(stage.value); first.set(0)">{{ stage.label }} <strong>{{ stage.count }}</strong></button>
+            (click)="stageFilter.set(stage.value); first.set(0)">{{ stage.label }} @if (loading()) { <p-skeleton width="2.5rem" height="1.5rem" styleClass="mt-1" /> } @else { <strong>{{ stage.count }}</strong> }</button>
         }
       </div>
     </section>
@@ -90,7 +90,11 @@
                   @if (lead.contactName) { <p>{{lead.contactName}}</p> }
                   <p>{{nice(lead.interest)}}</p>
                   <small>{{nice(lead.ownerName) || 'Sem responsável'}}</small>
-                  @if (lead.followUpOn) { <small [class.return-due]="lead.attention === 'vencido'">Retorno: {{lead.followUpOn.split('-').reverse().join('/')}}</small> }
+                  @let step = nextStep(lead);
+                  @if (step.action || step.when) {
+                    <p class="card-step">@if (step.action) { <span>{{ step.action }}</span> }
+                      @if (step.when) { <span class="due-chip" [attr.data-tone]="step.tone">{{ step.when }}</span> }</p>
+                  }
                   @if (lead.status !== 'archived') {
                     <button type="button" class="stage-edit" [attr.aria-label]="'Movimentar ' + lead.nome" (click)="openMove(lead)">
                       <svg [lucideIcon]="icons.ChangeStage" class="size-4" aria-hidden="true"></svg>Movimentar
@@ -106,11 +110,11 @@
         </div>
       } @else {
       <p-table
-        [value]="filteredLeads()" dataKey="id" size="small" [rowHover]="true"
-        [loading]="loading()" [scrollable]="true"
+        [value]="showSkeleton() ? skeletonRows : filteredLeads()" dataKey="id" [rowHover]="!showSkeleton()"
+        [loading]="loading() && !showSkeleton()" [scrollable]="true" class="leads-table"
         [tableStyle]="{ width: '100%', 'min-width': '64rem' }"
         [sortField]="view() === 'hoje' ? 'followUpOn' : 'newest'" [sortOrder]="view() === 'hoje' ? 1 : -1"
-        [paginator]="filteredLeads().length > 20" [rows]="20"
+        [paginator]="!showSkeleton() && filteredLeads().length > 20" [rows]="20"
         [first]="first()" (firstChange)="first.set($event ?? 0)"
       >
         <ng-template #header>
@@ -118,13 +122,25 @@
             <th pSortableColumn="nome">Lead <p-sort-icon field="nome" /></th>
             <th pSortableColumn="interest">Interesse <p-sort-icon field="interest" /></th>
             <th pSortableColumn="stage">Etapa <p-sort-icon field="stage" /></th>
-            <th pSortableColumn="followUpOn">Próximo retorno <p-sort-icon field="followUpOn" /></th>
+            <th pSortableColumn="followUpOn">Próxima ação <p-sort-icon field="followUpOn" /></th>
             <th pSortableColumn="ownerName">Responsável <p-sort-icon field="ownerName" /></th>
             <th class="num" pSortableColumn="quoteTotalCents">Orçado <p-sort-icon field="quoteTotalCents" /></th>
             <th class="actions-heading"><span class="sr-only">Ações</span></th>
           </tr>
         </ng-template>
-        <ng-template #body let-lead>
+        <ng-template #body let-lead let-i="rowIndex">
+          @if (showSkeleton()) {
+            @if (i === 0) { <tr class="sr-only"><td colspan="7" role="status">Carregando atendimentos…</td></tr> }
+            <tr aria-hidden="true">
+              <td><p-skeleton width="12rem" styleClass="mb-2" /><p-skeleton width="8rem" height=".75rem" /></td>
+              <td><p-skeleton width="9rem" /></td>
+              <td><p-skeleton width="5.5rem" height="1.5rem" borderRadius="1rem" /></td>
+              <td><p-skeleton width="10rem" styleClass="mb-2" /><p-skeleton width="4.5rem" height="1.25rem" borderRadius="1rem" /></td>
+              <td><p-skeleton width="7rem" /></td>
+              <td class="num"><p-skeleton width="4.5rem" styleClass="ml-auto" /></td>
+              <td><p-skeleton width="7rem" height="1.75rem" styleClass="ml-auto" /></td>
+            </tr>
+          } @else {
           <tr>
             <td>
               <a class="lead-name cell-text" [title]="lead.nome" [routerLink]="['/atendimentos', lead.id]">{{ nice(lead.nome) }}</a>
@@ -140,18 +156,14 @@
               </button>
             </td>
             <td>
-              @if (isClosed(lead.stage)) {
-                <span class="muted">{{ lead.closedOn ? 'Encerrado em ' + lead.closedOn.split('-').reverse().join('/') : 'Encerrado' }}</span>
+              @let step = nextStep(lead);
+              @if (step.action) {
+                <span class="next-action cell-text" [title]="step.action">{{ step.action }}</span>
               } @else {
-                @if (lead.followUpOn) {
-                  <span [class.return-due]="lead.attention === 'vencido'">{{ lead.followUpOn.split('-').reverse().join('/') }}</span>
-                  @if (lead.nextAction) { <small class="cell-text" [title]="lead.nextAction">{{ sentence(lead.nextAction) }}</small> }
-                } @else if (lead.nextAction) {
-                  <span class="cell-text" [title]="lead.nextAction">{{ sentence(lead.nextAction) }}</span>
-                }
-                @else { <span>—</span> }
-                @if (lead.attention) { <small class="warn">{{ attentionText(lead.attention) }}</small> }
+                <span class="next-action empty">{{ isClosed(lead.stage) ? '—' : 'Definir próxima ação' }}</span>
               }
+              <span class="due-chip" [attr.data-tone]="step.tone" [class.invisible]="!step.when">{{ step.when || '—' }}</span>
+              @if (lead.attention === 'parado') { <small class="warn">{{ attentionText(lead.attention) }}</small> }
             </td>
             <td><span class="cell-text" [title]="lead.ownerName || ''">{{ nice(lead.ownerName) || '—' }}</span></td>
             <td class="num">{{ lead.quoteTotalCents ? (lead.quoteTotalCents / 100 | currency:'BRL') : '—' }}</td>
@@ -188,6 +200,7 @@
               </div>
             </td>
           </tr>
+          }
         </ng-template>
         <ng-template #emptymessage>
           @if (!loading() && !loadError()) {

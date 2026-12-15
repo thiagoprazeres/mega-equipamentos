@@ -23,6 +23,7 @@ import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { SelectButton } from 'primeng/selectbutton';
+import { Skeleton } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { Tooltip } from 'primeng/tooltip';
@@ -32,7 +33,7 @@ import { LEAD_STAGE_OPTIONS, LEAD_LOSS_REASONS, leadStageLabel, isClosedLead, le
 import { CatalogService } from '../../services/catalog.service';
 import { LeadService } from '../../services/lead.service';
 import { matchesSearchQuery } from '../../utils/search';
-import { leadAttention, STALE_DAYS, whatsappLink, type LeadAttention, leadQuoteValue } from './lead-attention';
+import { daysBetween, leadAttention, STALE_DAYS, whatsappLink, type LeadAttention, leadQuoteValue } from './lead-attention';
 import { displayCase, sentenceCase } from '../../utils/text-case';
 
 const formatBRL = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
@@ -41,7 +42,7 @@ const formatBRL = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: '
   selector: 'app-gestor-leads',
   imports: [
     ButtonModule, CurrencyPipe, Dialog, FormsModule, IconField, InputIcon, InputText, LucideDynamicIcon,
-    Message, RouterLink, Select, SelectButton, TableModule, Tag, Tooltip,
+    Message, RouterLink, Select, SelectButton, Skeleton, TableModule, Tag, Tooltip,
   ],
   templateUrl: './gestor-leads.html',
   styleUrl: './gestor-leads.css',
@@ -156,6 +157,32 @@ export class GestorLeadsPage implements OnInit {
 
   protected moreCards(stage: string): void {
     this.cardLimits.update(limits => ({ ...limits, [stage]: (limits[stage] || 10) + 10 }));
+  }
+
+  /** Linhas falsas para o skeleton enquanto a lista carrega. */
+  protected readonly skeletonRows = Array.from({ length: 8 }, (_, i) => ({ id: -1 - i }));
+  protected readonly showSkeleton = computed(() => this.loading() && this.leads().length === 0);
+
+  /**
+   * Coluna "Próxima ação", como na planilha: o texto da ação em destaque e,
+   * embaixo, o prazo. Encerrados mostram o motivo da perda ou a data do ganho.
+   */
+  protected nextStep(lead: Lead): { action: string; when: string; tone: 'due' | 'soon' | 'muted' | '' } {
+    const action = sentenceCase(lead.nextAction || '');
+    const date = (iso?: string) => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + (iso.slice(0, 4) === this.today.slice(0, 4) ? '' : '/' + iso.slice(2, 4)) : '';
+    if (isClosedLead(lead.stage)) {
+      const won = lead.stage === 'Fechado';
+      return {
+        action: won ? (action || 'Ganho') : (sentenceCase(lead.lossReason || '') || action || 'Perdido'),
+        when: lead.closedOn ? (won ? 'Ganho em ' : 'Perdido em ') + date(lead.closedOn) : '', tone: 'muted',
+      };
+    }
+    if (!lead.followUpOn) return { action, when: 'Sem data', tone: 'muted' };
+    const days = daysBetween(this.today, lead.followUpOn);
+    if (days < 0) return { action, when: `Atrasado há ${-days} ${days === -1 ? 'dia' : 'dias'}`, tone: 'due' };
+    if (days === 0) return { action, when: 'Hoje', tone: 'due' };
+    if (days === 1) return { action, when: 'Amanhã', tone: 'soon' };
+    return { action, when: date(lead.followUpOn), tone: '' };
   }
 
   protected attentionText(attention: LeadAttention | null): string {
