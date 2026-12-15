@@ -101,6 +101,27 @@
 
 <section class="bg-base-200 py-10 md:py-20">
   <h2 class="text-4xl font-extrabold text-primary text-center">Instagram</h2>
+  <!-- SnapWidget: só carrega quando a seção entra na tela, para não pesar na abertura da home. -->
+  @defer (on viewport) {
+    <div class="mx-auto mt-6 hidden w-[1280px] px-2 xl:block">
+      <iframe src="https://snapwidget.com/embed/1112145" class="snapwidget-widget" loading="lazy" scrolling="no"
+        style="border: none; overflow: hidden; width: 1280px; height: 1058px" title="Instagram da Mega Equipamentos"></iframe>
+    </div>
+    <div class="mx-auto mt-6 hidden w-[960px] px-2 lg:block xl:hidden">
+      <iframe src="https://snapwidget.com/embed/1112079" class="snapwidget-widget" loading="lazy" scrolling="no"
+        style="border: none; overflow: hidden; width: 960px; height: 1058px" title="Instagram da Mega Equipamentos"></iframe>
+    </div>
+    <div class="mx-auto mt-6 hidden w-[640px] px-2 md:block lg:hidden">
+      <iframe src="https://snapwidget.com/embed/1112146" class="snapwidget-widget" loading="lazy" scrolling="no"
+        style="border: none; overflow: hidden; width: 640px; height: 1058px" title="Instagram da Mega Equipamentos"></iframe>
+    </div>
+    <div class="mx-auto mt-6 block w-[320px] px-2 md:hidden">
+      <iframe src="https://snapwidget.com/embed/1112069" class="snapwidget-widget" loading="lazy" scrolling="no"
+        style="border: none; overflow: hidden; width: 320px; height: 1587px" title="Instagram da Mega Equipamentos"></iframe>
+    </div>
+  } @placeholder {
+    <div class="min-h-24"></div>
+  }
   <div class="mt-6 text-center">
     <a href="https://www.instagram.com/mega_equip/" class="btn btn-primary" target="_blank" rel="noopener">
       Ver publicações de @mega_equip
