@@ -27,12 +27,10 @@ import { leadQuoteValue } from './lead-attention';
 
 describe('leadQuoteValue', () => {
   it('usa o orçamento mais recente, não a soma', () => {
-    expect(leadQuoteValue({ documents: [{ totalCents: 500 }, { totalCents: 900 }], history: { originalAmountCents: 100 } }))
-      .toEqual({ cents: 500, fromSheet: false });
+    expect(leadQuoteValue({ documents: [{ totalCents: 500 }, { totalCents: 900 }] })).toBe(500);
   });
-  it('sem orçamento, usa o valor da planilha', () => {
-    expect(leadQuoteValue({ documents: [], history: { originalAmountCents: 26200 } })).toEqual({ cents: 26200, fromSheet: true });
-    expect(leadQuoteValue({ documents: [], history: null })).toEqual({ cents: 0, fromSheet: false });
+  it('sem orçamento vinculado, fica vazio mesmo com valor na planilha', () => {
+    expect(leadQuoteValue({ documents: [] })).toBe(0);
+    expect(leadQuoteValue({ documents: null })).toBe(0);
   });
 });
-

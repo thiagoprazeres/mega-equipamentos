@@ -154,8 +154,7 @@
               }
             </td>
             <td><span class="cell-text" [title]="lead.ownerName || ''">{{ nice(lead.ownerName) || '—' }}</span></td>
-            <td class="num">{{ lead.quoteTotalCents ? (lead.quoteTotalCents / 100 | currency:'BRL') : '—' }}
-              @if (lead.quoteFromSheet) { <small>planilha</small> }</td>
+            <td class="num">{{ lead.quoteTotalCents ? (lead.quoteTotalCents / 100 | currency:'BRL') : '—' }}</td>
             <td>
               <div class="row-actions flex items-center justify-end">
                 @if (whatsapp(lead.whatsapp || lead.phone); as url) {

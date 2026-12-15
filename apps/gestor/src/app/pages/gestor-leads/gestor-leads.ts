@@ -110,8 +110,7 @@ export class GestorLeadsPage implements OnInit {
         ? lead.documents.map(d => d.contractNumber || '—').join('; ') : lead.history?.confirmedContract,
       originLabel: leadOriginLabel(lead.origin),
       attention: leadAttention(lead, this.today),
-      quoteTotalCents: leadQuoteValue(lead).cents,
-      quoteFromSheet: leadQuoteValue(lead).fromSheet,
+      quoteTotalCents: leadQuoteValue(lead),
     }));
   });
 
