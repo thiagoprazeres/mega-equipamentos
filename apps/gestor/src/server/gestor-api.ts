@@ -3402,6 +3402,7 @@ function normalizeLeadOrigin(value: unknown): LeadOrigin {
     case 'cliente':
     case 'loja':
     case 'whatsapp':
+    case 'site':
       return normalized;
     default:
       return 'whatsapp';

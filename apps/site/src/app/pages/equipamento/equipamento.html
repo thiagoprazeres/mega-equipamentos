@@ -73,6 +73,14 @@
             }
           </div>
           <a
+            class="btn btn-primary w-full"
+            routerLink="/contato"
+            [queryParams]="{ equipamento: equipamento.slug }"
+            fragment="orcamento"
+          >
+            Solicitar orçamento pelo site
+          </a>
+          <a
             class="btn btn-secondary w-full"
             [href]="whatsappHref()"
             target="_blank"

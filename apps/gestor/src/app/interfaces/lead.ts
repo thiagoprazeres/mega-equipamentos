@@ -9,7 +9,8 @@ export type LeadOrigin =
   | 'ligacao_comercial'
   | 'cliente'
   | 'loja'
-  | 'whatsapp';
+  | 'whatsapp'
+  | 'site';
 
 // Persisted values also appear in the reconciled spreadsheet import.
 export const LEAD_STAGES = ['Novo', 'Orçamento enviado', 'Fechado', 'Perdido'] as const;
@@ -90,6 +91,7 @@ export const LEAD_ORIGIN_OPTIONS: Array<{ value: LeadOrigin; label: string }> = 
   { value: 'cliente', label: 'CLIENTE' },
   { value: 'loja', label: 'LOJA' },
   { value: 'whatsapp', label: 'WHATSAPP' },
+  { value: 'site', label: 'SITE' },
 ];
 
 export function leadOriginLabel(origin?: LeadOrigin): string {

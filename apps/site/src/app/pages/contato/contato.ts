@@ -1,14 +1,22 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+
+import { SolicitarOrcamentoForm } from '../../features/solicitar-orcamento/solicitar-orcamento-form';
 import { Title, Meta } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-contato',
   standalone: true,
-  imports: [],
+  imports: [SolicitarOrcamentoForm],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './contato.html',
   styleUrl: './contato.css',
 })
 export class ContatoPage {
+  private readonly params = inject(ActivatedRoute).snapshot.queryParamMap;
+  protected readonly equipamento = this.params.get('equipamento') ?? '';
+  protected readonly categoria = this.params.get('categoria') ?? '';
+
   constructor(title: Title, meta: Meta) {
     const pageTitle = 'Contato | Mega Equipamentos';
     const desc = 'Fale com a Mega Equipamentos em Caruaru. Solicite orçamento, tire dúvidas ou entre em contato via WhatsApp. Atendemos Caruaru e toda a região do Agreste.';

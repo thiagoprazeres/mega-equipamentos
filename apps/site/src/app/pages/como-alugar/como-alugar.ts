@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { Component } from '@angular/core';
 import { Title, Meta } from '@angular/platform-browser';
 import { LucideDynamicIcon, LucideMail as Mail } from "@lucide/angular";
@@ -5,7 +6,7 @@ import { LucideDynamicIcon, LucideMail as Mail } from "@lucide/angular";
 @Component({
   selector: 'app-como-alugar',
   standalone: true,
-  imports: [LucideDynamicIcon],
+  imports: [LucideDynamicIcon, RouterLink],
   templateUrl: './como-alugar.html',
   styleUrl: './como-alugar.css',
 })

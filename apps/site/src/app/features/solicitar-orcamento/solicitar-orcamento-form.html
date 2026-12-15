@@ -1,0 +1,110 @@
+@if (status() === 'sent') {
+  <div class="alert alert-success flex-col items-start" role="status">
+    <h3 class="text-xl font-bold">Pedido recebido!</h3>
+    <p>
+      Obrigado, {{ values().nome || 'cliente' }}. Nossa equipe vai entrar em contato pelo
+      WhatsApp informado ainda hoje em horário comercial.
+    </p>
+    <button type="button" class="btn btn-sm" (click)="newRequest()">Fazer outro pedido</button>
+  </div>
+} @else {
+  <form class="space-y-4" (submit)="submit($event)" novalidate>
+    <div>
+      <label for="orc-nome" class="block text-sm font-medium mb-2">Nome completo *</label>
+      <input id="orc-nome" class="input w-full" [value]="values().nome" (input)="fromEvent('nome', $event)" autocomplete="name"
+        [attr.maxlength]="limits.nome" placeholder="Seu nome" [class.input-error]="invalid('nome')" [attr.aria-invalid]="invalid('nome')" />
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label for="orc-whatsapp" class="block text-sm font-medium mb-2">Telefone / WhatsApp *</label>
+        <input id="orc-whatsapp" class="input w-full" [value]="values().whatsapp" (input)="fromEvent('whatsapp', $event)" type="tel"
+          autocomplete="tel" inputmode="tel" [attr.maxlength]="limits.whatsapp"
+          placeholder="(81) 9 0000-0000" [class.input-error]="invalid('whatsapp')" [attr.aria-invalid]="invalid('whatsapp')" />
+      </div>
+      <div>
+        <label for="orc-email" class="block text-sm font-medium mb-2">E-mail (opcional)</label>
+        <input id="orc-email" class="input w-full" [value]="values().email" (input)="fromEvent('email', $event)" type="email"
+          autocomplete="email" [attr.maxlength]="limits.email" placeholder="voce@email.com"
+          [class.input-error]="invalid('email')" [attr.aria-invalid]="invalid('email')" />
+      </div>
+    </div>
+    <div>
+      <label for="orc-city" class="block text-sm font-medium mb-2">Cidade da obra *</label>
+      <input id="orc-city" class="input w-full" [value]="values().city" (input)="fromEvent('city', $event)" autocomplete="address-level2"
+        [attr.maxlength]="limits.city" placeholder="Sua cidade" [class.input-error]="invalid('city')" [attr.aria-invalid]="invalid('city')" />
+    </div>
+
+    <fieldset class="space-y-2">
+      <legend class="block text-sm font-medium mb-2">Equipamentos de interesse</legend>
+      @if (selected().length) {
+        <ul class="flex flex-wrap gap-2" aria-label="Equipamentos escolhidos">
+          @for (item of selected(); track item.slug) {
+            <li class="badge badge-lg badge-primary gap-1">
+              {{ item.nome }}
+              <button type="button" class="cursor-pointer" (click)="removeEquipment(item.slug)"
+                [attr.aria-label]="'Remover ' + item.nome">×</button>
+            </li>
+          }
+        </ul>
+      }
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <select class="select w-full" [value]="values().categorySlug" (change)="fromEvent('categorySlug', $event)" aria-label="Categoria">
+          <option value="">Categoria</option>
+          @for (c of categorias; track c.slug) {
+            <option [value]="c.slug" [selected]="c.slug === values().categorySlug">{{ c.nome }}</option>
+          }
+        </select>
+        <div class="join w-full">
+          <select class="select join-item w-full" [value]="values().extraEquipment" (change)="fromEvent('extraEquipment', $event)"
+            aria-label="Equipamento" [attr.disabled]="categoryEquipments().length ? null : ''">
+            <option value="">Equipamento</option>
+            @for (e of categoryEquipments(); track e.slug) {
+              <option [value]="e.slug" [selected]="e.slug === values().extraEquipment">{{ e.nome }}</option>
+            }
+          </select>
+          <button type="button" class="btn join-item" (click)="addEquipment()">Adicionar</button>
+        </div>
+      </div>
+    </fieldset>
+
+    <div>
+      <label for="orc-period" class="block text-sm font-medium mb-2">Período de locação</label>
+      <input id="orc-period" class="input w-full" [value]="values().period" (input)="fromEvent('period', $event)" list="orc-periods"
+        [attr.maxlength]="limits.period" placeholder="Ex.: 1 semana a partir de 20/12" />
+      <datalist id="orc-periods">
+        <option value="1 dia"></option>
+        <option value="1 semana"></option>
+        <option value="15 dias"></option>
+        <option value="1 mês"></option>
+      </datalist>
+    </div>
+    <div>
+      <label for="orc-notes" class="block text-sm font-medium mb-2">Observações</label>
+      <textarea id="orc-notes" class="textarea w-full" [value]="values().notes" (input)="fromEvent('notes', $event)" rows="4"
+        [attr.maxlength]="limits.notes"
+        placeholder="Quantidade, local da obra, entrega, dúvidas"></textarea>
+    </div>
+
+    <!-- Isca para robôs: escondida de pessoas e leitores de tela. -->
+    <div class="absolute -left-[9999px]" aria-hidden="true">
+      <label for="orc-website">Site</label>
+      <input id="orc-website" [value]="values().website" (input)="fromEvent('website', $event)" tabindex="-1" autocomplete="off" />
+    </div>
+
+    @if (turnstileEnabled()) {
+      <div id="orc-turnstile"></div>
+    }
+
+    @if (status() === 'error' && errorMessage()) {
+      <p class="text-error" role="alert">{{ errorMessage() }}</p>
+    }
+
+    <button class="btn btn-primary" type="submit" [disabled]="status() === 'sending'">
+      @if (status() === 'sending') {
+        <span class="loading loading-spinner loading-sm"></span> Enviando…
+      } @else {
+        Solicitar orçamento
+      }
+    </button>
+  </form>
+}

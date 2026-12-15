@@ -47,7 +47,8 @@ export type LeadOrigin =
   | 'ligacao_comercial'
   | 'cliente'
   | 'loja'
-  | 'whatsapp';
+  | 'whatsapp'
+  | 'site';
 
 export const catalogStatus = pgEnum('catalog_status', ['active', 'archived']);
 
@@ -194,7 +195,7 @@ export const leads = pgTable('leads', {
   index('leads_origin_idx').on(table.origin),
   index('leads_interest_category_id_idx').on(table.interestCategoryId),
   index('leads_customer_id_idx').on(table.customerId),
-  check('leads_origin_check', sql`${table.origin} in ('indicacao', 'google', 'instagram', 'facebook', 'visita_comercial', 'ligacao_comercial', 'cliente', 'loja', 'whatsapp')`),
+  check('leads_origin_check', sql`${table.origin} in ('indicacao', 'google', 'instagram', 'facebook', 'visita_comercial', 'ligacao_comercial', 'cliente', 'loja', 'whatsapp', 'site')`),
 ]);
 
 export const staffUsers = pgTable('staff_users', {
@@ -489,7 +490,7 @@ export const rentalQuotes = pgTable('rental_quotes', {
   check('rental_quotes_billing_period_check', sql`${table.billingPeriod} in ('daily', 'weekly', 'fortnightly', 'monthly')`),
   check('rental_quotes_rental_period_count_check', sql`${table.rentalPeriodCount} > 0`),
   check('rental_quotes_status_check', sql`${table.status} in ('draft', 'sent', 'approved', 'rejected', 'expired')`),
-  check('rental_quotes_lead_origin_check', sql`${table.leadOrigin} in ('indicacao', 'google', 'instagram', 'facebook', 'visita_comercial', 'ligacao_comercial', 'cliente', 'loja', 'whatsapp')`),
+  check('rental_quotes_lead_origin_check', sql`${table.leadOrigin} in ('indicacao', 'google', 'instagram', 'facebook', 'visita_comercial', 'ligacao_comercial', 'cliente', 'loja', 'whatsapp', 'site')`),
   check('rental_quotes_amounts_check', sql`${table.subtotalCents} >= 0 and ${table.shippingCents} >= 0 and ${table.totalCents} >= 0`),
   check('rental_quotes_discount_cents_check', sql`${table.discountCents} >= 0`),
   check('rental_quotes_surcharge_cents_check', sql`${table.surchargeCents} >= 0`),
