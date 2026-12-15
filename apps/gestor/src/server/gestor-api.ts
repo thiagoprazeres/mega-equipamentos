@@ -51,6 +51,13 @@ import {
   parsePixReceiptEndToEndId,
 } from './pix/invoice-pix';
 import { getSupabaseConfig } from './runtime-config';
+import {
+  permissionForRequest,
+  permissionsForRole,
+  roleCan,
+  type GestorPermission,
+  type GestorRole,
+} from '../gestor-permissions';
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -71,6 +78,31 @@ type RentalContractRow = typeof rentalContracts.$inferSelect;
 type RentalContractItemRow = typeof rentalContractItems.$inferSelect;
 type RentalQuoteRow = typeof rentalQuotes.$inferSelect;
 type RentalQuoteItemRow = typeof rentalQuoteItems.$inferSelect;
+type CompanyProfileViewRow = Omit<CompanyProfileRow, 'gmailPassword' | 'instagramPassword'>;
+
+const companyProfileColumns = {
+  id: companyProfile.id,
+  legalName: companyProfile.legalName,
+  tradeName: companyProfile.tradeName,
+  document: companyProfile.document,
+  pixKey: companyProfile.pixKey,
+  email: companyProfile.email,
+  phone: companyProfile.phone,
+  whatsapp: companyProfile.whatsapp,
+  address: companyProfile.address,
+  city: companyProfile.city,
+  state: companyProfile.state,
+  zipCode: companyProfile.zipCode,
+  instagramLogin: companyProfile.instagramLogin,
+  contractTerms: companyProfile.contractTerms,
+  createdAt: companyProfile.createdAt,
+  updatedAt: companyProfile.updatedAt,
+};
+
+interface AuthenticatedActor {
+  userId: string;
+  role: GestorRole;
+}
 
 
 export interface HandlerEvent {
@@ -90,6 +122,15 @@ export const handler = async (event: HandlerEvent): Promise<ResponseShape> => {
     const [resource, id, action] = routeSegments(event);
 
     const actor = await requireAuthenticatedSession(event);
+
+    if (resource === 'me') {
+      return await requireMethod(event, 'GET', async () =>
+        json({ role: actor.role, permissions: permissionsForRole(actor.role) })
+      );
+    }
+
+    const permission = permissionForRequest(resource, event.httpMethod);
+    if (permission) requirePermission(actor, permission);
 
     switch (resource) {
       case 'categories':
@@ -115,7 +156,7 @@ export const handler = async (event: HandlerEvent): Promise<ResponseShape> => {
       case 'receivables':
         if (id === 'count') return await requireMethod(event, 'GET', () => listReceivables(true));
         if (id === 'options') return await requireMethod(event, 'GET', receivableOptions);
-        if (id === 'resolve') return await requireMethod(event, 'POST', () => resolveReceivable(event, actor));
+        if (id === 'resolve') return await requireMethod(event, 'POST', () => resolveReceivable(event, actor.userId));
         if (id) throw httpError(404, 'Recurso não encontrado.');
         return await requireMethod(event, 'GET', listReceivables);
       case 'today':
@@ -132,7 +173,7 @@ export const handler = async (event: HandlerEvent): Promise<ResponseShape> => {
   }
 };
 
-async function requireAuthenticatedSession(event: HandlerEvent): Promise<string> {
+async function requireAuthenticatedSession(event: HandlerEvent): Promise<AuthenticatedActor> {
   const token = authorizationToken(event);
 
   if (!token) {
@@ -160,7 +201,52 @@ async function requireAuthenticatedSession(event: HandlerEvent): Promise<string>
   if (authorizationError || authorized !== true) {
     throw httpError(403, 'Usuário não autorizado para a área gestora.');
   }
-  return data.user.id;
+  return {
+    userId: data.user.id,
+    role: await resolveRole(data.user.id, data.user.email),
+  };
+}
+
+async function resolveRole(userId: string, email?: string | null): Promise<GestorRole> {
+  const [linked] = await getDb()
+    .select({ role: staffUsers.role })
+    .from(staffUsers)
+    .where(and(eq(staffUsers.status, 'active'), eq(staffUsers.authUserId, userId)))
+    .orderBy(desc(staffUsers.id))
+    .limit(1);
+
+  if (linked) {
+    return normalizeStaffUserRole(linked.role);
+  }
+
+  const normalizedEmail = email?.trim().toLowerCase();
+
+  if (normalizedEmail) {
+    const [byEmail] = await getDb()
+      .select({ role: staffUsers.role })
+      .from(staffUsers)
+      .where(
+        and(
+          eq(staffUsers.status, 'active'),
+          sql`lower(${staffUsers.email}) = ${normalizedEmail}`
+        )
+      )
+      .orderBy(desc(staffUsers.id))
+      .limit(1);
+
+    if (byEmail) {
+      return normalizeStaffUserRole(byEmail.role);
+    }
+  }
+
+  // Bootstrap owners authorized by is_catalog_admin may not have a staff row.
+  return 'admin';
+}
+
+function requirePermission(actor: AuthenticatedActor, permission: GestorPermission) {
+  if (!roleCan(actor.role, permission)) {
+    throw httpError(403, 'Seu perfil não tem permissão para acessar esta área.');
+  }
 }
 
 function authorizationToken(event: HandlerEvent): string {
@@ -1334,7 +1420,10 @@ async function updateStaffUserStatus(id: number, status: CatalogStatus) {
 }
 
 async function getCompanyProfile() {
-  const [row] = await getDb().select().from(companyProfile).where(eq(companyProfile.id, 1));
+  const [row] = await getDb()
+    .select(companyProfileColumns)
+    .from(companyProfile)
+    .where(eq(companyProfile.id, 1));
 
   if (!row) {
     throw httpError(404, 'Dados da empresa não encontrados.');
@@ -1351,7 +1440,6 @@ async function saveCompanyProfile(input: Record<string, unknown>) {
     document: textInput(input.document),
     pixKey: textInput(input.pixKey),
     email: textInput(input.email).toLowerCase(),
-    gmailPassword: textInput(input.gmailPassword),
     phone: textInput(input.phone),
     whatsapp: textInput(input.whatsapp),
     address: textInput(input.address),
@@ -1359,7 +1447,6 @@ async function saveCompanyProfile(input: Record<string, unknown>) {
     state: textInput(input.state).toUpperCase(),
     zipCode: textInput(input.zipCode),
     instagramLogin: textInput(input.instagramLogin),
-    instagramPassword: textInput(input.instagramPassword),
     contractTerms: textInput(input.contractTerms),
   };
   const [row] = await getDb()
@@ -1369,7 +1456,7 @@ async function saveCompanyProfile(input: Record<string, unknown>) {
       target: companyProfile.id,
       set: payload,
     })
-    .returning();
+    .returning(companyProfileColumns);
 
   if (!row) {
     throw httpError(500, 'Não foi possível salvar os dados da empresa.');
@@ -2846,7 +2933,7 @@ function mapStaffUserRow(row: StaffUserRow) {
   };
 }
 
-function mapCompanyProfileRow(row: CompanyProfileRow) {
+function mapCompanyProfileRow(row: CompanyProfileViewRow) {
   return {
     id: row.id,
     legalName: row.legalName,
@@ -2854,7 +2941,6 @@ function mapCompanyProfileRow(row: CompanyProfileRow) {
     document: row.document || undefined,
     pixKey: row.pixKey || undefined,
     email: row.email || undefined,
-    gmailPassword: row.gmailPassword || undefined,
     phone: row.phone || undefined,
     whatsapp: row.whatsapp || undefined,
     address: row.address || undefined,
@@ -2862,7 +2948,6 @@ function mapCompanyProfileRow(row: CompanyProfileRow) {
     state: row.state || undefined,
     zipCode: row.zipCode || undefined,
     instagramLogin: row.instagramLogin || undefined,
-    instagramPassword: row.instagramPassword || undefined,
     contractTerms: row.contractTerms || undefined,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

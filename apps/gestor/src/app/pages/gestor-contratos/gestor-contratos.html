@@ -13,10 +13,12 @@
           <svg [lucideIcon]="Download" class="h-4 w-4"></svg>
           Exportar
         </button>
-        <a class="btn btn-primary" routerLink="/contratos/novo">
-          <svg [lucideIcon]="Plus" class="h-4 w-4"></svg>
-          Novo contrato
-        </a>
+        @if (access.can('contracts.write')) {
+          <a class="btn btn-primary" routerLink="/contratos/novo">
+            <svg [lucideIcon]="Plus" class="h-4 w-4"></svg>
+            Novo contrato
+          </a>
+        }
       </div>
     </header>
 
@@ -373,24 +375,26 @@
                             Visualizar
                           </a>
                         </li>
-                        <li>
-                          <a [routerLink]="['/contratos', contract.id, 'editar']">
-                            <svg [lucideIcon]="Pencil" class="h-4 w-4"></svg>
-                            Editar
-                          </a>
-                        </li>
-                        @if (contract.status !== 'cancelled') {
-                          <li class="menu-title">Status</li>
+                        @if (access.can('contracts.write')) {
                           <li>
-                            <button class="text-error" type="button" [disabled]="updatingContractStatusId === contract.id" (click)="cancelContract(contract)">
-                              @if (updatingContractStatusId === contract.id) {
-                                <span class="loading loading-spinner loading-xs"></span>
-                              } @else {
-                                <svg [lucideIcon]="X" class="h-4 w-4"></svg>
-                              }
-                              Cancelar contrato
-                            </button>
+                            <a [routerLink]="['/contratos', contract.id, 'editar']">
+                              <svg [lucideIcon]="Pencil" class="h-4 w-4"></svg>
+                              Editar
+                            </a>
                           </li>
+                          @if (contract.status !== 'cancelled') {
+                            <li class="menu-title">Status</li>
+                            <li>
+                              <button class="text-error" type="button" [disabled]="updatingContractStatusId === contract.id" (click)="cancelContract(contract)">
+                                @if (updatingContractStatusId === contract.id) {
+                                  <span class="loading loading-spinner loading-xs"></span>
+                                } @else {
+                                  <svg [lucideIcon]="X" class="h-4 w-4"></svg>
+                                }
+                                Cancelar contrato
+                              </button>
+                            </li>
+                          }
                         }
                         <li class="menu-title">Código operacional</li>
                         <li>
@@ -409,16 +413,18 @@
                             Orçamento
                           </button>
                         </li>
-                        <li>
-                          <button type="button" (click)="openInvoiceDialog(contract)">
-                            @if (exportingInvoiceId === contract.id) {
-                              <span class="loading loading-spinner loading-xs"></span>
-                            } @else {
-                              <svg [lucideIcon]="ReceiptText" class="h-4 w-4"></svg>
-                            }
-                            Fatura
-                          </button>
-                        </li>
+                        @if (access.can('finance.read')) {
+                          <li>
+                            <button type="button" (click)="openInvoiceDialog(contract)">
+                              @if (exportingInvoiceId === contract.id) {
+                                <span class="loading loading-spinner loading-xs"></span>
+                              } @else {
+                                <svg [lucideIcon]="ReceiptText" class="h-4 w-4"></svg>
+                              }
+                              Fatura
+                            </button>
+                          </li>
+                        }
                         <li>
                           <button type="button" (click)="exportDeliveryReceipt(contract)">
                             @if (exportingDeliveryReceiptId === contract.id) {

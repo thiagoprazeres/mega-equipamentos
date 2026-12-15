@@ -1,11 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import type { AuthChangeEvent, AuthError, Session } from '@supabase/supabase-js';
 
+import { StaffAccessService } from './staff-access.service';
 import { SupabaseClientService } from './supabase-client.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly supabase = inject(SupabaseClientService);
+  private readonly staffAccess = inject(StaffAccessService);
 
   async getSession(): Promise<Session | null> {
     const client = await this.supabase.getClient();
@@ -63,6 +65,7 @@ export class AuthService {
   }
 
   async signInWithGoogle(): Promise<void> {
+    this.staffAccess.clear();
     const client = await this.supabase.requireClient();
     // Keep the already allowlisted OAuth callback; the router forwards its query to /login.
     const redirectTo =
@@ -88,6 +91,8 @@ export class AuthService {
     if (error) {
       throw error;
     }
+
+    this.staffAccess.clear();
   }
 
   async onAuthStateChange(

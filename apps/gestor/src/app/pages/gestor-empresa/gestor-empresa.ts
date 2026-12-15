@@ -63,7 +63,6 @@ export class GestorEmpresaPage implements OnInit {
     document: [''],
     pixKey: [''],
     email: ['', Validators.email],
-    gmailPassword: [''],
     phone: [''],
     whatsapp: [''],
     address: [''],
@@ -71,7 +70,6 @@ export class GestorEmpresaPage implements OnInit {
     state: [''],
     zipCode: [''],
     instagramLogin: [''],
-    instagramPassword: [''],
     contractTerms: [''],
   });
 
@@ -106,7 +104,6 @@ export class GestorEmpresaPage implements OnInit {
         document: value.document,
         pixKey: value.pixKey,
         email: value.email,
-        gmailPassword: value.gmailPassword,
         phone: value.phone,
         whatsapp: value.whatsapp,
         address: value.address,
@@ -114,7 +111,6 @@ export class GestorEmpresaPage implements OnInit {
         state: value.state,
         zipCode: value.zipCode,
         instagramLogin: value.instagramLogin,
-        instagramPassword: value.instagramPassword,
         contractTerms: value.contractTerms,
       };
 
@@ -175,7 +171,6 @@ export class GestorEmpresaPage implements OnInit {
         document: profile.document ?? '',
         pixKey: profile.pixKey ?? '',
         email: profile.email ?? '',
-        gmailPassword: profile.gmailPassword ?? '',
         phone: profile.phone ?? '',
         whatsapp: profile.whatsapp ?? '',
         address: profile.address ?? '',
@@ -183,7 +178,6 @@ export class GestorEmpresaPage implements OnInit {
         state: profile.state ?? '',
         zipCode: profile.zipCode ?? '',
         instagramLogin: profile.instagramLogin ?? '',
-        instagramPassword: profile.instagramPassword ?? '',
         contractTerms: normalizeContractTerms(profile.contractTerms),
       });
     } catch (error) {

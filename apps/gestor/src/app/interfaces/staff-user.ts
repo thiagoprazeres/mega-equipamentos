@@ -1,6 +1,7 @@
 import type { CatalogStatus } from '../../../../../packages/catalogo/equipamento';
+import type { GestorRole } from '../../gestor-permissions';
 
-export type StaffUserRole = 'admin' | 'vendedor' | 'operador' | 'financeiro';
+export type StaffUserRole = GestorRole;
 
 export interface StaffUser {
   id: number;

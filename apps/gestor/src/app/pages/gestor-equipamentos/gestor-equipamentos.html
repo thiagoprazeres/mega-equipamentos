@@ -7,10 +7,12 @@
       </div>
       <div class="flex flex-wrap gap-2">
         <a class="btn btn-outline btn-primary" routerLink="/equipamentos/disponibilidade">Disponibilidade</a>
-        <a class="btn btn-primary" routerLink="/equipamentos/novo">
-          <svg [lucideIcon]="Plus" class="h-4 w-4"></svg>
-          Novo equipamento
-        </a>
+        @if (access.can('catalog.write')) {
+          <a class="btn btn-primary" routerLink="/equipamentos/novo">
+            <svg [lucideIcon]="Plus" class="h-4 w-4"></svg>
+            Novo equipamento
+          </a>
+        }
       </div>
     </header>
     @if (errorMessage) {
@@ -166,6 +168,7 @@
                       <a class="btn btn-square btn-ghost" [routerLink]="['/equipamentos', equipment.id]">
                         <svg [lucideIcon]="Eye" class="h-4 w-4"></svg>
                       </a>
+                      @if (access.can('catalog.write')) {
                       <a
                         class="btn btn-square btn-ghost"
                         [routerLink]="['/equipamentos', equipment.id, 'editar']"
@@ -180,6 +183,7 @@
                         <button class="btn btn-square btn-ghost" type="button" (click)="archive(equipment)">
                           <svg [lucideIcon]="Archive" class="h-4 w-4"></svg>
                         </button>
+                      }
                       }
                     </div>
                   </td>

@@ -16,6 +16,7 @@ import { InputText } from 'primeng/inputtext';
 import { FormsModule } from '@angular/forms';
 
 import type { Customer, CustomerSituation } from '../../interfaces/customer';
+import { StaffAccessService } from '../../services/staff-access.service';
 import { CustomerService, type CustomerTimeline, type TimelineKind } from '../../services/customer.service';
 import { eventLink, eventStatus, eventTitle, groupByYear } from './timeline';
 
@@ -32,6 +33,7 @@ const FILTER_KINDS: Record<KindFilter, TimelineKind[] | null> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GestorClienteDetalhePage implements OnInit {
+  protected readonly access = inject(StaffAccessService);
   private readonly customers = inject(CustomerService);
   private readonly route = inject(ActivatedRoute);
 

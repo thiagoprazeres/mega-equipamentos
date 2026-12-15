@@ -25,6 +25,7 @@ import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { SelectButton } from 'primeng/selectbutton';
+import { Skeleton } from 'primeng/skeleton';
 import { Tag } from 'primeng/tag';
 import { RadioButton } from 'primeng/radiobutton';
 import { Textarea } from 'primeng/textarea';
@@ -33,6 +34,7 @@ import { FormsModule } from '@angular/forms';
 import type { CatalogStatus } from '../../../../../../packages/catalogo/equipamento';
 import { AuthService } from '../../services/auth.service';
 import { CustomerService, CustomerEditorInput } from '../../services/customer.service';
+import { StaffAccessService } from '../../services/staff-access.service';
 import { matchesSearchQuery } from '../../utils/search';
 import { displayCase } from '../../utils/text-case';
 
@@ -84,13 +86,14 @@ const SITUATION_ORDER: Record<CustomerSituation, number> = { ativo: 0, inativo: 
     RouterLink,
     LucideDynamicIcon,
     MaskitoDirective, FormsModule,
-    Button, Dialog, InputText, Message, RadioButton, Select, SelectButton, Tag, Textarea, Tooltip,
+    Button, Dialog, InputText, Message, RadioButton, Select, SelectButton, Skeleton, Tag, Textarea, Tooltip,
   ],
   templateUrl: './gestor-clientes.html',
   styleUrl: './gestor-clientes.css',
 })
 export class GestorClientesPage implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
+  protected readonly access = inject(StaffAccessService);
 
   protected readonly Archive = Archive;
   protected readonly Eye = Eye;
@@ -121,6 +124,7 @@ export class GestorClientesPage implements OnInit {
   protected filter: CustomerFilter = 'todos';
   protected filterOptions: { value: CustomerFilter; label: string }[] = [];
   protected loading = false;
+  protected readonly skeletonRows = Array.from({ length: 8 }, (_, i) => i);
   protected saving = false;
   protected modalOpen = false;
   protected editingCustomer: Customer | null = null;

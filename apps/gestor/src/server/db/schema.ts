@@ -15,8 +15,10 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
+import type { GestorRole } from '../../gestor-permissions';
+
 export type CatalogStatus = 'active' | 'archived';
-export type StaffUserRole = 'admin' | 'vendedor' | 'operador' | 'financeiro';
+export type StaffUserRole = GestorRole;
 export type RentalBillingPeriod = 'daily' | 'weekly' | 'fortnightly' | 'monthly';
 export type RentalContractStatus = 'draft' | 'active' | 'closed' | 'returned' | 'cancelled';
 export type RentalFinancialStatus = 'pending' | 'paid' | 'overdue' | 'partial' | 'cancelled';

@@ -9,7 +9,6 @@ export interface CompanyProfileEditorInput {
   document?: string;
   pixKey?: string;
   email?: string;
-  gmailPassword?: string;
   phone?: string;
   whatsapp?: string;
   address?: string;
@@ -17,7 +16,6 @@ export interface CompanyProfileEditorInput {
   state?: string;
   zipCode?: string;
   instagramLogin?: string;
-  instagramPassword?: string;
   contractTerms?: string;
 }
 

@@ -6,10 +6,12 @@
         <h1 class="text-3xl font-extrabold text-primary md:text-4xl">Usuários</h1>
       </div>
       <div class="flex flex-wrap gap-2">
-        <a class="btn btn-primary" routerLink="/usuarios/novo">
-          <svg [lucideIcon]="Plus" class="h-4 w-4"></svg>
-          Novo usuário
-        </a>
+        @if (access.can('staff.write')) {
+          <a class="btn btn-primary" routerLink="/usuarios/novo">
+            <svg [lucideIcon]="Plus" class="h-4 w-4"></svg>
+            Novo usuário
+          </a>
+        }
       </div>
     </header>
     @if (errorMessage) {
@@ -146,17 +148,19 @@
                       <a class="btn btn-square btn-ghost" [routerLink]="['/usuarios', user.id]">
                         <svg [lucideIcon]="Eye" class="h-4 w-4"></svg>
                       </a>
-                      <a class="btn btn-square btn-ghost" [routerLink]="['/usuarios', user.id, 'editar']">
-                        <svg [lucideIcon]="Pencil" class="h-4 w-4"></svg>
-                      </a>
-                      @if (user.status === 'archived') {
-                        <button class="btn btn-square btn-ghost" type="button" (click)="restore(user)">
-                          <svg [lucideIcon]="RotateCcw" class="h-4 w-4"></svg>
-                        </button>
-                      } @else {
-                        <button class="btn btn-square btn-ghost" type="button" (click)="archive(user)">
-                          <svg [lucideIcon]="Archive" class="h-4 w-4"></svg>
-                        </button>
+                      @if (access.can('staff.write')) {
+                        <a class="btn btn-square btn-ghost" [routerLink]="['/usuarios', user.id, 'editar']">
+                          <svg [lucideIcon]="Pencil" class="h-4 w-4"></svg>
+                        </a>
+                        @if (user.status === 'archived') {
+                          <button class="btn btn-square btn-ghost" type="button" (click)="restore(user)">
+                            <svg [lucideIcon]="RotateCcw" class="h-4 w-4"></svg>
+                          </button>
+                        } @else {
+                          <button class="btn btn-square btn-ghost" type="button" (click)="archive(user)">
+                            <svg [lucideIcon]="Archive" class="h-4 w-4"></svg>
+                          </button>
+                        }
                       }
                     </div>
                   </td>

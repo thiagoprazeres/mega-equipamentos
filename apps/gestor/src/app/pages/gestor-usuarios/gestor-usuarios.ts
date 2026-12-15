@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
   LucideArchive as Archive,
@@ -17,6 +17,7 @@ import type { CatalogStatus } from '../../../../../../packages/catalogo/equipame
 import type { StaffUser, StaffUserRole } from '../../interfaces/staff-user';
 import { UserAvatarComponent } from '../../components/user-avatar/user-avatar';
 import { AuthService } from '../../services/auth.service';
+import { StaffAccessService } from '../../services/staff-access.service';
 import { StaffUserService } from '../../services/staff-user.service';
 import { matchesSearchQuery } from '../../utils/search';
 
@@ -31,6 +32,7 @@ type UserSortKey = 'createdAt' | 'name' | 'role' | 'document' | 'contact' | 'add
   templateUrl: './gestor-usuarios.html',
 })
 export class GestorUsuariosPage implements OnInit {
+  protected readonly access = inject(StaffAccessService);
   protected readonly Archive = Archive;
   protected readonly Eye = Eye;
   protected readonly LogOut = LogOut;

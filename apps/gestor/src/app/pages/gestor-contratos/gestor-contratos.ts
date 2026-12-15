@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
   LucideAlertTriangle as AlertTriangle,
@@ -40,6 +40,7 @@ import type { InvoicePixCharge } from '../../interfaces/invoice-pix-charge';
 import { AuthService } from '../../services/auth.service';
 import { CompanyProfileService } from '../../services/company-profile.service';
 import { InvoicePixChargeService } from '../../services/invoice-pix-charge.service';
+import { StaffAccessService } from '../../services/staff-access.service';
 import {
   type RentalContractDateMode,
   RentalContractService,
@@ -118,6 +119,7 @@ interface ContractAlert {
   templateUrl: './gestor-contratos.html',
 })
 export class GestorContratosPage implements OnInit {
+  protected readonly access = inject(StaffAccessService);
   protected readonly AlertTriangle = AlertTriangle;
   protected readonly CalendarRange = CalendarRange;
   protected readonly CheckCircle2 = CheckCircle2;
@@ -521,7 +523,9 @@ export class GestorContratosPage implements OnInit {
     try {
       const [company, pixCharge] = await Promise.all([
         this.getCompanyProfile(),
-        this.invoicePixChargeService.getCurrentCharge(contract.id),
+        this.access.can('finance.read')
+          ? this.invoicePixChargeService.getCurrentCharge(contract.id)
+          : Promise.resolve(null),
       ]);
       await exportRentalContractPdf(contract, company, pixCharge ?? undefined);
     } catch (error) {

@@ -9,6 +9,7 @@ import type { Lead } from '../../interfaces/lead';
 import { AuthService } from '../../services/auth.service';
 import { CatalogService } from '../../services/catalog.service';
 import { LeadService } from '../../services/lead.service';
+import { StaffAccessService } from '../../services/staff-access.service';
 import { GestorLeadsPage } from './gestor-leads';
 
 declare const PRIMEUI_LICENSE: string | undefined;
@@ -26,6 +27,7 @@ describe('piloto autenticado de Atendimentos', () => {
         ...appConfig.providers,
         provideRouter(routes),
         { provide: AuthService, useValue: { getAdminSession: async () => ({}) } },
+        { provide: StaffAccessService, useValue: { load: async () => 'admin', can: () => true } },
         { provide: LeadService, useValue: { listLeads: async () => leads.slice() } },
         { provide: CatalogService, useValue: { listCategories: async () => [] } },
       ],

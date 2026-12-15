@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
   LucideArchive as Archive,
@@ -16,6 +16,7 @@ import type { CatalogStatus, Equipamento } from '../../../../../../packages/cata
 import type { EquipamentoCategoria } from '../../../../../../packages/catalogo/equipamento-categoria';
 import { AuthService } from '../../services/auth.service';
 import { CatalogService } from '../../services/catalog.service';
+import { StaffAccessService } from '../../services/staff-access.service';
 import {
   formatCurrencyCents,
   hasAnyRentalPrice,
@@ -42,6 +43,7 @@ type EquipmentSortKey =
   templateUrl: './gestor-equipamentos.html',
 })
 export class GestorEquipamentosPage implements OnInit {
+  protected readonly access = inject(StaffAccessService);
   protected readonly Archive = Archive;
   protected readonly Eye = Eye;
   protected readonly LogOut = LogOut;

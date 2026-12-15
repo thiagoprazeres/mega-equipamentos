@@ -4,9 +4,11 @@
       <p class="eyebrow">Comercial</p>
       <h1>Clientes</h1>
     </div>
-    <p-button label="Novo cliente" (onClick)="openCreateModal()">
-      <ng-template #icon><svg [lucideIcon]="Plus" class="size-4"></svg></ng-template>
-    </p-button>
+    @if (access.can('customers.write')) {
+      <p-button label="Novo cliente" (onClick)="openCreateModal()">
+        <ng-template #icon><svg [lucideIcon]="Plus" class="size-4"></svg></ng-template>
+      </p-button>
+    }
   </header>
 
   @if (errorMessage && !modalOpen) { <p-message severity="error">{{ errorMessage }}</p-message> }
@@ -25,10 +27,7 @@
   <p class="count">{{ filteredCustomersCount() }} cliente(s)
     <span>· Ativo: contrato vigente ou iniciado nos últimos 90 dias.</span></p>
 
-  @if (loading) {
-    <p class="empty" role="status">Carregando clientes…</p>
-  } @else {
-    <div class="table-wrap">
+  <div class="table-wrap" [attr.aria-busy]="loading">
       <table>
         <thead>
           <tr>
@@ -42,6 +41,20 @@
           </tr>
         </thead>
         <tbody>
+          @if (loading) {
+            <tr class="sr-only"><td colspan="7" role="status">Carregando clientes…</td></tr>
+            @for (row of skeletonRows; track row) {
+              <tr aria-hidden="true">
+                <td><p-skeleton width="14rem" styleClass="mb-2" /><p-skeleton width="8rem" height="0.75rem" /></td>
+                <td><p-skeleton width="8rem" /></td>
+                <td><p-skeleton width="7rem" /></td>
+                <td><p-skeleton width="4.5rem" height="1.5rem" borderRadius="1rem" /></td>
+                <td><p-skeleton width="6rem" /></td>
+                <td class="num"><p-skeleton width="4rem" styleClass="ml-auto" /></td>
+                <td class="actions"><p-skeleton width="6rem" height="1.75rem" styleClass="ml-auto" /></td>
+              </tr>
+            }
+          } @else {
           @for (customer of filteredCustomers(); track customer.id) {
             <tr [class.archived]="customer.status === 'archived'">
               <td>
@@ -70,10 +83,13 @@
                 } @else { <span class="muted">—</span> }
               </td>
               <td class="actions"><div class="row-actions">
+                @if (access.can('contracts.write')) {
                 <a pButton text rounded size="small" pTooltip="Novo contrato" aria-label="Novo contrato"
                   [routerLink]="['/contratos/novo']" [queryParams]="{ cliente: customer.id }"><svg [lucideIcon]="Plus" class="size-4"></svg></a>
+                }
                 <a pButton text rounded size="small" pTooltip="Ver ficha" aria-label="Ver ficha"
                   [routerLink]="['/clientes', customer.id]"><svg [lucideIcon]="Eye" class="size-4"></svg></a>
+                @if (access.can('customers.write')) {
                 <button pButton text rounded size="small" type="button" pTooltip="Editar" aria-label="Editar"
                   (click)="openEditModal(customer)"><svg [lucideIcon]="Pencil" class="size-4"></svg></button>
                 @if (customer.status === 'archived') {
@@ -83,15 +99,16 @@
                   <button pButton text rounded size="small" severity="secondary" type="button" pTooltip="Arquivar" aria-label="Arquivar"
                     (click)="archive(customer)"><svg [lucideIcon]="Archive" class="size-4"></svg></button>
                 }
+                }
               </div></td>
             </tr>
           } @empty {
             <tr><td colspan="7" class="empty">Nenhum cliente encontrado.</td></tr>
           }
+          }
         </tbody>
       </table>
     </div>
-  }
 </main>
 
 <p-dialog [header]="editingCustomer ? 'Editar cliente' : 'Novo cliente'" [(visible)]="modalOpen" [modal]="true"

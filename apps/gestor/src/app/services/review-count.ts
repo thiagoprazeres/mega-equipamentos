@@ -1,14 +1,23 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { GestorApiService } from './gestor-api.service';
+import { StaffAccessService } from './staff-access.service';
 
 @Injectable({providedIn:'root'})
 export class ReviewCount {
   private readonly api = inject(GestorApiService);
+  private readonly access = inject(StaffAccessService);
   readonly count = signal(0);
 
   refresh() {
-    void this.api.request<number>('/receivables/count')
-      .then(count => this.count.set(count)).catch(() => this.count.set(0));
+    void this.access.load().then((role) => {
+      if (!role || !this.access.can('finance.read')) {
+        this.count.set(0);
+        return;
+      }
+
+      return this.api.request<number>('/receivables/count')
+        .then(count => this.count.set(count)).catch(() => this.count.set(0));
+    });
   }
 }
 

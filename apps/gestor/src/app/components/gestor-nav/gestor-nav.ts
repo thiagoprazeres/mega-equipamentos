@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Tooltip } from 'primeng/tooltip';
@@ -9,13 +9,16 @@ import { LucideDynamicIcon, LucideBanknote, LucideChevronDown, LucideClipboardLi
 import { UserAvatarComponent } from '../user-avatar/user-avatar';
 import { AuthService } from '../../services/auth.service';
 import { LeadAttentionCount, ReviewCount } from '../../services/review-count';
+import { StaffAccessService } from '../../services/staff-access.service';
+import type { GestorPermission } from '../../../gestor-permissions';
 
 declare const MEGA_VERSION: string;
 
-interface NavLink { label: string; path: string; icon: LucideIcon; exact?: boolean }
+interface NavLink { label: string; path: string; icon: LucideIcon; permission: GestorPermission; exact?: boolean }
 interface NavGroup { label: string; links: NavLink[] }
 
-const link = (label: string, path: string, icon: LucideIcon, exact = false): NavLink => ({ label, path, icon, exact });
+const link = (label: string, path: string, icon: LucideIcon, permission: GestorPermission, exact = false): NavLink =>
+  ({ label, path, icon, permission, exact });
 const STORAGE = 'mega.nav.closed';
 
 @Component({
@@ -35,8 +38,10 @@ const STORAGE = 'mega.nav.closed';
       </button>
 
       <div class="scroll">
-        <ng-container *ngTemplateOutlet="entry; context: { $implicit: home }" />
-        @for (group of groups; track group.label) {
+        @if (canSeeDashboard()) {
+          <ng-container *ngTemplateOutlet="entry; context: { $implicit: home }" />
+        }
+        @for (group of groups(); track group.label) {
           <section>
             <button type="button" class="heading" [attr.aria-expanded]="isOpen(group)" (click)="toggleGroup(group)">
               <span class="label">{{ group.label }}</span>
@@ -97,20 +102,26 @@ export class GestorNavComponent {
   protected readonly name = signal('Usuário');
   protected readonly avatar = signal<string | undefined>(undefined);
   protected readonly version = typeof MEGA_VERSION === 'string' ? 'v' + MEGA_VERSION : '';
-  protected readonly home = link('Dashboard', '/', LucideLayoutDashboard, true);
-  protected readonly groups: NavGroup[] = [
-    { label: 'Comercial', links: [link('Atendimentos', '/atendimentos', LucideMessagesSquare), link('Clientes', '/clientes', LucideUsersRound),
-      link('Orçamentos', '/orcamentos', LucideClipboardList)] },
-    { label: 'Operacional', links: [link('Logística', '/logistica', LucideTruck), link('Contratos', '/contratos', LucideFileText, true), link('Estoque', '/equipamentos', LucidePackage)] },
-    { label: 'Financeiro', links: [link('Visão geral', '/financeiro', LucideBanknote, true),
-      link('Contas a receber', '/financeiro/contas-a-receber', LucideHandCoins),
-      link('Contas a pagar', '/financeiro/contas-a-pagar', LucideReceipt), link('Lançamentos', '/financeiro/lancamentos', LucideList),
-      link('Categorias', '/financeiro/categorias', LucideTags), link('Conciliação', '/recebimentos', LucideListChecks)] },
-    { label: 'Administração', links: [link('Usuários', '/usuarios', LucideUsersRound), link('Configurações', '/configuracoes', LucideSettings)] }
+  protected readonly home = link('Dashboard', '/', LucideLayoutDashboard, 'finance.read', true);
+  private readonly allGroups: NavGroup[] = [
+    { label: 'Comercial', links: [link('Atendimentos', '/atendimentos', LucideMessagesSquare, 'leads.read'), link('Clientes', '/clientes', LucideUsersRound, 'customers.read'),
+      link('Orçamentos', '/orcamentos', LucideClipboardList, 'quotes.read')] },
+    { label: 'Operacional', links: [link('Logística', '/logistica', LucideTruck, 'contracts.read'), link('Contratos', '/contratos', LucideFileText, 'contracts.read', true), link('Estoque', '/equipamentos', LucidePackage, 'catalog.read')] },
+    { label: 'Financeiro', links: [link('Visão geral', '/financeiro', LucideBanknote, 'finance.read', true),
+      link('Contas a receber', '/financeiro/contas-a-receber', LucideHandCoins, 'finance.read'),
+      link('Contas a pagar', '/financeiro/contas-a-pagar', LucideReceipt, 'finance.read'), link('Lançamentos', '/financeiro/lancamentos', LucideList, 'finance.read'),
+      link('Categorias', '/financeiro/categorias', LucideTags, 'finance.read'), link('Conciliação', '/recebimentos', LucideListChecks, 'finance.read')] },
+    { label: 'Administração', links: [link('Usuários', '/usuarios', LucideUsersRound, 'staff.read'), link('Configurações', '/configuracoes', LucideSettings, 'company.write')] }
   ];
+  protected readonly access = inject(StaffAccessService);
+  protected readonly groups = computed(() => this.allGroups
+    .map(group => ({ ...group, links: group.links.filter(item => this.access.can(item.permission)) }))
+    .filter(group => group.links.length > 0));
+  protected readonly canSeeDashboard = computed(() => this.access.can('finance.read'));
   private readonly closedGroups = signal<string[]>(readClosed());
 
   constructor() {
+    void this.access.load();
     void inject(AuthService).getSession().then(session => {
       const user = session?.user;
       const meta = user?.user_metadata;

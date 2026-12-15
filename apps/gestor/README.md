@@ -57,6 +57,19 @@ Este comando não é um importador de produção.
 - O Pages usa o binding `HYPERDRIVE` para conectar ao Supabase. `DATABASE_URL` é alternativa para desenvolvimento. As migrações em `../../supabase/migrations` não são executadas pelo deploy.
 - As páginas operacionais ficam na raiz do subdomínio. Links antigos `/gestor/*` deixam de usar o prefixo, preservando parâmetros. O acesso à raiz requer sessão; sem sessão, o usuário é enviado a `/login`.
 
+## Perfis de acesso
+
+A API resolve o papel do usuário pelo vínculo ativo em `staff_users` e aplica a matriz de `src/gestor-permissions.ts` em cada requisição. A interface apenas reflete essas permissões, inclusive escondendo ações de escrita sem permissão.
+
+| Papel | Áreas de gestão |
+| --- | --- |
+| `admin` | tudo, incluindo usuários e configurações |
+| `vendedor` | leads, clientes, orçamentos e contratos |
+| `operador` | estoque e contratos |
+| `financeiro` | financeiro, recebíveis, PIX e categorias financeiras |
+
+Todos leem catálogo, empresa e listam usuários; apenas o `admin` altera usuários e configurações. As senhas de Gmail e Instagram não são lidas nem gravadas pela API, pela interface ou por clientes Supabase autenticados.
+
 ## Checklist para trocar o link público
 
 1. Abrir o subdomínio e concluir o login com uma conta ativa da equipe. Confirmar retorno ao novo domínio e acesso a Estoque e Contratos.
