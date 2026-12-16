@@ -140,6 +140,6 @@
   </form>
   <ng-template #footer>
     <p-button label="Cancelar" severity="secondary" text (onClick)="closeModal()" />
-    <p-button label="Salvar" type="submit" form="customer-form" [loading]="saving" />
+    <p-button label="Salvar" [loading]="saving" (onClick)="saveCustomer()" />
   </ng-template>
 </p-dialog>

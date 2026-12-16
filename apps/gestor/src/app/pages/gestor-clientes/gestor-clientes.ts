@@ -286,8 +286,13 @@ export class GestorClientesPage implements OnInit {
   }
 
   protected async saveCustomer() {
-    if (this.form.invalid || this.saving) {
+    if (this.saving) return;
+    if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.errorMessage = this.form.controls.nome.invalid
+        ? 'Informe o nome ou a razão social do cliente.'
+        : 'Confira o e-mail informado.';
+      this.changeDetector.detectChanges();
       return;
     }
 
