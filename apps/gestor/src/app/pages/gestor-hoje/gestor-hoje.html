@@ -25,19 +25,22 @@
 
     <div class="columns">
       <section class="card" aria-labelledby="deliveries-title">
-        <h2 id="deliveries-title">Entregas <span class="count">{{ d.deliveries.length }}</span></h2>
-        <p class="hint">Contratos que começam neste dia.</p>
+        <h2 id="deliveries-title">Entregas <span class="count">{{ realDeliveries(d.deliveries).length }}</span></h2>
+        <p class="hint">Contratos que começam neste dia. Renovações aparecem marcadas, sem entrega.</p>
         <ul class="list">
           @for (c of d.deliveries; track c.id) {
-            <li [class.done]="c.deliveredAt">
+            <li [class.done]="c.deliveredAt || c.renewedFrom">
               <div class="info">
                 @if (c.customerId) { <a class="who" [routerLink]="['/clientes', c.customerId]">{{ c.customer || 'Cliente' }}</a> } @else { <strong class="who">{{ c.customer || 'Cliente' }}</strong> }
                 <small><a [routerLink]="['/contratos', c.id]">Contrato {{ c.number }}</a>@if (c.status === 'draft') { · rascunho }</small>
+                @if (c.renewedFrom) { <small>Renovação do contrato {{ c.renewedFrom }}: o equipamento já está na obra.</small> }
                 @if (c.address) { <small>{{ c.address }}</small> }
                 <small class="items">{{ c.items || 'Sem itens' }}</small>
               </div>
               <div class="actions">
-                @if (c.deliveredAt) {
+                @if (c.renewedFrom) {
+                  <p-tag severity="info" value="Renovação" />
+                } @else if (c.deliveredAt) {
                   <p-tag severity="success" [value]="'Entregue ' + hour(c.deliveredAt)" />
                   <button pButton type="button" size="small" variant="text" severity="secondary" [disabled]="busy() === c.id" (click)="toggleDelivered(c)"><span pButtonLabel>Desfazer</span></button>
                 } @else {
@@ -59,6 +62,7 @@
               <div class="info">
                 @if (c.customerId) { <a class="who" [routerLink]="['/clientes', c.customerId]">{{ c.customer || 'Cliente' }}</a> } @else { <strong class="who">{{ c.customer || 'Cliente' }}</strong> }
                 <small><a [routerLink]="['/contratos', c.id]">Contrato {{ c.number }}</a></small>
+                @if (c.nextContract && c.status !== 'returned') { <small>Contrato seguinte: {{ c.nextContract }}</small> }
                 @if (c.address) { <small>{{ c.address }}</small> }
                 <small class="items">{{ c.items || 'Sem itens' }}</small>
               </div>

@@ -13,6 +13,15 @@ export interface DayContract {
   id: number; number: string; customerId: number | null; customer: string; status: string;
   startDate: string; endDate: string; deliveredAt: string | null; returnedAt: string | null;
   totalCents: number; phone: string | null; address: string; items: string;
+  /** Número do contrato que este renova: o equipamento já está na obra. */
+  renewedFrom?: string | null;
+  /** Contrato seguinte do mesmo cliente (renovação), para coletas. */
+  nextContract?: string | null;
+}
+
+/** Entregas de verdade: renovações não levam equipamento à obra. */
+export function realDeliveries(contracts: DayContract[]): DayContract[] {
+  return contracts.filter((c) => !c.renewedFrom);
 }
 export interface OperationsDay {
   date: string; today: string; deliveries: DayContract[]; pickups: DayContract[];
@@ -35,6 +44,7 @@ export function addDays(date: string, days: number): string {
   styleUrl: './gestor-hoje.css',
 })
 export class GestorHojePage implements OnInit {
+  protected readonly realDeliveries = realDeliveries;
   private readonly api = inject(GestorApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);

@@ -13,6 +13,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 
 import type { GestorRole } from '../../gestor-permissions';
@@ -295,6 +296,8 @@ export const rentalContracts = pgTable('rental_contracts', {
     .notNull()
     .default('SR')
     .$type<RentalOperationalCode>(),
+  /** Contrato que este renova (issue #34). Preenchido pelos triggers da migration 20261216200000. */
+  renewedFromId: integer('renewed_from_id').references((): AnyPgColumn => rentalContracts.id, { onDelete: 'set null' }),
   deliveredAt: timestamp('delivered_at', { withTimezone: true, mode: 'string' }),
   returnedAt: timestamp('returned_at', { withTimezone: true, mode: 'string' }),
   createdAt: createdAt(),

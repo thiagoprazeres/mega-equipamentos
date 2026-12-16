@@ -1618,8 +1618,14 @@ async function operationsToday(event: HandlerEvent) {
       coalesce(nullif(p.whatsapp, ''), nullif(p.phone, ''), nullif(c.customer_phone, '')) as phone,
       nullif(coalesce(nullif(c.worksite_address, ''), c.delivery_address), '') as address,
       (select string_agg(i.quantity || '× ' || i.equipment_name, ', ' order by i.id)
-         from public.rental_contract_items i where i.contract_id = c.id) as items
+         from public.rental_contract_items i where i.contract_id = c.id) as items,
+      prev.contract_number::text as "renewedFrom",
+      (select n.contract_number::text from public.rental_contracts n
+         where n.customer_id = c.customer_id and n.id <> c.id and n.status <> 'cancelled'
+           and (n.renewed_from_id = c.id or (n.renewed_from_id is null and n.start_date between c.end_date and c.end_date + 1))
+         order by (n.renewed_from_id = c.id) desc, n.start_date, n.id limit 1) as "nextContract"
     from public.rental_contracts c left join public.customers p on p.id = c.customer_id
+      left join public.rental_contracts prev on prev.id = c.renewed_from_id
     where ${where} order by customer, c.id`);
   const [deliveries, pickups, receivables, [counts]] = await Promise.all([
     contract(sql`c.start_date = ${day}::date and c.status in ('active', 'draft')`),
@@ -1643,6 +1649,8 @@ async function operationsToday(event: HandlerEvent) {
     deliveredAt: r['deliveredAt'] ? String(r['deliveredAt']) : null, returnedAt: r['returnedAt'] ? String(r['returnedAt']) : null,
     totalCents: Number(r['totalCents'] ?? 0), phone: r['phone'] ? String(r['phone']) : null,
     address: r['address'] ? String(r['address']) : '', items: r['items'] ? String(r['items']) : '',
+    renewedFrom: r['renewedFrom'] ? String(r['renewedFrom']) : null,
+    nextContract: r['nextContract'] ? String(r['nextContract']) : null,
   });
   return {
     date: day, today: String(today['d']),
