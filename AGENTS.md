@@ -18,5 +18,6 @@
 
 - Keep Drizzle, database connections and private credentials on the server. Use the authenticated gestor API from Angular; keep Supabase Auth and Storage on their existing paths.
 - Review generated SQL and keep database changes in Supabase migrations, including any required policies and triggers. Do not apply migrations to production unless requested.
+- Apply migrations to production with the Supabase CLI (`supabase db push` on the linked project) so the history keeps the file versions. Do not apply them through the dashboard or the Supabase MCP, which record the time of application as the version.
 - Verify public pages with an optimized build and record the route, device profile and environment when reporting Lighthouse scores.
 - Use `package.json` as the release version source. Commit the lockfile and match release tags to that version (`vX.Y.Z`).
