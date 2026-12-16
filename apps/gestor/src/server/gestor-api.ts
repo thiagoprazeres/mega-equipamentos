@@ -13,6 +13,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 
+import { DEFAULT_SHIPPING_CENTS } from '../../../../packages/catalogo/prices';
 import { getDb } from './db/client';
 import { isClosedLead, isLeadStage, LEAD_LOSS_REASONS } from '../app/interfaces/lead';
 import {
@@ -1528,7 +1529,7 @@ async function saveRentalContract(input: Record<string, unknown>) {
     normalizeContractItem(recordInput(item), index, billingPeriod, rentalPeriodCount)
   );
   const subtotalCents = items.reduce((total, item) => total + item.totalPriceCents, 0);
-  const shippingCents = centsInput(input.shippingCents, 6000);
+  const shippingCents = centsInput(input.shippingCents, DEFAULT_SHIPPING_CENTS);
   const discountCents = centsInput(input.discountCents);
   const surchargeCents = centsInput(input.surchargeCents);
   const payload = {
@@ -2179,7 +2180,7 @@ async function saveRentalQuote(input: Record<string, unknown>) {
     normalizeQuoteItem(recordInput(item), index, billingPeriod, rentalPeriodCount)
   );
   const subtotalCents = items.reduce((total, item) => total + item.totalPriceCents, 0);
-  const shippingCents = centsInput(input.shippingCents, 0);
+  const shippingCents = centsInput(input.shippingCents, DEFAULT_SHIPPING_CENTS);
   const discountCents = centsInput(input.discountCents);
   const surchargeCents = centsInput(input.surchargeCents);
   const leadName = textInput(input.leadName) || lead?.nome || '';

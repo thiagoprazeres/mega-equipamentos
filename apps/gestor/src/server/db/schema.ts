@@ -287,7 +287,7 @@ export const rentalContracts = pgTable('rental_contracts', {
   notes: text('notes').notNull().default(''),
   terms: text('terms').notNull().default(''),
   subtotalCents: integer('subtotal_cents').notNull().default(0),
-  shippingCents: integer('shipping_cents').notNull().default(6000),
+  shippingCents: integer('shipping_cents').notNull().default(0),
   discountCents: integer('discount_cents').notNull().default(0),
   surchargeCents: integer('surcharge_cents').notNull().default(0),
   totalCents: integer('total_cents').notNull().default(0),
