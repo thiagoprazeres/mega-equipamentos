@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MaskitoDirective } from '@maskito/angular';
@@ -23,6 +23,7 @@ import { ButtonModule as Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
+import { Paginator, type PaginatorState } from 'primeng/paginator';
 import { Select } from 'primeng/select';
 import { SelectButton } from 'primeng/selectbutton';
 import { Skeleton } from 'primeng/skeleton';
@@ -75,6 +76,7 @@ const ZIP_CODE_MASK = createFormatterMask(formatZipCode);
 type SortDirection = 'asc' | 'desc';
 type CustomerSortKey = 'createdAt' | 'name' | 'contact' | 'city' | 'situation' | 'lastContract' | 'overdue';
 type CustomerFilter = 'todos' | CustomerSituation | 'atraso' | 'arquivados';
+const PAGE_SIZE = 25;
 const SITUATION_ORDER: Record<CustomerSituation, number> = { ativo: 0, inativo: 1, 'sem-contrato': 2 };
 
 @Component({
@@ -86,7 +88,7 @@ const SITUATION_ORDER: Record<CustomerSituation, number> = { ativo: 0, inativo: 
     RouterLink,
     LucideDynamicIcon,
     MaskitoDirective, FormsModule,
-    Button, Dialog, InputText, Message, RadioButton, Select, SelectButton, Skeleton, Tag, Textarea, Tooltip,
+    Button, Dialog, InputText, Message, Paginator, RadioButton, Select, SelectButton, Skeleton, Tag, Textarea, Tooltip,
   ],
   templateUrl: './gestor-clientes.html',
   styleUrl: './gestor-clientes.css',
@@ -119,19 +121,55 @@ export class GestorClientesPage implements OnInit {
   protected readonly phoneMask = PHONE_MASK;
   protected readonly zipCodeMask = ZIP_CODE_MASK;
 
-  protected customers: Customer[] = [];
-  protected query = '';
-  protected filter: CustomerFilter = 'todos';
-  protected filterOptions: { value: CustomerFilter; label: string }[] = [];
-  protected loading = false;
+  private readonly customers = signal<Customer[]>([]);
+  protected readonly query = signal('');
+  protected readonly filter = signal<CustomerFilter>('todos');
+  protected readonly loading = signal(false);
+  /** Primeira linha da página atual. A tabela desenha só uma página por vez. */
+  protected readonly first = signal(0);
+  protected readonly pageSize = PAGE_SIZE;
   protected readonly skeletonRows = Array.from({ length: 8 }, (_, i) => i);
   protected saving = false;
   protected modalOpen = false;
   protected editingCustomer: Customer | null = null;
   protected errorMessage = '';
   protected successMessage = '';
-  protected sortKey: CustomerSortKey = 'lastContract';
-  protected sortDirection: SortDirection = 'desc';
+  private readonly sortKey = signal<CustomerSortKey>('lastContract');
+  private readonly sortDirection = signal<SortDirection>('desc');
+
+  /** Filtro, busca e ordenação só rodam quando a lista ou um critério muda. */
+  protected readonly filteredCustomers = computed(() => {
+    const filter = this.filter();
+    const query = this.query();
+    const key = this.sortKey();
+    const filtered = this.customers().filter((customer) =>
+      this.matchesFilter(customer, filter) && matchesSearchQuery(query, [
+        customer.id,
+        customer.nome,
+        customer.personType ?? '',
+        customer.document,
+        customer.email,
+        customer.phone,
+        customer.whatsapp,
+        customer.zipCode,
+        customer.address,
+        customer.city,
+        customer.state,
+      ]));
+    return sortBy(filtered, (customer) => this.customerSortValue(customer, key), this.sortDirection());
+  });
+  protected readonly pageCustomers = computed(() =>
+    this.filteredCustomers().slice(this.first(), this.first() + PAGE_SIZE));
+  protected readonly filterOptions = computed(() => {
+    const labels: [CustomerFilter, string][] = [
+      ['todos', 'Todos'], ['ativo', 'Ativos'], ['inativo', 'Inativos'],
+      ['sem-contrato', 'Sem contrato'], ['atraso', 'Com atraso'], ['arquivados', 'Arquivados'],
+    ];
+    const customers = this.customers();
+    return labels.map(([value, label]) => ({
+      value, label: `${label} (${customers.filter(c => this.matchesFilter(c, value)).length})`,
+    }));
+  });
 
   protected readonly form = this.formBuilder.nonNullable.group({
     personType: this.formBuilder.control<'PF' | 'PJ' | null>(null),
@@ -160,24 +198,18 @@ export class GestorClientesPage implements OnInit {
     }
   }
 
-  protected filteredCustomers(): Customer[] {
-    const filtered = this.customers.filter((customer) => {
-      return this.matchesFilter(customer, this.filter) && matchesSearchQuery(this.query, [
-        customer.id,
-        customer.nome,
-        customer.personType ?? '',
-        customer.document,
-        customer.email,
-        customer.phone,
-        customer.whatsapp,
-        customer.zipCode,
-        customer.address,
-        customer.city,
-        customer.state,
-      ]);
-    });
+  protected setQuery(query: string) {
+    this.query.set(query ?? '');
+    this.first.set(0);
+  }
 
-    return sortBy(filtered, (customer) => this.customerSortValue(customer), this.sortDirection);
+  protected setFilter(filter: CustomerFilter) {
+    this.filter.set(filter);
+    this.first.set(0);
+  }
+
+  protected changePage(state: PaginatorState) {
+    this.first.set(state.first ?? 0);
   }
 
   private matchesFilter(customer: Customer, filter: CustomerFilter): boolean {
@@ -188,40 +220,27 @@ export class GestorClientesPage implements OnInit {
     return filter === 'todos' || (customer.situation ?? 'sem-contrato') === filter;
   }
 
-  private updateFilterOptions() {
-    const labels: [CustomerFilter, string][] = [
-      ['todos', 'Todos'], ['ativo', 'Ativos'], ['inativo', 'Inativos'],
-      ['sem-contrato', 'Sem contrato'], ['atraso', 'Com atraso'], ['arquivados', 'Arquivados'],
-    ];
-    this.filterOptions = labels.map(([value, label]) => ({
-      value, label: `${label} (${this.customers.filter(c => this.matchesFilter(c, value)).length})`,
-    }));
-  }
-
   protected situationOf(customer: Customer): CustomerSituation {
     return customer.situation ?? 'sem-contrato';
   }
 
-  protected filteredCustomersCount(): number {
-    return this.filteredCustomers().length;
-  }
-
   protected setSort(key: CustomerSortKey) {
-    if (this.sortKey === key) {
-      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    this.first.set(0);
+    if (this.sortKey() === key) {
+      this.sortDirection.update((direction) => direction === 'asc' ? 'desc' : 'asc');
       return;
     }
 
-    this.sortKey = key;
-    this.sortDirection = key === 'lastContract' || key === 'overdue' ? 'desc' : 'asc';
+    this.sortKey.set(key);
+    this.sortDirection.set(key === 'lastContract' || key === 'overdue' ? 'desc' : 'asc');
   }
 
   protected sortIndicator(key: CustomerSortKey): string {
-    if (this.sortKey !== key) {
+    if (this.sortKey() !== key) {
       return '';
     }
 
-    return this.sortDirection === 'asc' ? '↑' : '↓';
+    return this.sortDirection() === 'asc' ? '↑' : '↓';
   }
 
   protected openCreateModal() {
@@ -334,8 +353,8 @@ export class GestorClientesPage implements OnInit {
     return customer.whatsapp || customer.phone || customer.email || 'Sem contato';
   }
 
-  private customerSortValue(customer: Customer): string | number {
-    switch (this.sortKey) {
+  private customerSortValue(customer: Customer, key: CustomerSortKey): string | number {
+    switch (key) {
       case 'createdAt':
         return newestSortValue(customer.createdAt, customer.id);
       case 'contact':
@@ -361,22 +380,23 @@ export class GestorClientesPage implements OnInit {
 
   private async loadCustomers(showLoading = true) {
     if (showLoading) {
-      this.loading = true;
+      this.loading.set(true);
     }
 
     this.errorMessage = '';
 
     try {
-      this.customers = await withTimeout(
+      this.customers.set(await withTimeout(
         this.customerService.listCustomers(true),
         CUSTOMERS_LOAD_TIMEOUT_MS
-      );
-      this.updateFilterOptions();
+      ));
+      // Depois de salvar ou arquivar, mantém a página se ela ainda existir.
+      if (this.first() >= this.filteredCustomers().length) this.first.set(0);
     } catch (error) {
       console.error('customers manager load failed', error);
       this.errorMessage = 'Não foi possível carregar os clientes.';
     } finally {
-      this.loading = false;
+      this.loading.set(false);
       this.changeDetector.detectChanges();
     }
   }

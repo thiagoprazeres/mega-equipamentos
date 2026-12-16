@@ -6,7 +6,9 @@ import * as schema from './schema';
 
 function openDb(url: string, throughHyperdrive: boolean) {
   const client = postgres(url, {
-    max: 2,
+    // Até 4 consultas da mesma requisição em paralelo (o Workers permite 6 conexões
+    // simultâneas, e a autenticação usa outras duas via fetch).
+    max: 4,
     connect_timeout: 10,
     ...(throughHyperdrive ? { fetch_types: false } : { prepare: false, ssl: 'require' as const }),
   });

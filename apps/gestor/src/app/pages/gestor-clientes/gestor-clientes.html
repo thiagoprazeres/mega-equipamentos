@@ -18,16 +18,16 @@
     <span class="search">
       <svg [lucideIcon]="Search" class="size-4" aria-hidden="true"></svg>
       <input pInputText type="search" aria-label="Buscar clientes"
-        placeholder="Buscar por nome, CPF/CNPJ, telefone ou cidade" [(ngModel)]="query" />
+        placeholder="Buscar por nome, CPF/CNPJ, telefone ou cidade" [ngModel]="query()" (ngModelChange)="setQuery($event)" />
     </span>
-    <p-selectbutton [options]="filterOptions" [(ngModel)]="filter" optionLabel="label" optionValue="value"
+    <p-selectbutton [options]="filterOptions()" [ngModel]="filter()" (ngModelChange)="setFilter($event)" optionLabel="label" optionValue="value"
       [allowEmpty]="false" size="small" aria-label="Filtrar por situação" />
   </section>
 
-  <p class="count">{{ filteredCustomersCount() }} cliente(s)
+  <p class="count">{{ filteredCustomers().length }} cliente(s)
     <span>· Ativo: contrato vigente ou iniciado nos últimos 90 dias.</span></p>
 
-  <div class="table-wrap" [attr.aria-busy]="loading">
+  <div class="table-wrap" [attr.aria-busy]="loading()">
       <table>
         <thead>
           <tr>
@@ -41,7 +41,7 @@
           </tr>
         </thead>
         <tbody>
-          @if (loading) {
+          @if (loading()) {
             <tr class="sr-only"><td colspan="7" role="status">Carregando clientes…</td></tr>
             @for (row of skeletonRows; track row) {
               <tr aria-hidden="true">
@@ -55,7 +55,7 @@
               </tr>
             }
           } @else {
-          @for (customer of filteredCustomers(); track customer.id) {
+          @for (customer of pageCustomers(); track customer.id) {
             <tr [class.archived]="customer.status === 'archived'">
               <td>
                 <a class="name" [routerLink]="['/clientes', customer.id]" [title]="customer.nome">{{ nice(customer.nome) }}</a>
@@ -109,6 +109,10 @@
         </tbody>
       </table>
     </div>
+  @if (!loading() && filteredCustomers().length > pageSize) {
+    <p-paginator [first]="first()" [rows]="pageSize" [totalRecords]="filteredCustomers().length"
+      (onPageChange)="changePage($event)" styleClass="customers-paginator" />
+  }
 </main>
 
 <p-dialog [header]="editingCustomer ? 'Editar cliente' : 'Novo cliente'" [(visible)]="modalOpen" [modal]="true"

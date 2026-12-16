@@ -6,6 +6,7 @@ import {
   eq,
   ilike,
   inArray,
+  isNotNull,
   like,
   or,
   sql,
@@ -186,61 +187,65 @@ async function requireAuthenticatedSession(event: HandlerEvent): Promise<Authent
     throw httpError(503, 'Supabase não está configurado.');
   }
 
-  const client = createClient(supabaseUrl, supabaseAnonKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data, error } = await client.auth.getUser(token);
+  // As três consultas são independentes: rodam juntas para pagar uma ida e volta
+  // ao Supabase, não três. O papel é buscado pelo `sub` do token ainda não
+  // verificado e só é usado depois que o Auth confirma o mesmo usuário.
+  const claims = unverifiedClaims(token);
+  const [userResult, adminResult, claimedRole] = await Promise.all([
+    createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    }).auth.getUser(token),
+    createClient(supabaseUrl, supabaseAnonKey, {
+      accessToken: async () => token,
+    }).rpc('is_catalog_admin'),
+    claims ? resolveRole(claims.sub, claims.email).catch(() => null) : Promise.resolve(null),
+  ]);
+  const { data, error } = userResult;
 
   if (error || !data.user) {
     throw httpError(401, 'Sessão inválida.');
   }
 
-  const { data: authorized, error: authorizationError } = await createClient(supabaseUrl, supabaseAnonKey, {
-    accessToken: async () => token,
-  }).rpc('is_catalog_admin');
-  if (authorizationError || authorized !== true) {
+  if (adminResult.error || adminResult.data !== true) {
     throw httpError(403, 'Usuário não autorizado para a área gestora.');
   }
+  const sameIdentity = claims?.sub === data.user.id
+    && claims.email === (data.user.email?.trim().toLowerCase() ?? '');
   return {
     userId: data.user.id,
-    role: await resolveRole(data.user.id, data.user.email),
+    role: sameIdentity && claimedRole ? claimedRole : await resolveRole(data.user.id, data.user.email),
   };
 }
 
+/** Lê `sub` e `email` do JWT sem verificar a assinatura; quem verifica é o Supabase Auth. */
+function unverifiedClaims(token: string): { sub: string; email: string } | null {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as Record<string, unknown>;
+    return typeof payload['sub'] === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(payload['sub'])
+      ? { sub: payload['sub'], email: typeof payload['email'] === 'string' ? payload['email'].trim().toLowerCase() : '' }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Vínculo pelo usuário do Auth tem prioridade sobre o e-mail, como antes, em uma só consulta. */
 async function resolveRole(userId: string, email?: string | null): Promise<GestorRole> {
+  const normalizedEmail = email?.trim().toLowerCase() ?? '';
   const [linked] = await getDb()
     .select({ role: staffUsers.role })
     .from(staffUsers)
-    .where(and(eq(staffUsers.status, 'active'), eq(staffUsers.authUserId, userId)))
-    .orderBy(desc(staffUsers.id))
+    .where(and(
+      eq(staffUsers.status, 'active'),
+      normalizedEmail
+        ? or(eq(staffUsers.authUserId, userId), sql`lower(${staffUsers.email}) = ${normalizedEmail}`)
+        : eq(staffUsers.authUserId, userId),
+    ))
+    .orderBy(sql`(${staffUsers.authUserId} is not distinct from ${userId}) desc`, desc(staffUsers.id))
     .limit(1);
 
-  if (linked) {
-    return normalizeStaffUserRole(linked.role);
-  }
-
-  const normalizedEmail = email?.trim().toLowerCase();
-
-  if (normalizedEmail) {
-    const [byEmail] = await getDb()
-      .select({ role: staffUsers.role })
-      .from(staffUsers)
-      .where(
-        and(
-          eq(staffUsers.status, 'active'),
-          sql`lower(${staffUsers.email}) = ${normalizedEmail}`
-        )
-      )
-      .orderBy(desc(staffUsers.id))
-      .limit(1);
-
-    if (byEmail) {
-      return normalizeStaffUserRole(byEmail.role);
-    }
-  }
-
   // Bootstrap owners authorized by is_catalog_admin may not have a staff row.
-  return 'admin';
+  return linked ? normalizeStaffUserRole(linked.role) : 'admin';
 }
 
 function requirePermission(actor: AuthenticatedActor, permission: GestorPermission) {
@@ -949,15 +954,20 @@ async function renumberActiveEquipmentCodes(executor: { execute: (query: SQL) =>
 }
 
 async function listCustomers(event: HandlerEvent) {
-  const filters = booleanQuery(event, 'includeArchived') ? [] : [eq(customers.status, 'active')];
-  if (!booleanQuery(event, 'people')) filters.push(eq(customers.isCustomer, true));
-  const rows = await getDb()
-    .select()
-    .from(customers)
-    .where(filters.length ? and(...filters) : undefined)
-    .orderBy(desc(customers.createdAt), desc(customers.id));
-
-  const contacts = await getDb().execute(sql`select id,person_id,name from public.person_contacts order by name`);
+  // Filtros fixos vão como SQL literal: sem parâmetros, o postgres.js não precisa
+  // descrever a consulta antes (uma ida e volta a menos até o banco).
+  const filters = booleanQuery(event, 'includeArchived') ? [] : [sql`${customers.status} = 'active'`];
+  const people = booleanQuery(event, 'people');
+  if (!people) filters.push(sql`${customers.isCustomer}`);
+  const [rows, contacts, stats] = await Promise.all([
+    getDb()
+      .select()
+      .from(customers)
+      .where(filters.length ? and(...filters) : undefined)
+      .orderBy(desc(customers.createdAt), desc(customers.id)),
+    getDb().execute(sql`select id,person_id,name from public.person_contacts order by name`),
+    people ? Promise.resolve(new Map<number, CustomerStats>()) : customerStats(),
+  ]);
   const grouped = new Map<number, {id:number; name:string}[]>();
   for (const c of contacts) {
     const key = Number(c.person_id);
@@ -965,7 +975,6 @@ async function listCustomers(event: HandlerEvent) {
     list.push({id:Number(c.id),name:String(c.name)});
     grouped.set(key,list);
   }
-  const stats = booleanQuery(event, 'people') ? new Map<number, CustomerStats>() : await customerStats();
   return rows.map(row => ({...mapCustomerRow(row), contacts: grouped.get(row.id) ?? [], ...stats.get(row.id)}));
 }
 
@@ -980,10 +989,8 @@ interface CustomerStats {
 
 /** Resumo comercial por cliente: contratos, situação e parcelas em aberto. */
 async function customerStats() {
-  const db = getDb();
-  const [today] = await db.execute(sql`select (now() at time zone 'America/Recife')::date::text as d`);
-  const day = String(today['d']);
-  const rows = await db.execute(sql`
+  const day = sql`(now() at time zone 'America/Recife')::date`;
+  const rows = await getDb().execute(sql`
     with c as (
       select customer_id, count(*)::int as n, max(start_date)::text as last_on,
         count(*) filter (where status = 'active' and end_date >= ${day}::date)::int as active_now,
@@ -1155,8 +1162,9 @@ async function updateCustomerStatus(id: number, status: CatalogStatus) {
 }
 
 async function listLeads(event: HandlerEvent) {
-  const filters = booleanQuery(event, 'includeArchived') ? [] : [eq(leads.status, 'active')];
-  const rows = await getDb()
+  // Literal em vez de parâmetro e as duas consultas juntas: uma ida e volta ao banco.
+  const filters = booleanQuery(event, 'includeArchived') ? [] : [sql`${leads.status} = 'active'`];
+  const [rows, docs] = await Promise.all([getDb()
     .select({lead: leads, person: customers, ownerName: staffUsers.nome,
       equipmentName: sql<string | null>`coalesce((select string_agg(e.nome, ', ' order by e.nome) from public.equipments e where e.id = any(${leads.equipmentIds})), ${equipments.nome})`,
       history: leadImportHistory,
@@ -1169,13 +1177,11 @@ async function listLeads(event: HandlerEvent) {
     .leftJoin(rentalQuotes, eq(rentalQuotes.id, leadImportHistory.confirmedQuoteId))
     .leftJoin(rentalContracts, eq(rentalContracts.id, leadImportHistory.confirmedContractId))
     .where(filters.length ? and(...filters) : undefined)
-    .orderBy(desc(leads.createdAt), desc(leads.id));
-
-  if (!rows.length) return [];
-  const docs = await getDb().select({leadId: rentalQuotes.leadId, quoteNumber: rentalQuotes.quoteNumber,
+    .orderBy(desc(leads.createdAt), desc(leads.id)),
+  getDb().select({leadId: rentalQuotes.leadId, quoteNumber: rentalQuotes.quoteNumber,
     totalCents: rentalQuotes.totalCents, contractNumber: rentalContracts.contractNumber})
     .from(rentalQuotes).leftJoin(rentalContracts, eq(rentalContracts.sourceQuoteId, rentalQuotes.id))
-    .where(inArray(rentalQuotes.leadId, rows.map(r => r.lead.id))).orderBy(desc(rentalQuotes.id), desc(rentalContracts.id));
+    .where(isNotNull(rentalQuotes.leadId)).orderBy(desc(rentalQuotes.id), desc(rentalContracts.id))]);
   const grouped = new Map<number, typeof docs>();
   for (const doc of docs) {
     if (!doc.leadId) continue;
@@ -2106,11 +2112,17 @@ async function updateFinancialTransactionStatus(id: number, status: FinancialEnt
 }
 
 async function listRentalQuotes() {
-  const quoteRows = await getDb()
-    .select()
-    .from(rentalQuotes)
-    .orderBy(desc(rentalQuotes.createdAt), desc(rentalQuotes.id));
-  const itemsByQuoteId = await loadQuoteItemsByQuoteId(quoteRows.map((quote) => quote.id));
+  // A lista traz todos os orçamentos, então os itens vêm todos, na mesma ida ao banco.
+  const [quoteRows, itemRows] = await Promise.all([
+    getDb().select().from(rentalQuotes).orderBy(desc(rentalQuotes.createdAt), desc(rentalQuotes.id)),
+    getDb().select().from(rentalQuoteItems).orderBy(asc(rentalQuoteItems.sortOrder), asc(rentalQuoteItems.id)),
+  ]);
+  const itemsByQuoteId = new Map<number, ReturnType<typeof mapQuoteItemRow>[]>();
+  for (const row of itemRows) {
+    const items = itemsByQuoteId.get(row.quoteId) ?? [];
+    items.push(mapQuoteItemRow(row));
+    itemsByQuoteId.set(row.quoteId, items);
+  }
 
   return quoteRows.map((row) => mapQuoteRow(row, itemsByQuoteId.get(row.id) ?? []));
 }
