@@ -1,4 +1,5 @@
 import type { CatalogStatus } from '../../../../../packages/catalogo/equipamento';
+import type { RentalQuoteStatus } from './rental-quote';
 
 export type LeadOrigin =
   | 'indicacao'
@@ -59,7 +60,16 @@ export interface Lead {
   equipmentId?: number;
   equipmentName?: string;
   nextAction?: string;
-  documents?: {quoteNumber: string; totalCents: number; contractNumber: string | null}[];
+  documents?: {
+    quoteId?: number;
+    quoteNumber: string;
+    totalCents: number;
+    quoteStatus?: RentalQuoteStatus;
+    validUntil?: string | null;
+    /** Orçamento gerado pelo site. */
+    fromSite?: boolean;
+    contractNumber: string | null;
+  }[];
   id: number;
   nome: string;
   document?: string;

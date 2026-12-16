@@ -18,6 +18,11 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Client,
   },
   {
+    // Orçamento aberto pelo link do visitante: dados só no navegador.
+    path: 'orcamento/:token',
+    renderMode: RenderMode.Client,
+  },
+  {
     path: '**',
     renderMode: RenderMode.Prerender,
   },

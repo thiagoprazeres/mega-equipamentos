@@ -1182,8 +1182,9 @@ async function listLeads(event: HandlerEvent) {
     .leftJoin(rentalContracts, eq(rentalContracts.id, leadImportHistory.confirmedContractId))
     .where(filters.length ? and(...filters) : undefined)
     .orderBy(desc(leads.createdAt), desc(leads.id)),
-  getDb().select({leadId: rentalQuotes.leadId, quoteNumber: rentalQuotes.quoteNumber,
-    totalCents: rentalQuotes.totalCents, contractNumber: rentalContracts.contractNumber})
+  getDb().select({leadId: rentalQuotes.leadId, quoteId: rentalQuotes.id, quoteNumber: rentalQuotes.quoteNumber,
+    totalCents: rentalQuotes.totalCents, quoteStatus: rentalQuotes.status, validUntil: rentalQuotes.validUntil,
+    fromSite: sql<boolean>`${rentalQuotes.publicToken} is not null`, contractNumber: rentalContracts.contractNumber})
     .from(rentalQuotes).leftJoin(rentalContracts, eq(rentalContracts.sourceQuoteId, rentalQuotes.id))
     .where(isNotNull(rentalQuotes.leadId)).orderBy(desc(rentalQuotes.id), desc(rentalContracts.id))]);
   const grouped = new Map<number, typeof docs>();
@@ -2306,7 +2307,8 @@ async function duplicateQuote(id: number) {
   const items = await db.select().from(rentalQuoteItems).where(eq(rentalQuoteItems.quoteId, id))
     .orderBy(asc(rentalQuoteItems.sortOrder), asc(rentalQuoteItems.id));
   const saved = await db.transaction(async tx => {
-    const { id: _id, quoteNumber: _n, createdAt: _c, updatedAt: _u, ...copy } = source;
+    // O link público é do orçamento original; a cópia não herda.
+    const { id: _id, quoteNumber: _n, createdAt: _c, updatedAt: _u, publicToken: _t, ...copy } = source;
     // Orçamento sem identificação: a cópia começa sem lead, para o vendedor escolher o certo.
     const identity = GENERIC_QUOTE_NAME.test(source.leadName ?? '') ? {
       leadId: null, leadName: '', leadDocument: '', leadEmail: '', leadPhone: '', leadAddress: '', leadCity: '', leadState: '',
