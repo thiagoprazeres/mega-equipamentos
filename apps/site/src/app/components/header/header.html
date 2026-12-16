@@ -59,13 +59,37 @@
         <li><a href="/contato" routerLink="/contato" routerLinkActive="active">Contato</a></li>
       </ul>
     </div>
-    <div class="navbar-end hidden lg:flex">
+    <div class="navbar-end hidden lg:flex gap-2">
+      <a href="/meu-orcamento" routerLink="/meu-orcamento" class="btn btn-ghost text-primary-content indicator"
+        [attr.aria-label]="'Meu orçamento: ' + carrinho.count() + (carrinho.count() === 1 ? ' item' : ' itens')">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
+          class="h-5 w-5" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9 2 2 4-4" />
+        </svg>
+        <span class="hidden xl:inline">Meu orçamento</span>
+        @if (carrinho.count()) {
+          <span class="indicator-item badge badge-secondary badge-sm" aria-hidden="true">{{ carrinho.count() }}</span>
+        }
+      </a>
       <a href="/contato#orcamento" routerLink="/contato" fragment="orcamento" class="btn btn-secondary shadow-xs border-none">
         <svg [lucideIcon]="PhoneCall" class="my-icon w-5 h-5"></svg>
         Solicitar orçamento
       </a>
     </div>
-    <div class="navbar-end lg:hidden">
+    <div class="navbar-end lg:hidden gap-1">
+      <a href="/meu-orcamento" routerLink="/meu-orcamento" class="btn btn-ghost text-primary-content indicator"
+        [attr.aria-label]="'Meu orçamento: ' + carrinho.count() + (carrinho.count() === 1 ? ' item' : ' itens')">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
+          class="h-5 w-5" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9 2 2 4-4" />
+        </svg>
+        <span class="hidden xl:inline">Meu orçamento</span>
+        @if (carrinho.count()) {
+          <span class="indicator-item badge badge-secondary badge-sm" aria-hidden="true">{{ carrinho.count() }}</span>
+        }
+      </a>
       <details class="dropdown dropdown-end">
         <summary class="btn btn-ghost text-primary-content" aria-label="Abrir menu" #summary>
           <svg

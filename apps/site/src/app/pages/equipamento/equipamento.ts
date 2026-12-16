@@ -6,12 +6,14 @@ import { Equipamento } from '../../../../../../packages/catalogo/equipamento';
 import { EquipamentoCategoria } from '../../../../../../packages/catalogo/equipamento-categoria';
 import { Title, Meta } from '@angular/platform-browser';
 import { CatalogService } from '../../services/catalog.service';
+import { AdicionarOrcamento } from '../../features/orcamento/adicionar-orcamento';
+import { SolicitarPeloWhatsApp } from '../../features/orcamento/solicitar-pelo-whatsapp';
 import { formatCurrencyCents, hasAnyRentalPrice, RENTAL_PRICE_FIELDS } from '../../../../../../packages/catalogo/prices';
 
 @Component({
   selector: 'app-equipamento',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, AdicionarOrcamento, SolicitarPeloWhatsApp],
   templateUrl: './equipamento.html',
   styleUrl: './equipamento.css',
 })
@@ -99,15 +101,5 @@ export class EquipamentoPage {
     this.meta.updateTag({ name: 'twitter:title', content: nome });
     this.meta.updateTag({ name: 'twitter:description', content: desc });
     this.meta.updateTag({ name: 'twitter:image', content: img });
-  }
-
-  whatsappHref(): string {
-    if (!this.equipamento) return 'https://wa.me/5581985555943';
-    const msg =
-      'Olá! Estou entrando em contato pelo site da Mega Equipamentos. Gostaria de solicitar um orçamento para locação de ' +
-      this.equipamento.nome +
-      ' com o período de locação: (diária/semanal/quinzenal/mensal).';
-    const encoded = encodeURIComponent(msg);
-    return `https://wa.me/5581985555943?text=${encoded}`;
   }
 }

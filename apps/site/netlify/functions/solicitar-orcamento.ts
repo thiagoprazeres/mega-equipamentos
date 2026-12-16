@@ -59,9 +59,13 @@ export const handler: Handler = async (event) => {
       email: request.email,
       city: request.city,
       equipmentSlugs: request.equipmentSlugs,
+      items: request.items,
+      days: request.days,
+      startDate: request.startDate,
+      pickup: request.pickup,
       categorySlug: request.categorySlug,
       period: request.period,
-      notes: request.notes,
+      notes: [quantidades(request.items), request.notes].filter(Boolean).join('\n'),
     },
   });
   if (error) {
@@ -72,6 +76,12 @@ export const handler: Handler = async (event) => {
   }
   return json(200, { ok: true });
 };
+
+/** Quantidades do carrinho em texto para o atendimento. */
+function quantidades(items: { slug: string; quantity: number }[]): string {
+  const extras = items.filter((i) => i.quantity > 1);
+  return extras.length ? `Quantidades: ${extras.map((i) => `${i.quantity}× ${i.slug}`).join(', ')}` : '';
+}
 
 async function verifyTurnstile(secret: string, token: string, ip: string): Promise<boolean> {
   if (!token) return false;

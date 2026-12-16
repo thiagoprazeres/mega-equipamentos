@@ -6,12 +6,13 @@ import { Equipamento } from '../../../../../../packages/catalogo/equipamento';
 import { EquipamentoCategoria } from '../../../../../../packages/catalogo/equipamento-categoria';
 import { Title, Meta } from '@angular/platform-browser';
 import { CatalogService } from '../../services/catalog.service';
+import { AdicionarOrcamento } from '../../features/orcamento/adicionar-orcamento';
 import { formatCurrencyCents, hasAnyRentalPrice, RENTAL_PRICE_FIELDS } from '../../../../../../packages/catalogo/prices';
 
 @Component({
   selector: 'app-equipamentos-categoria',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, AdicionarOrcamento],
   templateUrl: './equipamentos-categoria.html',
   styleUrl: './equipamentos-categoria.css',
 })

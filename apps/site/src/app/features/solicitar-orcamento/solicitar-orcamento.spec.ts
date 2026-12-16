@@ -39,3 +39,37 @@ describe('validateSolicitacao', () => {
     expect(result.ok && result.value.notes.length).toBe(1500);
   });
 });
+
+describe('validateSolicitacao com carrinho', () => {
+  it('usa os itens do carrinho, limita quantidade e diárias e ignora preços', () => {
+    const result = validateSolicitacao({
+      ...base,
+      equipmentSlugs: ['outro'],
+      items: [
+        { slug: 'betoneira-400l', quantity: 500, totalCents: 1 },
+        { slug: 'betoneira-400l', quantity: 2 },
+        { slug: 'Inválido!', quantity: 1 },
+        { slug: 'andaime', quantity: 0 },
+      ],
+      days: 400,
+      startDate: '2026-12-20',
+      pickup: true,
+    });
+    expect(result.ok).toBeTrue();
+    if (!result.ok) return;
+    expect(result.value.items).toEqual([
+      { slug: 'betoneira-400l', quantity: 99 },
+      { slug: 'andaime', quantity: 1 },
+    ]);
+    expect(result.value.equipmentSlugs).toEqual(['betoneira-400l', 'andaime']);
+    expect(result.value.days).toBe(90);
+    expect(result.value.startDate).toBe('2026-12-20');
+    expect(result.value.pickup).toBeTrue();
+  });
+
+  it('descarta data inválida e assume 1 diária', () => {
+    const result = validateSolicitacao({ ...base, startDate: '20/12/2026' });
+    expect(result.ok && result.value.startDate).toBe('');
+    expect(result.ok && result.value.days).toBe(1);
+  });
+});

@@ -38,28 +38,28 @@
   }
   <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
     @for (e of itens; track e.id) {
-      <a
-        class="card bg-base-100 shadow-none rounded-none md:rounded-2xl"
-        [routerLink]="['/equipamentos', categoria.slug, e.slug]"
-        [title]="`Ver detalhes de ${e.nome}`"
-      >
+      <article class="card bg-base-100 shadow-none rounded-none md:rounded-2xl">
         @if (e.avatar) {
-          <figure>
-            <img [src]="e.avatar" [alt]="e.nome" />
-          </figure>
+          <a [routerLink]="['/equipamentos', categoria.slug, e.slug]" tabindex="-1" aria-hidden="true">
+            <figure>
+              <img [src]="e.avatar" [alt]="e.nome" />
+            </figure>
+          </a>
         }
         <div class="card-body">
-          <p></p>
           <div class="mt-3 text-sm">
-            <h3 class="card-title text-primary font-extrabold">{{ e.nome }}</h3>
+            <h3 class="card-title text-primary font-extrabold">
+              <a [routerLink]="['/equipamentos', categoria.slug, e.slug]" [title]="`Ver detalhes de ${e.nome}`">{{ e.nome }}</a>
+            </h3>
             <p class="mt-2 font-extralight">{{ e.descricao }}</p>
             <p class="mt-3 font-semibold text-primary">{{ priceSummary(e) }}</p>
           </div>
-          <div class="card-actions mt-3 flex gap-2">
-            <div class="btn btn-xs btn-secondary w-full">Ver detalhes</div>
+          <div class="card-actions mt-3 grid grid-cols-2 gap-2">
+            <a class="btn btn-sm btn-secondary" [routerLink]="['/equipamentos', categoria.slug, e.slug]">Ver detalhes</a>
+            <app-adicionar-orcamento [equipamento]="e" size="sm" label="Adicionar" />
           </div>
         </div>
-      </a>
+      </article>
     }
   </section>
 </section>
