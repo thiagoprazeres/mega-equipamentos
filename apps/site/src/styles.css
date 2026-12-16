@@ -43,3 +43,12 @@
   --depth: 1;
   --noise: 1;
 }
+
+/* Impressão (orçamento em PDF): só o conteúdo da página. */
+@media print {
+  app-header,
+  app-footer,
+  app-whats-app-button {
+    display: none !important;
+  }
+}

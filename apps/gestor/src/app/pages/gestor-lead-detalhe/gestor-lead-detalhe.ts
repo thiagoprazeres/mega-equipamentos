@@ -10,6 +10,8 @@ import type { EquipamentoCategoria } from '../../../../../../packages/catalogo/e
 import { leadOriginLabel, leadStageLabel, type Lead, type LeadOrigin } from '../../interfaces/lead';
 import { CatalogService } from '../../services/catalog.service';
 import { LeadService } from '../../services/lead.service';
+import type { RentalQuoteStatus } from '../../interfaces/rental-quote';
+import { QUOTE_STATUS_LABELS } from '../../utils/quote-utils';
 import { leadAttention, STALE_DAYS, whatsappLink } from '../gestor-leads/lead-attention';
 
 @Component({
@@ -92,6 +94,10 @@ export class GestorLeadDetalhePage implements OnInit {
 
   protected leadOrigin(value?: LeadOrigin): string {
     return leadOriginLabel(value);
+  }
+
+  protected quoteStatus(status: RentalQuoteStatus): string {
+    return QUOTE_STATUS_LABELS[status];
   }
 
   protected value(value?: string | number | null): string {

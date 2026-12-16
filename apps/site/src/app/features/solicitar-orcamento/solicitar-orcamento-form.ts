@@ -3,21 +3,28 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
   signal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { equipamentosCategoriasData } from '../../data/equipamentos-categorias-data';
 import { equipamentosData } from '../../data/equipamentos-data';
+import { CarrinhoService } from '../orcamento/carrinho.service';
+import { enviarPedido, toEnviado, TurnstileWidget } from '../orcamento/envio';
+import { Carrinho, CARRINHO_LIMITS } from '../orcamento/pedido';
+import {
+  formatDateBr,
+  mensagemWhatsApp,
+  PedidoEnviado,
+  periodoTexto,
+  whatsAppUrl,
+} from '../orcamento/mensagem';
 import { phoneDigits, SOLICITACAO_LIMITS, validateSolicitacao } from './solicitar-orcamento';
+import { formatCurrencyCents } from '../../../../../../packages/catalogo/prices';
 
-const ENDPOINT = '/.netlify/functions/solicitar-orcamento';
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-
-interface TurnstileApi {
-  render(el: HTMLElement, options: Record<string, unknown>): string;
-  reset(id?: string): void;
-}
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 
@@ -28,18 +35,23 @@ const EMPTY = {
   city: 'Caruaru',
   categorySlug: '',
   extraEquipment: '',
-  period: '',
-  notes: '',
+  description: '',
+  startDate: '',
+  days: '1',
+  place: '',
   website: '',
 };
 type Field = keyof typeof EMPTY;
 
+export const PASSOS = ['O quê?', 'Quando?', 'Onde?', 'Contato'] as const;
+
 /**
- * Formulário de pedido de orçamento. Usa campos nativos e sinais (sem
- * @angular/forms) para não aumentar o bundle inicial do site.
+ * Pedido sem carrinho na /contato: uma pergunta por tela. Usa campos nativos e
+ * sinais (sem @angular/forms) para não aumentar o bundle do site.
  */
 @Component({
   selector: 'app-solicitar-orcamento-form',
+  imports: [RouterLink],
   templateUrl: './solicitar-orcamento-form.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -49,19 +61,25 @@ export class SolicitarOrcamentoForm {
   /** Slug da categoria vinda da página da categoria. */
   readonly categoria = input('');
 
-  protected readonly limits = SOLICITACAO_LIMITS;
+  protected readonly carrinho = inject(CarrinhoService);
+  protected readonly passos = PASSOS;
+  protected readonly limits = { ...SOLICITACAO_LIMITS, ...CARRINHO_LIMITS };
   protected readonly categorias = equipamentosCategoriasData;
   protected readonly values = signal({ ...EMPTY });
+  protected readonly step = signal(0);
   protected readonly status = signal<Status>('idle');
   protected readonly errorMessage = signal('');
   protected readonly showErrors = signal(false);
   protected readonly turnstileEnabled = signal(false);
+  protected readonly enviado = signal<{ pedido: PedidoEnviado; whatsapp: string } | null>(null);
+  protected readonly today = new Date().toISOString().slice(0, 10);
+  protected readonly formatPrice = formatCurrencyCents;
+  protected readonly formatDateBr = formatDateBr;
   private readonly removed = signal<string[]>([]);
   private readonly added = signal<string[]>([]);
 
   private openedAt = Date.now();
-  private turnstileToken = '';
-  private turnstileId = '';
+  private readonly turnstile = new TurnstileWidget();
 
   /** Equipamentos escolhidos: o da página + os adicionados, menos os removidos. */
   protected readonly selected = computed(() => {
@@ -70,7 +88,8 @@ export class SolicitarOrcamentoForm {
     );
     return [...new Set(slugs)]
       .map((slug) => equipamentosData.find((e) => e.slug === slug))
-      .filter((e) => !!e);
+      .filter((e) => !!e)
+      .slice(0, CARRINHO_LIMITS.items);
   });
 
   protected readonly categoryEquipments = computed(() =>
@@ -81,12 +100,22 @@ export class SolicitarOrcamentoForm {
     const v = this.values();
     const digits = phoneDigits(v.whatsapp).length;
     return {
+      description: !this.selected().length && !v.categorySlug && v.description.trim().length < 3,
+      days: !(Number(v.days) >= 1 && Number(v.days) <= CARRINHO_LIMITS.days),
+      city: !v.city.trim(),
       nome: v.nome.trim().length < 2,
       whatsapp: digits < 10 || digits > 13,
       email: !!v.email.trim() && !EMAIL.test(v.email.trim()),
-      city: !v.city.trim(),
     } as Partial<Record<Field, boolean>>;
   });
+
+  /** Campos de cada passo, para validar antes de avançar. */
+  private readonly stepFields: Field[][] = [
+    ['description'],
+    ['days'],
+    ['city'],
+    ['nome', 'whatsapp', 'email'],
+  ];
 
   constructor() {
     afterNextRender(() => {
@@ -97,7 +126,6 @@ export class SolicitarOrcamentoForm {
       if (fromPage && this.categorias.some((c) => c.slug === fromPage)) {
         this.set('categorySlug', fromPage);
       }
-      void this.setupTurnstile();
     });
   }
 
@@ -117,6 +145,27 @@ export class SolicitarOrcamentoForm {
     return this.showErrors() && !!this.errors()[field];
   }
 
+  private stepValid(index: number): boolean {
+    return this.stepFields[index].every((field) => !this.errors()[field]);
+  }
+
+  protected next() {
+    this.showErrors.set(true);
+    if (!this.stepValid(this.step())) return;
+    this.showErrors.set(false);
+    this.step.update((s) => Math.min(PASSOS.length - 1, s + 1));
+    if (this.step() === PASSOS.length - 1 && !this.turnstileEnabled()) {
+      void this.turnstile.setup('orc-turnstile', () => this.turnstileEnabled.set(true));
+    }
+    this.focusStep();
+  }
+
+  protected back() {
+    this.showErrors.set(false);
+    this.step.update((s) => Math.max(0, s - 1));
+    this.focusStep();
+  }
+
   protected addEquipment() {
     const slug = this.values().extraEquipment;
     if (!slug) return;
@@ -131,41 +180,75 @@ export class SolicitarOrcamentoForm {
 
   protected async submit(event: Event) {
     event.preventDefault();
+    if (this.step() < PASSOS.length - 1) return this.next();
     if (this.status() === 'sending') return;
     this.showErrors.set(true);
-    const { extraEquipment: _extra, ...fields } = this.values();
+    const firstInvalid = this.stepFields.findIndex((_, i) => !this.stepValid(i));
+    if (firstInvalid >= 0) {
+      this.step.set(firstInvalid);
+      return;
+    }
+    const v = this.values();
+    const days = Math.trunc(Number(v.days)) || 1;
+    const pedidoCarrinho: Carrinho = {
+      items: this.selected().map((e) => ({
+        slug: e.slug,
+        nome: e.nome,
+        categoriaSlug: e.equipamentoCategoria.slug,
+        quantity: 1,
+        dailyPriceCents: 0,
+      })),
+      days,
+      startDate: v.startDate,
+      pickup: false,
+    };
+    const notes = [
+      v.description.trim() && `O que precisa: ${v.description.trim()}`,
+      v.place.trim() && `Local da obra: ${v.place.trim()}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
     const payload = {
-      ...fields,
-      equipmentSlugs: this.selected().map((e) => e.slug),
+      nome: v.nome,
+      whatsapp: v.whatsapp,
+      email: v.email,
+      city: v.city,
+      website: v.website,
+      categorySlug: v.categorySlug,
+      items: pedidoCarrinho.items.map((i) => ({ slug: i.slug, quantity: 1 })),
+      days,
+      startDate: v.startDate,
+      pickup: false,
+      period: periodoTexto(pedidoCarrinho),
+      notes,
       elapsedMs: Date.now() - this.openedAt,
-      turnstileToken: this.turnstileToken,
+      turnstileToken: this.turnstile.token,
     };
     const check = validateSolicitacao(payload);
     if (!check.ok && !check.spam) return this.fail(check.error);
-    if (this.turnstileEnabled() && !this.turnstileToken) {
+    if (this.turnstileEnabled() && !this.turnstile.token) {
       return this.fail('Aguarde a verificação de segurança e tente de novo.');
     }
 
     this.status.set('sending');
     this.errorMessage.set('');
+    // Abre a janela no clique; o WhatsApp só entra depois do Gestor confirmar.
+    const popup = window.open('', '_blank');
     try {
-      const response = await fetch(ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = (await response.json().catch(() => ({}))) as { error?: string };
-      if (!response.ok) throw new Error(data.error || 'Não foi possível enviar agora.');
+      const resposta = await enviarPedido(payload);
+      const pedido = toEnviado(v.nome.trim(), resposta);
+      const whatsapp = whatsAppUrl(mensagemWhatsApp(pedidoCarrinho, pedido, false));
+      this.enviado.set({ pedido, whatsapp });
       this.status.set('sent');
+      if (popup) {
+        popup.opener = null;
+        popup.location.href = whatsapp;
+      }
       document.getElementById('orcamento')?.scrollIntoView({ behavior: 'smooth' });
     } catch (error) {
-      this.fail(
-        error instanceof Error && error.message !== 'Failed to fetch'
-          ? error.message
-          : 'Sem conexão. Tente de novo ou fale pelo WhatsApp.',
-      );
-      this.turnstileToken = '';
-      if (this.turnstileId) this.turnstileApi()?.reset(this.turnstileId);
+      popup?.close();
+      this.fail(error instanceof Error ? error.message : 'Não foi possível enviar agora.');
+      this.turnstile.reset();
     }
   }
 
@@ -174,9 +257,11 @@ export class SolicitarOrcamentoForm {
     this.added.set([]);
     this.removed.set([this.equipamento()]);
     this.showErrors.set(false);
+    this.step.set(0);
+    this.enviado.set(null);
     this.openedAt = Date.now();
     this.status.set('idle');
-    if (this.turnstileId) this.turnstileApi()?.reset(this.turnstileId);
+    this.turnstile.reset();
   }
 
   private fail(message: string) {
@@ -184,36 +269,7 @@ export class SolicitarOrcamentoForm {
     this.errorMessage.set(message);
   }
 
-  private turnstileApi(): TurnstileApi | undefined {
-    return (globalThis as { turnstile?: TurnstileApi }).turnstile;
-  }
-
-  /** Carrega o Turnstile só nesta página e só se o servidor tiver chave. */
-  private async setupTurnstile() {
-    try {
-      const response = await fetch(ENDPOINT, { cache: 'no-store' });
-      const { turnstileSiteKey } = (await response.json()) as { turnstileSiteKey?: string };
-      if (!turnstileSiteKey) return;
-      this.turnstileEnabled.set(true);
-      await new Promise<void>((resolve, reject) => {
-        if (this.turnstileApi()) return resolve();
-        const script = document.createElement('script');
-        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-        script.async = true;
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error('turnstile'));
-        document.head.appendChild(script);
-      });
-      const host = document.getElementById('orc-turnstile');
-      if (!host) return;
-      this.turnstileId = this.turnstileApi()!.render(host, {
-        sitekey: turnstileSiteKey,
-        language: 'pt-br',
-        callback: (token: string) => (this.turnstileToken = token),
-        'expired-callback': () => (this.turnstileToken = ''),
-      });
-    } catch {
-      // Sem Turnstile o servidor recusa o envio e a mensagem orienta o visitante.
-    }
+  private focusStep() {
+    setTimeout(() => document.getElementById('orc-step-title')?.focus());
   }
 }

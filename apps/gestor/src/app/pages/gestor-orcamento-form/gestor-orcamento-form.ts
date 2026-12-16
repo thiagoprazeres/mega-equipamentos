@@ -22,6 +22,7 @@ import {
 import { StaffUserService } from '../../services/staff-user.service';
 import {
   centsToDecimalInput,
+  DEFAULT_SHIPPING_CENTS,
   digitsToCurrencyInput,
   formatCurrencyCents,
   parseCurrencyToCents,
@@ -163,7 +164,7 @@ export class GestorOrcamentoFormPage implements OnInit {
     validUntil: [dateInputValue(addDays(new Date(), 7))],
     deliveryAddress: [''],
     worksiteAddress: [''],
-    shipping: [centsToDecimalInput(0), Validators.required],
+    shipping: [centsToDecimalInput(DEFAULT_SHIPPING_CENTS), Validators.required],
     discount: [centsToDecimalInput(0), Validators.required],
     surcharge: [centsToDecimalInput(0), Validators.required],
     notes: [''],
@@ -549,7 +550,7 @@ export class GestorOrcamentoFormPage implements OnInit {
       validUntil: dateInputValue(addDays(new Date(), 7)),
       deliveryAddress: '',
       worksiteAddress: '',
-      shipping: centsToDecimalInput(0),
+      shipping: centsToDecimalInput(DEFAULT_SHIPPING_CENTS),
       discount: centsToDecimalInput(0),
       surcharge: centsToDecimalInput(0),
       notes: '',

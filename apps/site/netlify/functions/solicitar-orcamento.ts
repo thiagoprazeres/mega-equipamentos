@@ -1,6 +1,7 @@
 import type { Handler } from '@netlify/functions';
 import { createClient } from '@supabase/supabase-js';
 
+import { DEFAULT_SHIPPING_CENTS } from '../../../../packages/catalogo/prices';
 import { getSupabaseUrl } from '../../src/server/runtime-config';
 import { validateSolicitacao } from '../../src/app/features/solicitar-orcamento/solicitar-orcamento';
 
@@ -52,16 +53,22 @@ export const handler: Handler = async (event) => {
   const supabase = createClient(getSupabaseUrl(), serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const { error } = await supabase.rpc('submit_site_quote_request', {
+  const { data, error } = await supabase.rpc('submit_site_quote_request', {
     request: {
       nome: request.nome,
       whatsapp: request.whatsapp,
       email: request.email,
       city: request.city,
       equipmentSlugs: request.equipmentSlugs,
+      items: request.items,
+      days: request.days,
+      startDate: request.startDate,
+      pickup: request.pickup,
       categorySlug: request.categorySlug,
       period: request.period,
       notes: request.notes,
+      // O frete vem daqui, nunca do navegador. O banco recalcula itens e total.
+      shippingCents: DEFAULT_SHIPPING_CENTS,
     },
   });
   if (error) {
@@ -70,8 +77,20 @@ export const handler: Handler = async (event) => {
       ? json(400, { error: error.message })
       : json(502, { error: 'Não foi possível registrar o pedido agora.' });
   }
-  return json(200, { ok: true });
+  return json(200, { ok: true, ...quoteSummary(data) });
 };
+
+/** Resumo do orçamento firme para o visitante (sem ids internos). */
+function quoteSummary(data: unknown) {
+  const quote = (data ?? {}) as Record<string, unknown>;
+  if (typeof quote['quoteNumber'] !== 'string' || typeof quote['token'] !== 'string') return {};
+  return {
+    quoteNumber: quote['quoteNumber'],
+    quoteUrl: `/orcamento/${quote['token']}`,
+    totalCents: Number(quote['totalCents']) || 0,
+    validUntil: String(quote['validUntil'] ?? ''),
+  };
+}
 
 async function verifyTurnstile(secret: string, token: string, ip: string): Promise<boolean> {
   if (!token) return false;

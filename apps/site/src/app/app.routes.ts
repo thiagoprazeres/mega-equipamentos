@@ -28,6 +28,8 @@ export const routes: Routes = [
     },
   },
   { path: 'como-alugar', loadComponent: () => import('./pages/como-alugar/como-alugar').then(m => m.ComoAlugarPage), title: 'Como Alugar | Mega Equipamentos' },
+  { path: 'meu-orcamento', loadComponent: () => import('./pages/meu-orcamento/meu-orcamento').then(m => m.MeuOrcamentoPage), title: 'Meu orçamento | Mega Equipamentos' },
+  { path: 'orcamento/:token', loadComponent: () => import('./pages/orcamento/orcamento').then(m => m.OrcamentoPage), title: 'Orçamento | Mega Equipamentos' },
   { path: 'contato', loadComponent: () => import('./pages/contato/contato').then(m => m.ContatoPage), title: 'Contato | Mega Equipamentos' },
   { path: '**', redirectTo: '' },
 ];

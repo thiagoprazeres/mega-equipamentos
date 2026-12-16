@@ -7,6 +7,12 @@ export const RENTAL_PRICE_FIELDS = [
   { key: 'monthlyPriceCents', label: 'Mensal' },
 ] as const;
 
+/**
+ * Frete padrão (centavos) de contrato, orçamento do Gestor e orçamento do site.
+ * Mudar o frete é mudar só aqui.
+ */
+export const DEFAULT_SHIPPING_CENTS = 6000;
+
 export type RentalPriceField = (typeof RENTAL_PRICE_FIELDS)[number]['key'];
 
 export function emptyEquipmentPrices(): EquipamentoPreco {

@@ -1,6 +1,8 @@
-import { Component, ElementRef, ViewChild } from '@angular/core';
+import { Component, ElementRef, ViewChild, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { LucideDynamicIcon, LucidePhoneCall as PhoneCall } from "@lucide/angular";
+
+import { CarrinhoService } from '../../features/orcamento/carrinho.service';
 
 @Component({
   selector: 'app-header',
@@ -11,6 +13,7 @@ import { LucideDynamicIcon, LucidePhoneCall as PhoneCall } from "@lucide/angular
 })
 export class Header {
   readonly PhoneCall = PhoneCall;
+  protected readonly carrinho = inject(CarrinhoService);
   @ViewChild('summary') summary!: ElementRef<HTMLElement>;
 
   handleClick() {

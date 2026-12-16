@@ -1,0 +1,220 @@
+<section class="bg-primary text-primary-content pt-20">
+  <div class="container mx-auto px-4 py-10">
+    <div class="breadcrumbs text-sm">
+      <ul>
+        <li><a routerLink="/">Home</a></li>
+        <li><a routerLink="/equipamentos">Equipamentos</a></li>
+        <li class="opacity-70">Meu orçamento</li>
+      </ul>
+    </div>
+    <h1 class="text-4xl lg:text-5xl font-extrabold">Meu orçamento</h1>
+    <p class="mt-2 text-lg">Monte o pedido, confira o valor e continue a conversa no WhatsApp.</p>
+  </div>
+</section>
+
+<main class="container mx-auto px-4 py-10">
+  @if (enviado(); as e) {
+    <section class="rounded-box bg-success text-success-content p-6 space-y-4 max-w-2xl" role="status">
+      <h2 class="text-2xl font-bold">
+        @if (e.pedido.quoteNumber) {
+          Orçamento {{ e.pedido.quoteNumber }} gerado!
+        } @else {
+          Pedido recebido!
+        }
+      </h2>
+      <p>
+        Obrigado, {{ e.pedido.nome }}. Seu pedido já está com a nossa equipe. Abrimos o WhatsApp com o
+        resumo para você continuar a conversa.
+      </p>
+      @if (resumoEnviado(); as r) {
+        <ul class="space-y-1">
+          @for (item of e.carrinho.items; track item.slug) {
+            <li>
+              {{ item.quantity }}× {{ item.nome }}:
+              @if (itemTotal(item.quantity, item.dailyPriceCents, e.carrinho.days); as total) {
+                {{ formatPrice(total) }}
+              } @else {
+                sob consulta
+              }
+            </li>
+          }
+        </ul>
+        <p>
+          Período: {{ periodo(e.carrinho) }} ·
+          {{ e.carrinho.pickup ? 'Retirada na loja' : 'Frete ' + formatPrice(r.shippingCents) }}
+        </p>
+      }
+      @if (e.pedido.totalCents !== undefined) {
+        <p class="text-xl font-bold">Total: {{ formatPrice(e.pedido.totalCents) }}</p>
+      }
+      @if (e.pedido.validUntil) {
+        <p>Válido até {{ formatDateBr(e.pedido.validUntil) }}.</p>
+      }
+      <div class="flex flex-wrap gap-2">
+        <a class="btn" [href]="e.whatsapp" target="_blank" rel="noopener noreferrer">Abrir o WhatsApp</a>
+        @if (e.pedido.quoteUrl) {
+          <a class="btn btn-ghost" [href]="e.pedido.quoteUrl" target="_blank" rel="noopener">
+            Ver orçamento e baixar PDF
+          </a>
+        }
+        <a class="btn btn-ghost" routerLink="/equipamentos">Voltar ao catálogo</a>
+      </div>
+    </section>
+  } @else if (!carrinho.ready()) {
+    <p class="py-10" role="status">Carregando seu orçamento…</p>
+  } @else if (!carrinho.count()) {
+    <section class="py-10 space-y-4 max-w-xl">
+      <h2 class="text-2xl font-bold">Seu orçamento está vazio</h2>
+      <p>
+        Escolha os equipamentos no catálogo e toque em "Adicionar ao orçamento". Se preferir, responda
+        algumas perguntas rápidas na página de contato.
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <a class="btn btn-primary" routerLink="/equipamentos">Ver equipamentos</a>
+        <a class="btn" routerLink="/contato" fragment="orcamento">Pedir sem escolher</a>
+      </div>
+    </section>
+  } @else {
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <section class="lg:col-span-2 space-y-6" aria-labelledby="itens">
+        <h2 id="itens" class="text-2xl font-bold">Equipamentos</h2>
+        <ul class="divide-y divide-base-300 rounded-box border border-base-300">
+          @for (item of carrinho.items(); track item.slug) {
+            <li class="flex flex-wrap items-center gap-4 p-4">
+              @if (item.avatar) {
+                <img [src]="item.avatar" [alt]="item.nome" width="64" height="64"
+                  class="size-16 rounded-box object-cover" loading="lazy" />
+              }
+              <div class="min-w-40 flex-1">
+                <a class="font-bold link link-hover" [routerLink]="['/equipamentos', item.categoriaSlug, item.slug]">
+                  {{ item.nome }}
+                </a>
+                <p class="text-sm text-base-content/70">
+                  @if (item.dailyPriceCents > 0) {
+                    Diária {{ formatPrice(item.dailyPriceCents) }}
+                  } @else {
+                    Sob consulta
+                  }
+                </p>
+              </div>
+              <div class="join" role="group" [attr.aria-label]="'Quantidade de ' + item.nome">
+                <button type="button" class="btn btn-sm join-item" (click)="carrinho.setQuantity(item.slug, item.quantity - 1)"
+                  [disabled]="item.quantity <= 1" aria-label="Diminuir">−</button>
+                <input class="input input-sm join-item w-14 text-center" type="number" inputmode="numeric" min="1"
+                  [attr.max]="limits.quantity" [value]="item.quantity" (change)="carrinho.setQuantity(item.slug, numberFrom($event))"
+                  [attr.aria-label]="'Quantidade de ' + item.nome" />
+                <button type="button" class="btn btn-sm join-item" (click)="carrinho.setQuantity(item.slug, item.quantity + 1)"
+                  [disabled]="item.quantity >= limits.quantity" aria-label="Aumentar">+</button>
+              </div>
+              <p class="w-28 text-right font-semibold">
+                @if (itemTotal(item.quantity, item.dailyPriceCents, carrinho.carrinho().days); as total) {
+                  {{ formatPrice(total) }}
+                } @else {
+                  Sob consulta
+                }
+              </p>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="carrinho.remove(item.slug)"
+                [attr.aria-label]="'Remover ' + item.nome">Remover</button>
+            </li>
+          }
+        </ul>
+        @if (!carrinho.full()) {
+          <a class="link link-primary" routerLink="/equipamentos">+ Adicionar mais equipamentos</a>
+        }
+
+        <fieldset class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <legend class="text-xl font-bold mb-2">Período</legend>
+          <div>
+            <label for="carrinho-dias" class="block text-sm font-medium mb-2">Quantas diárias?</label>
+            <input id="carrinho-dias" class="input w-full" type="number" inputmode="numeric" min="1" [attr.max]="limits.days"
+              [value]="carrinho.carrinho().days" (change)="carrinho.setDays(numberFrom($event))" />
+          </div>
+          <div>
+            <label for="carrinho-inicio" class="block text-sm font-medium mb-2">A partir de (opcional)</label>
+            <input id="carrinho-inicio" class="input w-full" type="date" [min]="today"
+              [value]="carrinho.carrinho().startDate" (change)="carrinho.setStartDate(valueFrom($event))" />
+          </div>
+          <label class="label cursor-pointer gap-3 sm:col-span-2">
+            <input type="checkbox" class="checkbox" [checked]="carrinho.carrinho().pickup"
+              (change)="carrinho.setPickup(checkedFrom($event))" />
+            <span>Vou retirar na loja (sem frete)</span>
+          </label>
+        </fieldset>
+      </section>
+
+      <aside class="space-y-6">
+        <section class="rounded-box bg-base-200 p-5 space-y-2" aria-labelledby="resumo">
+          <h2 id="resumo" class="text-xl font-bold">Resumo</h2>
+          @let r = carrinho.resumo();
+          <dl class="space-y-1">
+            <div class="flex justify-between"><dt>Equipamentos ({{ diariasLabel(carrinho.carrinho().days) }})</dt><dd>{{ formatPrice(r.subtotalCents) }}</dd></div>
+            <div class="flex justify-between"><dt>Frete</dt><dd>{{ r.shippingCents ? formatPrice(r.shippingCents) : 'Retirada na loja' }}</dd></div>
+            <div class="flex justify-between text-lg font-bold border-t border-base-300 pt-2"><dt>Total</dt><dd>{{ formatPrice(r.totalCents) }}</dd></div>
+          </dl>
+          @if (r.onRequest) {
+            <p class="text-sm text-base-content/70">
+              {{ r.onRequest === 1 ? '1 item sob consulta não entra' : r.onRequest + ' itens sob consulta não entram' }}
+              no total. A equipe completa o valor pelo WhatsApp.
+            </p>
+          }
+          <p class="text-sm text-base-content/70">Orçamento válido por 3 dias. Sem caução.</p>
+        </section>
+
+        <form class="space-y-4" (submit)="submit($event)" novalidate aria-labelledby="contato-titulo">
+          <h2 id="contato-titulo" class="text-xl font-bold">Seus dados</h2>
+          <div>
+            <label for="carrinho-nome" class="block text-sm font-medium mb-2">Nome completo *</label>
+            <input id="carrinho-nome" class="input w-full" [value]="contato().nome" (input)="set('nome', $event)" autocomplete="name"
+              [attr.maxlength]="limits.nome" [class.input-error]="invalid('nome')" [attr.aria-invalid]="invalid('nome')" />
+          </div>
+          <div>
+            <label for="carrinho-whatsapp" class="block text-sm font-medium mb-2">WhatsApp *</label>
+            <input id="carrinho-whatsapp" class="input w-full" type="tel" inputmode="tel" autocomplete="tel" placeholder="(81) 9 0000-0000"
+              [value]="contato().whatsapp" (input)="set('whatsapp', $event)" [attr.maxlength]="limits.whatsapp"
+              [class.input-error]="invalid('whatsapp')" [attr.aria-invalid]="invalid('whatsapp')" />
+          </div>
+          <div>
+            <label for="carrinho-email" class="block text-sm font-medium mb-2">E-mail (opcional)</label>
+            <input id="carrinho-email" class="input w-full" type="email" autocomplete="email" [value]="contato().email"
+              (input)="set('email', $event)" [attr.maxlength]="limits.email"
+              [class.input-error]="invalid('email')" [attr.aria-invalid]="invalid('email')" />
+          </div>
+          <div>
+            <label for="carrinho-city" class="block text-sm font-medium mb-2">Cidade da obra *</label>
+            <input id="carrinho-city" class="input w-full" autocomplete="address-level2" [value]="contato().city"
+              (input)="set('city', $event)" [attr.maxlength]="limits.city"
+              [class.input-error]="invalid('city')" [attr.aria-invalid]="invalid('city')" />
+          </div>
+          <div>
+            <label for="carrinho-notes" class="block text-sm font-medium mb-2">Observações</label>
+            <textarea id="carrinho-notes" class="textarea w-full" rows="3" [value]="contato().notes" (input)="set('notes', $event)"
+              [attr.maxlength]="limits.notes" placeholder="Endereço da obra, horário de entrega, dúvidas"></textarea>
+          </div>
+
+          <!-- Isca para robôs: escondida de pessoas e leitores de tela. -->
+          <div class="absolute -left-[9999px]" aria-hidden="true">
+            <label for="carrinho-website">Site</label>
+            <input id="carrinho-website" [value]="contato().website" (input)="set('website', $event)" tabindex="-1" autocomplete="off" />
+          </div>
+
+          @if (turnstileEnabled()) {
+            <div id="carrinho-turnstile"></div>
+          }
+          @if (status() === 'error' && errorMessage()) {
+            <p class="text-error" role="alert">{{ errorMessage() }}</p>
+          }
+          <button class="btn btn-success w-full" type="submit" [disabled]="status() === 'sending'">
+            @if (status() === 'sending') {
+              <span class="loading loading-spinner loading-sm"></span> Enviando…
+            } @else {
+              Enviar e continuar no WhatsApp
+            }
+          </button>
+          <p class="text-xs text-base-content/70">
+            Primeiro registramos o pedido na nossa equipe; depois abrimos o WhatsApp com o resumo.
+          </p>
+        </form>
+      </aside>
+    </div>
+  }
+</main>

@@ -59,8 +59,14 @@
       <h2 id="documentos">Documentos vinculados</h2>
       @for (doc of record.documents; track $index) {
         <dl class="detail-grid document-row">
-          <div><dt>Nº do orçamento</dt><dd>{{ doc.quoteNumber }}</dd></div>
+          <div><dt>Nº do orçamento</dt><dd>
+            @if (doc.quoteId) { <a class="font-semibold underline" [routerLink]="['/orcamentos', doc.quoteId]">{{ doc.quoteNumber }}</a> } @else { {{ doc.quoteNumber }} }
+            @if (doc.fromSite) { <p-tag value="Site" severity="info" /> }
+          </dd></div>
           <div><dt>Valor do orçamento</dt><dd>{{ doc.totalCents / 100 | currency:'BRL' }}</dd></div>
+          @if (doc.quoteStatus) {
+            <div><dt>Situação</dt><dd>{{ quoteStatus(doc.quoteStatus) }}@if (doc.validUntil) { · válido até {{ doc.validUntil | date:'dd/MM/yyyy' }} }</dd></div>
+          }
           <div><dt>Nº do contrato</dt><dd>{{ doc.contractNumber || '—' }}</dd></div>
         </dl>
       } @empty {

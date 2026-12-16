@@ -1,6 +1,6 @@
 {
   "name": "mega-equipamentos",
-  "version": "0.2.83",
+  "version": "0.2.84",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",

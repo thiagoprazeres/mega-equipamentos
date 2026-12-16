@@ -13,6 +13,16 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Server,
   },
   {
+    // Conteúdo só do navegador (carrinho salvo no localStorage).
+    path: 'meu-orcamento',
+    renderMode: RenderMode.Client,
+  },
+  {
+    // Orçamento aberto pelo link do visitante: dados só no navegador.
+    path: 'orcamento/:token',
+    renderMode: RenderMode.Client,
+  },
+  {
     path: '**',
     renderMode: RenderMode.Prerender,
   },
