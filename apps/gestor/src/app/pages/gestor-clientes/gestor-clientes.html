@@ -137,9 +137,9 @@
         placeholder="Selecione" [filter]="true" fluid appendTo="body" /></div>
     <label class="wide">Observações<textarea pTextarea rows="3" formControlName="notes"></textarea></label>
     @if (errorMessage) { <p-message class="wide" severity="error">{{ errorMessage }}</p-message> }
+    <div class="wide form-actions">
+      <p-button label="Cancelar" type="button" severity="secondary" text (onClick)="closeModal()" />
+      <p-button label="Salvar" type="submit" [loading]="saving" />
+    </div>
   </form>
-  <ng-template #footer>
-    <p-button label="Cancelar" severity="secondary" text (onClick)="closeModal()" />
-    <p-button label="Salvar" [loading]="saving" (onClick)="saveCustomer()" />
-  </ng-template>
 </p-dialog>
