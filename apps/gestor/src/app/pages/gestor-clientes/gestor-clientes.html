@@ -118,23 +118,11 @@
 <p-dialog [header]="editingCustomer ? 'Editar cliente' : 'Novo cliente'" [(visible)]="modalOpen" [modal]="true"
   [style]="{ width: 'min(56rem, 95vw)' }" [draggable]="false" (onHide)="closeModal()">
   <form id="customer-form" class="form" [formGroup]="form" (ngSubmit)="saveCustomer()">
-    <fieldset class="wide radio-row"><legend>Tipo de pessoa</legend>
-      @for (opt of personTypes; track opt.label) {
-        <label class="radio-option"><p-radiobutton formControlName="personType" [value]="opt.value" [inputId]="'cpt-' + opt.label" />{{ opt.label }}</label>
-      }
-    </fieldset>
-    <label class="wide">{{ form.controls.personType.value === 'PJ' ? 'Razão social' : form.controls.personType.value === 'PF' ? 'Nome completo' : 'Nome ou razão social' }} *
-      <input pInputText formControlName="nome" required /></label>
-    <label>{{ form.controls.personType.value === 'PJ' ? 'CNPJ' : form.controls.personType.value === 'PF' ? 'CPF' : 'CPF/CNPJ' }}<input pInputText inputmode="numeric" formControlName="document" [maskito]="documentMask" /></label>
-    <label>E-mail<input pInputText type="email" formControlName="email" /></label>
-    <label>Telefone<input pInputText inputmode="tel" formControlName="phone" [maskito]="phoneMask" /></label>
-    <label>WhatsApp<input pInputText inputmode="tel" formControlName="whatsapp" [maskito]="phoneMask" /></label>
-    <label>CEP<input pInputText inputmode="numeric" formControlName="zipCode" [maskito]="zipCodeMask" /></label>
-    <label class="wide">Endereço<input pInputText formControlName="address" /></label>
-    <label>Cidade<input pInputText formControlName="city" /></label>
-    <div class="field"><label for="state">UF</label>
-      <p-select inputId="state" formControlName="state" [options]="brazilianStates" optionLabel="label" optionValue="value"
-        placeholder="Selecione" [filter]="true" fluid appendTo="body" /></div>
+    @if (prospectNotice) {
+      <p class="wide notice" role="status">{{ prospectNotice }}</p>
+    }
+    <app-person-fields [group]="form" [people]="people()" [searchDuplicates]="!editingCustomer" [showAddress]="true"
+      idPrefix="cliente" (useExisting)="useExistingPerson($event)" />
     <label class="wide">Observações<textarea pTextarea rows="3" formControlName="notes"></textarea></label>
     @if (errorMessage) { <p-message class="wide" severity="error">{{ errorMessage }}</p-message> }
     <div class="wide form-actions">

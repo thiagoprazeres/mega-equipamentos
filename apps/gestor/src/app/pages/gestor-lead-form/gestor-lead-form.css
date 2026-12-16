@@ -37,3 +37,4 @@ footer { justify-content: flex-end; }
 :host ::ng-deep .p-multiselect-label-container { min-width: 0; }
 :host ::ng-deep .p-multiselect-label { flex-wrap: wrap; white-space: normal; }
 .fields { align-items: start; }
+.contact-fields { margin-top: 1rem; }

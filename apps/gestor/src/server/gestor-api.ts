@@ -1145,6 +1145,9 @@ async function saveCustomer(input: Record<string, unknown>) {
     state: textInput(input.state).toUpperCase(),
     notes: textInput(input.notes),
     status: normalizeCatalogStatus(input.status),
+    // Cadastro feito ou revisado na tela Clientes é cliente, mesmo que a
+    // pessoa tenha nascido como prospect num atendimento.
+    isCustomer: true,
   };
   const [row] = id
     ? await getDb().update(customers).set(payload).where(eq(customers.id, id)).returning()

@@ -1,0 +1,48 @@
+<div class="person-fields" [formGroup]="group()">
+  <fieldset class="wide radio-row">
+    <legend>Tipo de pessoa</legend>
+    @for (opt of personTypes; track opt.value) {
+      <label class="radio-option">
+        <p-radiobutton formControlName="personType" [value]="opt.value" [inputId]="idPrefix() + '-tipo-' + opt.value" />{{ opt.label }}
+      </label>
+    }
+  </fieldset>
+
+  <label class="wide">{{ personTypeValue() === 'PJ' ? 'Razão social' : personTypeValue() === 'PF' ? 'Nome completo' : 'Nome ou razão social' }} *
+    <input pInputText type="text" formControlName="nome" required />
+  </label>
+  <label>{{ personTypeValue() === 'PJ' ? 'CNPJ' : personTypeValue() === 'PF' ? 'CPF' : 'CPF/CNPJ' }}
+    <input pInputText inputmode="numeric" formControlName="document" [maskito]="documentMask" />
+  </label>
+  <label>WhatsApp<input pInputText type="tel" inputmode="tel" formControlName="whatsapp" [maskito]="phoneMask" /></label>
+  <label>Telefone<input pInputText type="tel" inputmode="tel" formControlName="phone" [maskito]="phoneMask" /></label>
+  <label>E-mail<input pInputText type="email" formControlName="email" /></label>
+
+  @if (matches().length) {
+    <div class="wide matches" role="status" aria-live="polite">
+      <strong>Já existe um cadastro parecido. É a mesma pessoa?</strong>
+      <ul>
+        @for (m of matches(); track m.person.id) {
+          <li>
+            <span>
+              <b>{{ m.person.nome }}</b> · {{ m.person.isCustomer ? 'Cliente' : 'Prospect' }} #{{ m.person.id }}
+              <small>{{ matchReason[m.reason] }}{{ m.person.whatsapp || m.person.phone ? ' · ' + (m.person.whatsapp || m.person.phone) : '' }}</small>
+            </span>
+            <button pButton type="button" size="small" severity="secondary" (click)="pick(m.person)">Usar este cadastro</button>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (showAddress()) {
+    <label>CEP<input pInputText inputmode="numeric" formControlName="zipCode" [maskito]="zipCodeMask" /></label>
+    <label class="wide">Endereço<input pInputText formControlName="address" /></label>
+    <label>Cidade<input pInputText formControlName="city" /></label>
+    <div class="field">
+      <label [for]="idPrefix() + '-uf'">UF</label>
+      <p-select [inputId]="idPrefix() + '-uf'" formControlName="state" [options]="brazilianStates" optionLabel="label"
+        optionValue="value" placeholder="Selecione" [filter]="true" fluid appendTo="body" />
+    </div>
+  }
+</div>

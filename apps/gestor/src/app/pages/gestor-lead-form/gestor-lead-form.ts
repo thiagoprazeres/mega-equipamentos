@@ -2,8 +2,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { findPersonMatches, type PersonMatch } from '../../utils/person-match';
+import { PersonFields } from '../../components/person-fields/person-fields';
 import { CustomerService, type PersonLink } from '../../services/customer.service';
 import type { Customer } from '../../interfaces/customer';
 import { LucideArrowLeft as ArrowLeft, LucideLogOut as LogOut, LucideSave as Save, LucideDynamicIcon } from "@lucide/angular";
@@ -20,7 +19,6 @@ import { Select } from 'primeng/select';
 import { MultiSelect } from 'primeng/multiselect';
 import { AuthService } from '../../services/auth.service';
 import { Textarea } from 'primeng/textarea';
-import { RadioButton } from 'primeng/radiobutton';
 import { CatalogService } from '../../services/catalog.service';
 import { LeadEditorInput, LeadService } from '../../services/lead.service';
 
@@ -39,7 +37,7 @@ export function defaultFollowUp(today = new Date()): string {
   selector: 'app-gestor-lead-form',
   standalone: true,
   imports: [
-    CommonModule, ButtonModule, InputText, Select, MultiSelect, Textarea, RadioButton,
+    CommonModule, ButtonModule, InputText, Select, MultiSelect, Textarea, PersonFields,
     ReactiveFormsModule, FormsModule,
     RouterLink,
     LucideDynamicIcon,
@@ -51,13 +49,7 @@ export class GestorLeadFormPage implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
   private readonly registry = inject(CustomerService);
   protected people: (Customer & {label:string; search:string})[] = [];
-  /** Cadastros parecidos com o que está sendo digitado, para evitar duplicatas. */
-  protected matches: PersonMatch[] = [];
-  protected readonly matchReason = { documento: 'mesmo CPF/CNPJ', telefone: 'mesmo telefone', nome: 'mesmo nome' } as const;
   protected person?: Customer;
-  protected readonly personTypeOptions = [
-    { value: 'PF', label: 'Pessoa física' }, { value: 'PJ', label: 'Pessoa jurídica' }
-  ] as const;
   /** Pessoas físicas vinculadas à empresa escolhida (person_links). */
   protected linkedPeople: PersonLink[] = [];
   /** "c:ID" = contato da empresa, "p:ID" = pessoa vinculada, "" = outro (digitado). */
@@ -102,7 +94,6 @@ export class GestorLeadFormPage implements OnInit {
 
   protected useMatch(id: number) {
     this.choosePerson(id);
-    this.matches = [];
   }
   protected choosePerson(id: number) {
     const p = this.people.find(row => row.id === id);
@@ -184,12 +175,6 @@ export class GestorLeadFormPage implements OnInit {
     closedOn: [''], followUpOn: [''], lossReason: [''], ownerId: [0], equipmentIds: [[] as number[]],
     interestCategoryIds: [[] as number[]],
     notes: [''],
-  });
-
-  private readonly watchMatches = this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(value => {
-    this.matches = value.customerId || this.editingLead
-      ? []
-      : findPersonMatches(this.people, value);
   });
 
   constructor(

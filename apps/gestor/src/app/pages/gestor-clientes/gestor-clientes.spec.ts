@@ -5,7 +5,13 @@ import { providePrimeNG } from 'primeng/config';
 import { AuthService } from '../../services/auth.service';
 import { CustomerService } from '../../services/customer.service';
 import { StaffAccessService } from '../../services/staff-access.service';
+import type { Customer } from '../../interfaces/customer';
 import { GestorClientesPage } from './gestor-clientes';
+
+const prospect = {
+  id: 42, nome: 'Maria Souza', personType: 'PF', isCustomer: false, status: 'active',
+  document: '', email: '', phone: '', whatsapp: '(81) 99876-5432',
+} as unknown as Customer;
 
 describe('tela Clientes', () => {
   let saveCustomer: jasmine.Spy;
@@ -23,6 +29,7 @@ describe('tela Clientes', () => {
           provide: CustomerService,
           useValue: {
             listCustomers: async () => [],
+            listPeople: async () => [prospect],
             saveCustomer,
             archiveCustomer: async () => undefined,
             restoreCustomer: async () => undefined,
@@ -76,5 +83,33 @@ describe('tela Clientes', () => {
 
     expect(saveCustomer).not.toHaveBeenCalled();
     expect(document.body.textContent).toContain('Informe o nome ou a razão social do cliente.');
+  });
+
+  it('sugere o cadastro existente e edita em vez de duplicar', async () => {
+    const fixture = await openCreateDialog();
+    const whatsapp = document.querySelector<HTMLInputElement>('input[formcontrolname="whatsapp"]');
+    const nome = document.querySelector<HTMLInputElement>('input[formcontrolname="nome"]');
+    if (!whatsapp || !nome) throw new Error('Campos não encontrados.');
+    nome.value = 'Maria';
+    nome.dispatchEvent(new Event('input'));
+    whatsapp.value = '81998765432';
+    whatsapp.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(document.body.textContent).toContain('Já existe um cadastro parecido');
+    const useButton = [...document.querySelectorAll<HTMLButtonElement>('button')].find(
+      (candidate) => candidate.textContent?.trim() === 'Usar este cadastro'
+    );
+    if (!useButton) throw new Error('Botão "Usar este cadastro" não encontrado.');
+    useButton.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(document.body.textContent).toContain('Maria Souza está cadastrado como prospect');
+    saveButton().click();
+    await fixture.whenStable();
+    expect(saveCustomer.calls.mostRecent().args[0].id).toBe(42);
   });
 });

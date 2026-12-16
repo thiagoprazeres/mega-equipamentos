@@ -28,35 +28,13 @@
             [filter]="true" filterBy="search" placeholder="Nome, CPF/CNPJ, telefone ou código"
             (onChange)="choosePerson($event.value)" fluid appendTo="body"/>
           <p class="hint">Não encontrou? Preencha abaixo para cadastrar como prospect.</p>
-          @if (matches.length) {
-            <div class="matches" role="status" aria-live="polite">
-              <strong>Já existe um cadastro parecido. É a mesma pessoa?</strong>
-              <ul>
-                @for (m of matches; track m.person.id) {
-                  <li>
-                    <span><b>{{ m.person.nome }}</b> · {{ m.person.isCustomer ? 'Cliente' : 'Prospect' }} #{{ m.person.id }}
-                      <small>{{ matchReason[m.reason] }}{{ m.person.whatsapp || m.person.phone ? ' · ' + (m.person.whatsapp || m.person.phone) : '' }}</small></span>
-                    <button pButton type="button" size="small" severity="secondary" (click)="useMatch(m.person.id)">Usar este cadastro</button>
-                  </li>
-                }
-              </ul>
+          <app-person-fields [group]="form" [people]="people" [searchDuplicates]="!editingLead" idPrefix="lead"
+            (useExisting)="useMatch($event.id)" />
+          @if (form.controls.personType.value === 'PJ') {
+            <div class="fields contact-fields">
+              <label>Nome do contato<input pInputText type="text" formControlName="contactName" placeholder="Quem falou com a gente" /></label>
             </div>
           }
-          <div class="radio-row" role="radiogroup" aria-label="Tipo de pessoa">
-            @for (opt of personTypeOptions; track opt.label) {
-              <label class="radio-option"><p-radiobutton formControlName="personType" [value]="opt.value" [inputId]="'pt-' + opt.label" />{{ opt.label }}</label>
-            }
-          </div>
-          <div class="fields">
-            <label class="wide">{{ form.controls.personType.value === 'PJ' ? 'Razão social' : form.controls.personType.value === 'PF' ? 'Nome completo' : 'Nome ou razão social' }} *<input pInputText type="text" formControlName="nome" required/></label>
-            <label>WhatsApp<input pInputText type="tel" formControlName="whatsapp" /></label>
-            <label>{{ form.controls.personType.value === 'PJ' ? 'CNPJ' : form.controls.personType.value === 'PF' ? 'CPF' : 'CPF/CNPJ' }}<input pInputText type="text" formControlName="document" /></label>
-            <label>Telefone<input pInputText type="tel" formControlName="phone" /></label>
-            <label>E-mail<input pInputText type="email" formControlName="email" /></label>
-            @if (form.controls.personType.value === 'PJ') {
-              <label>Nome do contato<input pInputText type="text" formControlName="contactName" placeholder="Quem falou com a gente" /></label>
-            }
-          </div>
         }
       </fieldset>
       <fieldset><legend>O que quer</legend><div class="fields"><div class="field"><label for="interestCategoryIds">Grupos de interesse</label><p-multiselect inputId="interestCategoryIds" formControlName="interestCategoryIds" [options]="interestCategories" optionLabel="nome" optionValue="id" [filter]="true" [showClear]="true" display="chip" [maxSelectedLabels]="99" placeholder="Selecione os grupos" (onChange)="changeGroup()" fluid appendTo="body"/></div>
