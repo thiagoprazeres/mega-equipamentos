@@ -1,0 +1,34 @@
+<p-dialog [header]="contract() ? 'Fatura FAT-' + contract()!.contractNumber : 'Fatura'" [modal]="true"
+  [visible]="!!contract()" (visibleChange)="!$event && close()" [closable]="!busy()"
+  [style]="{ width: '40rem', maxWidth: 'calc(100vw - 2rem)' }">
+  @if (contract(); as c) {
+    <p class="lead">{{ c.customerName }} · {{ c.totalCents / 100 | currency:'BRL' }}</p>
+    @if (error()) { <p-message severity="error">{{ error() }}</p-message> }
+    @if (feedback()) { <p-message severity="success">{{ feedback() }}</p-message> }
+    @if (!charge() && !busy() && canGenerate()) { <p class="hint">Nenhum QR Code emitido para esta fatura.</p> }
+    <div class="fields">
+      <label for="invoice-due">Data de vencimento</label>
+      <input pInputText id="invoice-due" type="date" [ngModel]="dueDate()" (ngModelChange)="dueDate.set($event)"
+        [disabled]="busy() || !!charge()" />
+      <label for="invoice-info">Informações adicionais</label>
+      <textarea pTextarea id="invoice-info" rows="5" [ngModel]="info()" (ngModelChange)="info.set($event)" [disabled]="busy()"
+        placeholder="Ex.: pagamento via PIX, condições combinadas, observações da cobrança"></textarea>
+    </div>
+    @if (charge(); as ch) {
+      <div class="pix">
+        @if (ch.qrCodeDataUrl) { <img [src]="ch.qrCodeDataUrl" alt="QR Code PIX" width="144" height="144" /> }
+        <div class="pix-text">
+          <small>TXID</small><code>{{ ch.txid }}</code>
+          <small>PIX copia e cola</small><code class="brcode">{{ ch.brcode }}</code>
+          <p-button label="Copiar PIX" size="small" variant="outlined" (onClick)="copy()" />
+        </div>
+      </div>
+    }
+  }
+  <ng-template #footer>
+    <p-button label="Cancelar" severity="secondary" variant="text" [disabled]="busy()" (onClick)="close()" />
+    <p-button [label]="charge() ? 'Cobrança PIX emitida' : 'Gerar cobrança PIX'" variant="outlined"
+      [disabled]="!canGenerate() || !dueDate() || busy() || !!charge()" (onClick)="generate()" />
+    <p-button label="Gerar fatura PDF" [loading]="busy()" [disabled]="!dueDate()" (onClick)="exportPdf()" />
+  </ng-template>
+</p-dialog>

@@ -1,0 +1,97 @@
+<section class="page">
+  <header class="head">
+    <div>
+      <a class="back" routerLink="/contratos">‹ Contratos</a>
+      <h1>Busca avançada</h1>
+    </div>
+    <div class="head-actions">
+      <button pButton type="button" variant="outlined" severity="secondary" [disabled]="loading() || !results().length"
+        (click)="exportCsv()"><span pButtonLabel>Exportar CSV</span></button>
+    </div>
+  </header>
+
+  @if (error()) { <p-message severity="error">{{ error() }}</p-message> }
+
+  <form class="card filters" (submit)="$event.preventDefault()" aria-label="Filtros">
+    <div class="field wide">
+      <label for="f-text">Texto livre</label>
+      <input pInputText id="f-text" type="search" [ngModel]="filters().text" name="text" (ngModelChange)="set('text', $event)"
+        placeholder="Qualquer campo: cliente, endereço, vendedor, item" />
+    </div>
+    <div class="field">
+      <label for="f-customer">Cliente</label>
+      <input pInputText id="f-customer" [ngModel]="filters().customer" name="customer" (ngModelChange)="set('customer', $event)"
+        placeholder="Nome, CPF/CNPJ, telefone ou e-mail" />
+    </div>
+    <div class="field">
+      <label for="f-number">Nº do contrato</label>
+      <input pInputText id="f-number" [ngModel]="filters().number" name="number" (ngModelChange)="set('number', $event)"
+        placeholder="Atual ou anterior" />
+    </div>
+    <div class="field">
+      <label for="f-equipment">Equipamento</label>
+      <input pInputText id="f-equipment" [ngModel]="filters().equipment" name="equipment" (ngModelChange)="set('equipment', $event)"
+        placeholder="Nome ou código" />
+    </div>
+    <div class="field">
+      <label for="f-category">Categoria</label>
+      <p-multiselect inputId="f-category" [options]="categoryOptions()" optionLabel="label" optionValue="value" name="category"
+        [ngModel]="filters().category" (ngModelChange)="set('category', $event)" placeholder="Todas" [filter]="true" display="chip" />
+    </div>
+    <div class="field">
+      <label for="f-status">Status</label>
+      <p-multiselect inputId="f-status" [options]="statusOptions" optionLabel="label" optionValue="value" name="status"
+        [ngModel]="filters().status" (ngModelChange)="set('status', $event)" placeholder="Todos" display="chip" />
+    </div>
+    <div class="field">
+      <label for="f-financial">Situação financeira</label>
+      <p-multiselect inputId="f-financial" [options]="financialOptions" optionLabel="label" optionValue="value" name="financial"
+        [ngModel]="filters().financial" (ngModelChange)="set('financial', $event)" placeholder="Todas" display="chip" />
+    </div>
+    <div class="field">
+      <label for="f-period">Cobrança</label>
+      <p-multiselect inputId="f-period" [options]="periodOptions" optionLabel="label" optionValue="value" name="period"
+        [ngModel]="filters().period" (ngModelChange)="set('period', $event)" placeholder="Todas" display="chip" />
+    </div>
+    <div class="field">
+      <label for="f-operational">Código operacional</label>
+      <p-multiselect inputId="f-operational" [options]="operationalOptions" optionLabel="label" optionValue="value" name="operational"
+        [ngModel]="filters().operational" (ngModelChange)="set('operational', $event)" placeholder="Todos" display="chip" />
+    </div>
+    <div class="field">
+      <label for="f-mode">Datas</label>
+      <p-select inputId="f-mode" [options]="dateModeOptions" optionLabel="label" optionValue="value" name="dateMode"
+        [ngModel]="filters().dateMode" (ngModelChange)="set('dateMode', $event)" />
+    </div>
+    <div class="field">
+      <label for="f-from">De</label>
+      <input pInputText id="f-from" type="date" [ngModel]="filters().dateFrom" name="dateFrom" (ngModelChange)="set('dateFrom', $event ?? '')" />
+    </div>
+    <div class="field">
+      <label for="f-to">Até</label>
+      <input pInputText id="f-to" type="date" [min]="filters().dateFrom" [ngModel]="filters().dateTo" name="dateTo" (ngModelChange)="set('dateTo', $event ?? '')" />
+    </div>
+    <div class="field">
+      <label for="f-min">Valor mínimo</label>
+      <p-inputnumber inputId="f-min" mode="currency" currency="BRL" locale="pt-BR" name="minCents"
+        [ngModel]="money(filters().minCents)" (ngModelChange)="setMoney('minCents', $event)" />
+    </div>
+    <div class="field">
+      <label for="f-max">Valor máximo</label>
+      <p-inputnumber inputId="f-max" mode="currency" currency="BRL" locale="pt-BR" name="maxCents"
+        [ngModel]="money(filters().maxCents)" (ngModelChange)="setMoney('maxCents', $event)" />
+    </div>
+    <label class="toggle"><p-toggleswitch [ngModel]="filters().onlyLate" name="onlyLate" (ngModelChange)="set('onlyLate', $event)" />
+      Só ativos com fim vencido</label>
+  </form>
+
+  <div class="summary" aria-live="polite">
+    <span><b>{{ results().length }}</b> de {{ contracts().length }} contratos · {{ totalCents() / 100 | currency:'BRL' }}</span>
+    @if (filterCount()) {
+      <button pButton type="button" size="small" variant="text" (click)="clear()"><span pButtonLabel>Limpar {{ filterCount() }} filtro(s)</span></button>
+    }
+  </div>
+
+  <app-contract-table [contracts]="results()" [loading]="loading()" (changed)="replace($event)" (failed)="error.set($event)"
+    emptyMessage="Nenhum contrato com esses filtros." />
+</section>

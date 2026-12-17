@@ -557,7 +557,7 @@ export class GestorContratoFormPage implements OnInit {
           this.customerService.listCustomers(),
           this.staffUserService.listSellers(),
           this.catalogService.listEquipments(),
-          editingId ? this.rentalContractService.listContracts() : Promise.resolve([]),
+          editingId ? this.rentalContractService.getContract(editingId).then((d) => [d.contract]) : Promise.resolve([]),
           editingId
             ? Promise.resolve(null)
             : this.companyProfileService.getCompanyProfile().catch((error) => {

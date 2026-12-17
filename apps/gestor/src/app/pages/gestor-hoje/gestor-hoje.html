@@ -83,16 +83,24 @@
 
     <section class="card" aria-labelledby="receivables-title">
       <h2 id="receivables-title">Cobranças do dia <span class="count">{{ d.receivables.length }}</span>
-        @if (d.receivables.length) { <small class="sum">{{ receivableTotal() / 100 | currency:'BRL' }}</small> }</h2>
+        @if (receivableTotal()) { <small class="sum">{{ receivableTotal() / 100 | currency:'BRL' }} em aberto</small> }</h2>
       <ul class="list">
         @for (r of d.receivables; track r.id) {
-          <li>
+          <li [class.done]="r.paid">
             <div class="info">
               @if (r.customerId) { <a class="who" [routerLink]="['/clientes', r.customerId]">{{ r.customer || 'Cliente' }}</a> } @else { <strong class="who">{{ r.customer || 'Cliente' }}</strong> }
-              <small>Contrato {{ r.contract }}</small>
+              <small>@if (r.contractId) { <a [routerLink]="['/contratos', r.contractId]">Contrato {{ r.contract }}</a> } @else { Contrato {{ r.contract }} }</small>
             </div>
             <div class="actions"><b>{{ r.cents / 100 | currency:'BRL' }}</b>
-              <a pButton size="small" variant="text" routerLink="/financeiro/contas-a-receber"><span pButtonLabel>Dar baixa</span></a></div>
+              @if (r.paid) {
+                <p-tag severity="success" [value]="'Pago' + (r.paymentMethod ? ' · ' + methodLabel(r.paymentMethod) : '')" />
+                @if (access.can('finance.write')) {
+                  <button pButton type="button" size="small" variant="text" severity="secondary" [disabled]="busy() === -r.id" (click)="undoSettle(r)"><span pButtonLabel>Desfazer</span></button>
+                }
+              } @else if (access.can('finance.write')) {
+                <button pButton type="button" size="small" [disabled]="isFuture()" (click)="settling.set(r)"><span pButtonLabel>Dar baixa</span></button>
+              }
+            </div>
           </li>
         } @empty { <li class="empty">Nenhuma parcela vence neste dia.</li> }
       </ul>
@@ -101,6 +109,8 @@
     <p-skeleton height="3rem" /><p-skeleton height="18rem" />
   }
 </section>
+
+<app-settle-dialog [receivable]="settling()" [today]="data()?.today ?? ''" (closed)="settling.set(null)" (settled)="settled($event)" />
 
 <p-dialog [header]="confirm()?.outcome === 'renewed' ? 'Marcar como renovado' : 'Marcar como coletado'" [modal]="true"
   [visible]="!!confirm()" (visibleChange)="!$event && confirm.set(null)" [closable]="busy() === null"

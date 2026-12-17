@@ -7,6 +7,8 @@ import { Message } from 'primeng/message';
 import { Skeleton } from 'primeng/skeleton';
 import { Tag } from 'primeng/tag';
 import { GestorApiService } from '../../services/gestor-api.service';
+import { StaffAccessService } from '../../services/staff-access.service';
+import { SettleDialog, methodLabel, type DayReceivable } from '../../components/settle-dialog/settle-dialog';
 import { whatsappLink } from '../gestor-leads/lead-attention';
 
 export interface DayContract {
@@ -25,7 +27,7 @@ export function realDeliveries(contracts: DayContract[]): DayContract[] {
 }
 export interface OperationsDay {
   date: string; today: string; deliveries: DayContract[]; pickups: DayContract[];
-  receivables: { id: number; contract: string; customerId: number | null; customer: string; dueDate: string; cents: number }[];
+  receivables: DayReceivable[];
   lateReturns: number; overdueCount: number; overdueCents: number; followUps: number;
 }
 
@@ -39,7 +41,7 @@ export function addDays(date: string, days: number): string {
 @Component({
   selector: 'app-gestor-hoje',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, RouterLink, ButtonModule, Dialog, Message, Skeleton, Tag],
+  imports: [CurrencyPipe, RouterLink, ButtonModule, Dialog, Message, Skeleton, Tag, SettleDialog],
   templateUrl: './gestor-hoje.html',
   styleUrl: './gestor-hoje.css',
 })
@@ -49,6 +51,9 @@ export class GestorHojePage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   protected readonly whatsapp = whatsappLink;
+  protected readonly access = inject(StaffAccessService);
+  protected readonly methodLabel = methodLabel;
+  protected readonly settling = signal<DayReceivable | null>(null);
 
   protected readonly data = signal<OperationsDay | null>(null);
   protected readonly loading = signal(true);
@@ -67,7 +72,7 @@ export class GestorHojePage implements OnInit {
   });
   protected readonly isPast = computed(() => { const d = this.data(); return !!d && d.date < d.today; });
   protected readonly isFuture = computed(() => { const d = this.data(); return !!d && d.date > d.today; });
-  protected readonly receivableTotal = computed(() => (this.data()?.receivables ?? []).reduce((a, r) => a + r.cents, 0));
+  protected readonly receivableTotal = computed(() => (this.data()?.receivables ?? []).filter(r => !r.paid).reduce((a, r) => a + r.cents, 0));
 
   ngOnInit() {
     this.route.queryParamMap.subscribe(params => void this.load(params.get('data') ?? ''));
@@ -122,6 +127,29 @@ export class GestorHojePage implements OnInit {
     } finally {
       this.busy.set(null);
     }
+  }
+
+  protected settled(r: DayReceivable) {
+    this.settling.set(null);
+    this.patchReceivable(r);
+  }
+
+  protected async undoSettle(r: DayReceivable) {
+    this.busy.set(-r.id);
+    this.error.set('');
+    try {
+      await this.api.request(`/receivables/${r.id}/settle`, { method: 'POST', body: { undo: true } });
+      this.patchReceivable({ ...r, paid: false, paidOn: null, paidCents: null, paymentMethod: null });
+    } catch (e) {
+      this.error.set(e instanceof Error && e.message ? e.message : 'Não foi possível desfazer a baixa.');
+    } finally {
+      this.busy.set(null);
+    }
+  }
+
+  private patchReceivable(r: DayReceivable) {
+    const d = this.data();
+    if (d) this.data.set({ ...d, receivables: d.receivables.map(x => (x.id === r.id ? r : x)) });
   }
 
   private patch(list: 'deliveries' | 'pickups', id: number, change: Partial<DayContract>) {

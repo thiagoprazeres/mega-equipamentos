@@ -9,10 +9,13 @@ import { ButtonModule } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
 import { GestorApiService } from '../../services/gestor-api.service';
+import { StaffAccessService } from '../../services/staff-access.service';
+import { SettleDialog, type DayReceivable } from '../../components/settle-dialog/settle-dialog';
 import { ReviewCount } from '../../services/review-count';
 import { matchesSearchQuery } from '../../utils/search';
 
 interface Receivable {
+  id?: number | null;
   sheet: string;
   kind: 'open' | 'review' | 'paid';
   customer: string;
@@ -47,7 +50,7 @@ interface ContractOption {
 
 @Component({
   selector: 'app-receivables',
-  imports: [CurrencyPipe, DatePipe, RouterLink, FormsModule, Dialog, Select, ButtonModule, InputText, TableModule, LucideDynamicIcon],
+  imports: [CurrencyPipe, DatePipe, RouterLink, FormsModule, Dialog, Select, ButtonModule, InputText, TableModule, LucideDynamicIcon, SettleDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './receivables.html',
   styleUrl: './receivables.css',
@@ -55,6 +58,8 @@ interface ContractOption {
 export class ReceivablesPage implements OnInit {
   private readonly api = inject(GestorApiService);
   private readonly reviews = inject(ReviewCount);
+  protected readonly access = inject(StaffAccessService);
+  protected readonly settling = signal<DayReceivable | null>(null);
   private readonly rows = signal<Receivable[]>([]);
   protected readonly back = LucideArrowLeft;
   protected readonly loading = signal(true);
@@ -160,6 +165,19 @@ export class ReceivablesPage implements OnInit {
     } finally {
       this.saving.set(false);
     }
+  }
+
+  protected settle(row: Receivable) {
+    if (row.id == null) return;
+    this.feedback.set('');
+    this.settling.set({ id: row.id, contract: row.contract, customerId: row.customerId, customer: row.customer,
+      dueDate: row.dueDate, cents: row.amountCents });
+  }
+
+  protected async settled(r: DayReceivable) {
+    this.settling.set(null);
+    this.feedback.set('Contrato ' + r.contract + ': parcela baixada como paga.');
+    await this.load();
   }
 
   protected async load() {

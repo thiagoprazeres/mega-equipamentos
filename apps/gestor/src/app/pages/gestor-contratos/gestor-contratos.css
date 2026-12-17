@@ -1,0 +1,8 @@
+.page { display: grid; gap: 1rem; padding: 1.5rem; max-width: 90rem; margin: 0 auto; }
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+.head-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.eyebrow { font-size: .8125rem; font-weight: 600; color: #004aad; }
+h1 { font-size: 1.75rem; font-weight: 800; color: #0f172a; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.search { flex: 1 1 16rem; max-width: 28rem; margin-left: auto; }
+p-message a { font-weight: 600; text-decoration: underline; }

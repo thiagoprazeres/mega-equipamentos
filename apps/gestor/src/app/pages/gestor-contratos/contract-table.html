@@ -1,0 +1,55 @@
+<p-table [value]="rows()" dataKey="id" [loading]="loading()" size="small" [rowHover]="true" [paginator]="rows().length > 25"
+  [rows]="25" [rowsPerPageOptions]="[25, 50, 100]" [scrollable]="true" [tableStyle]="{ 'min-width': '64rem' }"
+  sortField="number" [sortOrder]="-1">
+  <ng-template #header>
+    <tr>
+      <th pSortableColumn="number">Contrato <p-sort-icon field="number" /></th>
+      <th pSortableColumn="customer">Cliente <p-sort-icon field="customer" /></th>
+      <th>Itens</th>
+      <th pSortableColumn="startDate">Início <p-sort-icon field="startDate" /></th>
+      <th pSortableColumn="endDate">Fim <p-sort-icon field="endDate" /></th>
+      <th pSortableColumn="totalCents" class="num">Valor <p-sort-icon field="totalCents" /></th>
+      <th>Situação</th>
+      <th class="actions"><span class="sr-only">Ações</span></th>
+    </tr>
+  </ng-template>
+  <ng-template #body let-r>
+    <tr>
+      <td class="nowrap"><a [routerLink]="['/contratos', r.id]">{{ r.contract.contractNumber }}</a>
+        @if (r.contract.previousContractNumber) { <small>Anterior {{ r.contract.previousContractNumber }}</small> }</td>
+      <td class="who">
+        <a [routerLink]="['/clientes', r.contract.customerId]">{{ r.customer || 'Cliente' }}</a>
+        @if (r.contract.customerDocument) { <small>{{ r.contract.customerDocument }}</small> }
+      </td>
+      <td class="items"><span [title]="r.items">{{ r.items || 'Sem itens' }}</span></td>
+      <td class="nowrap">{{ formatDate(r.startDate) }}<small>{{ durationLabel(r.contract) }}</small></td>
+      <td class="nowrap">{{ formatDate(r.endDate) }}</td>
+      <td class="num">{{ r.totalCents / 100 | currency:'BRL' }}</td>
+      <td class="status">
+        <p-tag [value]="r.status" [severity]="r.severity" />
+        @if (r.late) { <p-tag value="Fim vencido" severity="danger" /> }
+        <small>Financeiro: {{ r.financial }}</small>
+      </td>
+      <td class="actions">
+        <button pButton type="button" size="small" variant="text" severity="secondary" [loading]="busy() === r.id"
+          (click)="openMenu($event, r.contract)" [attr.aria-label]="'Ações do contrato ' + r.contract.contractNumber">
+          <span pButtonLabel>Ações</span></button>
+      </td>
+    </tr>
+  </ng-template>
+  <ng-template #emptymessage><tr><td colspan="8" class="empty">{{ emptyMessage() }}</td></tr></ng-template>
+</p-table>
+
+<p-menu #menu [model]="menuItems()" [popup]="true" appendTo="body" />
+<app-contract-invoice-dialog [contract]="invoice()" (closed)="invoice.set(null)" />
+
+<p-dialog header="Cancelar contrato" [modal]="true" [visible]="!!cancelling()" (visibleChange)="!$event && cancelling.set(null)"
+  [closable]="busy() === null" [style]="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }">
+  @if (cancelling(); as c) {
+    <p>O contrato <strong>{{ c.contractNumber }}</strong> de {{ c.customerName }} passa para <strong>Cancelado</strong>.</p>
+  }
+  <ng-template #footer>
+    <p-button label="Voltar" severity="secondary" [disabled]="busy() !== null" (onClick)="cancelling.set(null)" />
+    <p-button label="Cancelar contrato" severity="danger" [loading]="busy() !== null" (onClick)="cancel()" />
+  </ng-template>
+</p-dialog>

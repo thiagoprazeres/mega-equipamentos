@@ -1,0 +1,12 @@
+.lead { color: #475569; margin-bottom: .75rem; }
+.hint { font-size: .875rem; color: #64748b; margin-top: .5rem; }
+.fields { display: grid; gap: .25rem; margin-top: .5rem; }
+.fields label { font-size: .8125rem; font-weight: 600; color: #334155; margin-top: .5rem; }
+.fields input, .fields textarea { width: 100%; }
+.pix { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; padding: 1rem; border: 1px solid #c7dafc; border-radius: .75rem; background: #eef4ff; }
+.pix img { border-radius: .5rem; background: #fff; padding: .25rem; }
+.pix-text { display: grid; gap: .25rem; min-width: 0; flex: 1; }
+.pix-text small { font-size: .6875rem; font-weight: 600; text-transform: uppercase; color: #64748b; }
+.pix-text code { font-size: .75rem; overflow-wrap: anywhere; }
+.brcode { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pix-text p-button { margin-top: .25rem; }

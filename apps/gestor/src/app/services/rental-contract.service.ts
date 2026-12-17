@@ -45,6 +45,32 @@ export interface RentalContractListOptions {
 
 export type RentalContractDateMode = 'overlap' | 'start' | 'end';
 
+export interface RentalContractCycle {
+  deliveredAt: string | null;
+  returnedAt: string | null;
+  renewedFromId: number | null;
+  renewedFrom: string | null;
+  renewedById: number | null;
+  renewedBy: string | null;
+}
+
+export interface ContractReceivable {
+  id: number;
+  dueDate: string;
+  cents: number;
+  paid: boolean;
+  paidOn: string | null;
+  paidCents: number | null;
+  paymentMethod: string | null;
+}
+
+export interface RentalContractDetail {
+  contract: RentalContract;
+  cycle: RentalContractCycle;
+  /** Nulo quando o perfil não pode ver o financeiro. */
+  receivables: ContractReceivable[] | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class RentalContractService {
   private readonly api = inject(GestorApiService);
@@ -67,6 +93,10 @@ export class RentalContractService {
     return this.api.request<RentalContract[]>(
       `/rental-contracts${params.size ? `?${params.toString()}` : ''}`
     );
+  }
+
+  getContract(id: number): Promise<RentalContractDetail> {
+    return this.api.request<RentalContractDetail>(`/rental-contracts/${id}`);
   }
 
   async saveContract(input: RentalContractEditorInput): Promise<RentalContract> {

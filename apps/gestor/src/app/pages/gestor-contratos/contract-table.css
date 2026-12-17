@@ -1,0 +1,12 @@
+td small { display: block; font-size: .75rem; color: #64748b; }
+td a { font-weight: 600; color: var(--p-primary-color); }
+.who { max-width: 16rem; }
+.who a { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.items { max-width: 20rem; }
+.items span { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .8125rem; color: #334155; }
+.nowrap { white-space: nowrap; }
+.num { text-align: right; white-space: nowrap; }
+.status p-tag + p-tag { margin-left: .25rem; }
+.actions { text-align: right; width: 1%; }
+.empty { padding: 2rem; text-align: center; color: #64748b; }
+:host ::ng-deep .p-menu .danger .p-menu-item-label { color: #b91c1c; }

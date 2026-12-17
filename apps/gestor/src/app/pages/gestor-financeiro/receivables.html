@@ -43,7 +43,7 @@
         [tableStyle]="{'min-width': kind() === 'open' ? '59rem' : '72rem'}">
         <ng-template #header>
           <tr>
-            @if (kind() === 'review') { <th>Ação</th> }
+            @if (kind() === 'review' || (kind() === 'open' && access.can('finance.write'))) { <th>Ação</th> }
             <th pSortableColumn="customer">Cliente <p-sort-icon field="customer"/></th>
             <th pSortableColumn="contract">Contrato <p-sort-icon field="contract"/></th>
             <th pSortableColumn="dueDate">Vencimento <p-sort-icon field="dueDate"/></th>
@@ -57,6 +57,9 @@
             @if (kind() === 'review') {
               <td><button pButton size="small" variant="outlined" (click)="review(row)"
                 [attr.aria-label]="'Revisar ' + row.source + ' ' + row.sourceRow">Revisar</button></td>
+            } @else if (kind() === 'open' && access.can('finance.write')) {
+              <td><button pButton size="small" variant="outlined" (click)="settle(row)"
+                [attr.aria-label]="'Dar baixa na parcela do contrato ' + row.contract">Dar baixa</button></td>
             }
             <td>
               @if (row.customerId) {
@@ -82,11 +85,13 @@
             </td>
           </tr>
         </ng-template>
-        <ng-template #emptymessage><tr><td [attr.colspan]="kind() === 'review' ? 7 : 6">Nenhum registro encontrado.</td></tr></ng-template>
+        <ng-template #emptymessage><tr><td [attr.colspan]="kind() === 'paid' || (kind() === 'open' && !access.can('finance.write')) ? 6 : 7">Nenhum registro encontrado.</td></tr></ng-template>
       </p-table>
     </div>
   }
 </main>
+
+<app-settle-dialog [receivable]="settling()" [today]="today" (closed)="settling.set(null)" (settled)="settled($event)" />
 
 <p-dialog header="Revisar parcela" [visible]="!!target()" [modal]="true" [closable]="!saving()"
   [closeOnEscape]="!saving()" (visibleChange)="!$event && target.set(null)"
