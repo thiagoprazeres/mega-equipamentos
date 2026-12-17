@@ -1,151 +1,143 @@
-<section class="min-h-[80vh] bg-base-200 px-3 py-8">
-  <div class="mx-auto max-w-6xl space-y-6">
-    <a class="btn btn-ghost w-fit" routerLink="/contratos">
-      <svg [lucideIcon]="ArrowLeft" class="h-4 w-4"></svg>
-      Contratos
-    </a>
+<section class="page">
+  <a class="back" routerLink="/contratos">‹ Contratos</a>
 
-    @if (loading) {
-      <div class="flex justify-center py-16">
-        <span class="loading loading-spinner loading-lg text-primary"></span>
+  @if (error()) { <p-message severity="error">{{ error() }}</p-message> }
+
+  @if (detail(); as d) {
+    @let c = d.contract;
+    <header class="head">
+      <div>
+        <p class="eyebrow">Contrato de locação</p>
+        <h1>{{ c.contractNumber }} <p-tag [value]="statusLabels[c.status]" [severity]="severity()" />
+          @if (late()) { <p-tag value="Fim vencido" severity="danger" /> }</h1>
+        <p class="sub"><a [routerLink]="['/clientes', c.customerId]">{{ c.customerName }}</a>
+          @if (c.previousContractNumber) { · número anterior {{ c.previousContractNumber }} }</p>
       </div>
-    } @else if (errorMessage) {
-      <div class="alert alert-error">{{ errorMessage }}</div>
-    } @else if (contract) {
-      <header class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div class="flex items-start gap-4">
-          <div class="grid h-20 w-20 place-items-center rounded-box bg-primary/10 text-primary">
-            <svg [lucideIcon]="FileText" class="h-8 w-8"></svg>
-          </div>
-          <div>
-            <p class="text-sm uppercase tracking-[0.2em] text-primary/70">Contrato de locação</p>
-            <h1 class="text-3xl font-extrabold text-primary md:text-4xl">{{ contract.contractNumber }}</h1>
-            <p class="mt-2 text-base-content/65">{{ contract.customerName }}</p>
-            @if (contract.previousContractNumber) {
-              <p class="mt-1 text-sm text-base-content/55">
-                Número anterior: {{ contract.previousContractNumber }}
-              </p>
-            }
-          </div>
-        </div>
-        <span class="badge" [class.badge-success]="contract.status === 'active'">
-          {{ statusLabel(contract.status) }}
-        </span>
-      </header>
+      <div class="head-actions">
+        <button pButton type="button" variant="outlined" severity="secondary" [loading]="exporting()" (click)="docs.toggle($event)">
+          <span pButtonLabel>Documentos</span></button>
+        <p-menu #docs [model]="documentItems()" [popup]="true" appendTo="body" />
+        @if (access.can('contracts.write')) {
+          <a pButton [routerLink]="['/contratos', c.id, 'editar']"><span pButtonLabel>Editar</span></a>
+        }
+      </div>
+    </header>
 
-      <section class="grid gap-4 md:grid-cols-4">
-        <div class="rounded-box border border-base-300 bg-base-100 p-4">
-          <p class="text-xs uppercase text-base-content/60">Início</p>
-          <p class="mt-1 text-xl font-bold">{{ formatDate(contract.startDate) }}</p>
-        </div>
-        <div class="rounded-box border border-base-300 bg-base-100 p-4">
-          <p class="text-xs uppercase text-base-content/60">Término</p>
-          <p class="mt-1 text-xl font-bold">{{ formatDate(contract.endDate) }}</p>
-        </div>
-        <div class="rounded-box border border-base-300 bg-base-100 p-4">
-          <p class="text-xs uppercase text-base-content/60">Período</p>
-          <p class="mt-1 text-xl font-bold">{{ rentalDurationLabel(contract) }}</p>
-        </div>
-        <div class="rounded-box border border-base-300 bg-base-100 p-4">
-          <p class="text-xs uppercase text-base-content/60">Total</p>
-          <p class="mt-1 text-xl font-bold">{{ formatMoney(contract.totalCents) }}</p>
-        </div>
-      </section>
+    <div class="stats">
+      <div><small>Início</small><b>{{ formatDate(c.startDate) }}</b></div>
+      <div><small>Fim</small><b>{{ formatDate(c.endDate) }}</b></div>
+      <div><small>Período</small><b>{{ durationLabel(c) }}</b></div>
+      <div><small>Total</small><b>{{ c.totalCents / 100 | currency:'BRL' }}</b></div>
+      <div><small>Financeiro</small><b>{{ financial() }}</b></div>
+      <div><small>Código operacional</small><b>{{ c.operationalCode }}</b><span>{{ operationalLabels[c.operationalCode] }}</span></div>
+    </div>
 
-      <section class="grid gap-4 md:grid-cols-5">
-        <div class="rounded-box border border-base-300 bg-base-100 p-4">
-          <p class="text-xs uppercase text-base-content/60">Vencimento</p>
-          <p class="mt-1 text-lg font-bold">{{ formatDate(contract.dueDate || contract.startDate) }}</p>
-        </div>
-        <div class="rounded-box border border-base-300 bg-base-100 p-4">
-          <p class="text-xs uppercase text-base-content/60">Pagamento</p>
-          <p class="mt-1 text-lg font-bold">{{ formatDate(contract.paymentDate) }}</p>
-        </div>
-        <div class="rounded-box border border-base-300 bg-base-100 p-4">
-          <p class="text-xs uppercase text-base-content/60">Forma</p>
-          <p class="mt-1 text-lg font-bold">{{ paymentMethodLabel(contract.paymentMethod) }}</p>
-        </div>
-        <div class="rounded-box border border-base-300 bg-base-100 p-4">
-          <p class="text-xs uppercase text-base-content/60">Financeiro</p>
-          <p class="mt-1 text-lg font-bold">{{ financialStatusLabel(contract.financialStatus) }}</p>
-        </div>
-        <div class="rounded-box border border-base-300 bg-base-100 p-4">
-          <p class="text-xs uppercase text-base-content/60">Código operacional</p>
-          <p class="mt-1 text-lg font-bold">{{ contract.operationalCode }}</p>
-          <p class="mt-1 text-xs text-base-content/60">{{ operationalCodeLabel(contract.operationalCode) }}</p>
-        </div>
-      </section>
+    <section class="card" aria-labelledby="cycle-title">
+      <h2 id="cycle-title">Ciclo do contrato</h2>
+      <ol class="cycle">
+        <li [class.done]="!!d.cycle.renewedFrom || !!d.cycle.deliveredAt">
+          <b>Entrega</b>
+          @if (d.cycle.renewedFrom) { <span>Renovação do contrato <a [routerLink]="['/contratos', d.cycle.renewedFromId]">{{ d.cycle.renewedFrom }}</a>: o equipamento já estava na obra.</span> }
+          @else if (d.cycle.deliveredAt) { <span>Entregue em {{ d.cycle.deliveredAt | date:'dd/MM/yyyy HH:mm' }}</span> }
+          @else { <span>Não registrada. Marque na <a routerLink="/logistica" [queryParams]="{ data: c.startDate }">Logística</a>.</span> }
+        </li>
+        <li [class.done]="c.status === 'returned' || c.status === 'closed'">
+          <b>Devolução ou renovação</b>
+          @if (c.status === 'returned') { <span>Coletado@if (d.cycle.returnedAt) { em {{ d.cycle.returnedAt | date:'dd/MM/yyyy HH:mm' }} }.</span> }
+          @else if (c.status === 'closed') {
+            <span>Encerrado como renovado@if (d.cycle.renewedBy) { pelo contrato <a [routerLink]="['/contratos', d.cycle.renewedById]">{{ d.cycle.renewedBy }}</a> }.</span>
+          } @else if (c.status === 'active') {
+            <span>Previsto para {{ formatDate(c.endDate) }}.
+              @if (late()) { Dê baixa em <a routerLink="/contratos/devolucoes-atrasadas">Devoluções atrasadas</a>. }
+              @else { Dê baixa na <a routerLink="/logistica" [queryParams]="{ data: c.endDate }">Logística</a> no dia. }</span>
+          } @else { <span>—</span> }
+        </li>
+        @if (d.receivables) {
+          <li [class.done]="d.receivables.length > 0 && !openCents()">
+            <b>Pagamento</b>
+            @if (!d.receivables.length) { <span>Nenhuma parcela conciliada para este contrato.</span> }
+            @else if (openCents()) { <span>{{ openCents() / 100 | currency:'BRL' }} em aberto.</span> }
+            @else { <span>Todas as parcelas pagas.</span> }
+          </li>
+        }
+      </ol>
+    </section>
 
-      <section class="grid gap-4 lg:grid-cols-2">
-        <div class="rounded-box border border-base-300 bg-base-100 p-5">
-          <h2 class="text-xl font-bold text-primary">Cliente</h2>
-          <dl class="mt-4 grid gap-3">
-            <div><dt class="font-semibold">Nome</dt><dd class="text-base-content/70">{{ contract.customerName }}</dd></div>
-            <div><dt class="font-semibold">CPF/CNPJ</dt><dd class="text-base-content/70">{{ contract.customerDocument || '-' }}</dd></div>
-            <div><dt class="font-semibold">Contato</dt><dd class="text-base-content/70">{{ contract.customerPhone || contract.customerEmail || '-' }}</dd></div>
-            <div><dt class="font-semibold">Endereço</dt><dd class="text-base-content/70">{{ contract.customerAddress || '-' }} {{ contract.customerCity || '' }} {{ contract.customerState || '' }}</dd></div>
-          </dl>
-        </div>
-        <div class="rounded-box border border-base-300 bg-base-100 p-5">
-          <h2 class="text-xl font-bold text-primary">Locação</h2>
-          <dl class="mt-4 grid gap-3">
-            <div><dt class="font-semibold">Vendedor</dt><dd class="text-base-content/70">{{ contract.sellerName || '-' }}</dd></div>
-            <div><dt class="font-semibold">Contato do vendedor</dt><dd class="text-base-content/70">{{ contract.sellerPhone || contract.sellerEmail || '-' }}</dd></div>
-            <div><dt class="font-semibold">Período da locação</dt><dd class="text-base-content/70">{{ rentalDurationLabel(contract) }}</dd></div>
-            <div><dt class="font-semibold">Local de entrega/uso</dt><dd class="text-base-content/70">{{ contract.deliveryAddress || 'A combinar' }}</dd></div>
-            <div><dt class="font-semibold">Endereço da obra</dt><dd class="text-base-content/70">{{ contract.worksiteAddress || contract.deliveryAddress || 'A combinar' }}</dd></div>
-            <div><dt class="font-semibold">Observações</dt><dd class="whitespace-pre-line text-base-content/70">{{ contract.notes || '-' }}</dd></div>
-          </dl>
-        </div>
-      </section>
-
-      <section class="rounded-box border border-base-300 bg-base-100 p-5">
-        <h2 class="text-xl font-bold text-primary">Equipamentos</h2>
-        <div class="mt-4 overflow-x-auto">
-          <table class="table table-sm">
-            <thead>
-              <tr>
-                <th>Equipamento</th>
-                <th>Qtd.</th>
-                <th>Unit./período</th>
-                <th>Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (item of contract.items; track item.id ?? item.equipmentId) {
-                <tr>
-                  <td>{{ item.equipmentName }}</td>
-                  <td>{{ item.quantity }}</td>
-                  <td>{{ formatMoney(item.unitPriceCents) }}</td>
-                  <td>{{ formatMoney(item.totalPriceCents) }}</td>
-                </tr>
-              }
-            </tbody>
-            <tfoot>
-              <tr>
-                <td colspan="3" class="text-right text-base-content/70">Subtotal</td>
-                <td>{{ formatMoney(contract.subtotalCents) }}</td>
-              </tr>
-              <tr>
-                <td colspan="3" class="text-right text-base-content/70">Frete</td>
-                <td>{{ formatMoney(contract.shippingCents) }}</td>
-              </tr>
-              <tr>
-                <td colspan="3" class="text-right text-base-content/70">Desconto</td>
-                <td>- {{ formatMoney(contract.discountCents) }}</td>
-              </tr>
-              <tr>
-                <td colspan="3" class="text-right text-base-content/70">Acréscimo</td>
-                <td>{{ formatMoney(contract.surchargeCents) }}</td>
-              </tr>
-              <tr>
-                <td colspan="3" class="text-right font-bold">Total</td>
-                <td class="font-bold">{{ formatMoney(contract.totalCents) }}</td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+    @if (d.receivables?.length) {
+      <section class="card" aria-labelledby="receivables-title">
+        <h2 id="receivables-title">Parcelas</h2>
+        <p-table [value]="d.receivables!" size="small" dataKey="id">
+          <ng-template #header><tr><th>Vencimento</th><th class="num">Valor</th><th>Situação</th><th class="actions"><span class="sr-only">Ações</span></th></tr></ng-template>
+          <ng-template #body let-r>
+            <tr>
+              <td>{{ formatDate(r.dueDate) }}</td>
+              <td class="num">{{ r.cents / 100 | currency:'BRL' }}</td>
+              <td>
+                @if (r.paid) {
+                  <p-tag severity="success" value="Paga" />
+                  @if (r.paidOn) { <small>{{ formatDate(r.paidOn) }} · {{ (r.paidCents ?? r.cents) / 100 | currency:'BRL' }} · {{ methodLabel(r.paymentMethod) }}</small> }
+                } @else if (r.dueDate < today) { <p-tag severity="danger" value="Vencida" /> }
+                @else { <p-tag severity="warn" value="Em aberto" /> }
+              </td>
+              <td class="actions">
+                @if (access.can('finance.write')) {
+                  @if (!r.paid) {
+                    <button pButton type="button" size="small" variant="outlined" (click)="settle(r)"><span pButtonLabel>Dar baixa</span></button>
+                  } @else if (r.paidOn) {
+                    <button pButton type="button" size="small" variant="text" severity="secondary" [disabled]="busyReceivable() === r.id" (click)="undo(r)"><span pButtonLabel>Desfazer</span></button>
+                  }
+                }
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
       </section>
     }
-  </div>
+
+    <div class="columns">
+      <section class="card" aria-labelledby="customer-title">
+        <h2 id="customer-title">Cliente</h2>
+        <dl>
+          <dt>Nome</dt><dd>{{ c.customerName }}</dd>
+          <dt>CPF/CNPJ</dt><dd>{{ c.customerDocument || '—' }}</dd>
+          <dt>Contato</dt><dd>{{ c.customerPhone || c.customerEmail || '—' }}</dd>
+          <dt>Endereço</dt><dd>{{ c.customerAddress || '—' }} {{ c.customerCity || '' }} {{ c.customerState || '' }}</dd>
+        </dl>
+      </section>
+      <section class="card" aria-labelledby="rental-title">
+        <h2 id="rental-title">Locação</h2>
+        <dl>
+          <dt>Vendedor</dt><dd>{{ c.sellerName || '—' }}@if (c.sellerPhone || c.sellerEmail) { · {{ c.sellerPhone || c.sellerEmail }} }</dd>
+          <dt>Vencimento</dt><dd>{{ formatDate(c.dueDate || c.startDate) }}</dd>
+          <dt>Pagamento</dt><dd>{{ formatDate(c.paymentDate) }} · {{ paymentLabels[c.paymentMethod] }}</dd>
+          <dt>Entrega</dt><dd>{{ c.deliveryAddress || 'A combinar' }}</dd>
+          <dt>Obra</dt><dd>{{ c.worksiteAddress || c.deliveryAddress || 'A combinar' }}</dd>
+          <dt>Observações</dt><dd class="pre">{{ c.notes || '—' }}</dd>
+        </dl>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="items-title">
+      <h2 id="items-title">Equipamentos</h2>
+      <p-table [value]="c.items" size="small" [scrollable]="true">
+        <ng-template #header><tr><th>Equipamento</th><th class="num">Qtd.</th><th class="num">Unit./período</th><th class="num">Total</th></tr></ng-template>
+        <ng-template #body let-item>
+          <tr><td>{{ item.equipmentName }}</td><td class="num">{{ item.quantity }}</td>
+            <td class="num">{{ item.unitPriceCents / 100 | currency:'BRL' }}</td><td class="num">{{ item.totalPriceCents / 100 | currency:'BRL' }}</td></tr>
+        </ng-template>
+        <ng-template #footer>
+          <tr><td colspan="3" class="num">Subtotal</td><td class="num">{{ c.subtotalCents / 100 | currency:'BRL' }}</td></tr>
+          <tr><td colspan="3" class="num">Frete</td><td class="num">{{ c.shippingCents / 100 | currency:'BRL' }}</td></tr>
+          <tr><td colspan="3" class="num">Desconto</td><td class="num">− {{ c.discountCents / 100 | currency:'BRL' }}</td></tr>
+          <tr><td colspan="3" class="num">Acréscimo</td><td class="num">{{ c.surchargeCents / 100 | currency:'BRL' }}</td></tr>
+          <tr><td colspan="3" class="num"><b>Total</b></td><td class="num"><b>{{ c.totalCents / 100 | currency:'BRL' }}</b></td></tr>
+        </ng-template>
+      </p-table>
+    </section>
+
+    <app-contract-invoice-dialog [contract]="invoice() ? c : null" (closed)="invoice.set(false)" />
+    <app-settle-dialog [receivable]="settling()" [today]="today" (closed)="settling.set(null)" (settled)="settled($event)" />
+  } @else if (loading()) {
+    <p-skeleton height="4rem" /><p-skeleton height="12rem" /><p-skeleton height="16rem" />
+  }
 </section>

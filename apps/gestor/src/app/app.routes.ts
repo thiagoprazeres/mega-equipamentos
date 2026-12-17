@@ -162,6 +162,13 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/gestor-contratos/gestor-contratos').then(m => m.GestorContratosPage),
     title: 'Contratos | Área Gestora Mega Equipamentos',
   },
+  {
+    path: 'contratos/busca',
+    canActivate: [gestorAuthGuard],
+    data: allow('contracts.read'),
+    loadComponent: () => import('./pages/gestor-contratos/contract-search').then(m => m.ContractSearchPage),
+    title: 'Busca de contratos | Área Gestora Mega Equipamentos',
+  },
   { path: 'hoje', redirectTo: 'logistica' },
   {
     path: 'logistica',

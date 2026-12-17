@@ -1,0 +1,13 @@
+.page { display: grid; gap: 1rem; padding: 1.5rem; max-width: 90rem; margin: 0 auto; }
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+.head-actions { display: flex; gap: .5rem; }
+.back { font-size: .8125rem; font-weight: 600; color: #004aad; }
+h1 { font-size: 1.75rem; font-weight: 800; color: #0f172a; }
+.card { background: #fff; border: 1px solid #e2e8f0; border-radius: .75rem; padding: 1rem 1.25rem; }
+.filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .75rem 1rem; align-items: end; }
+.field { display: grid; gap: .25rem; min-width: 0; }
+.field.wide { grid-column: 1 / -1; }
+.field label { font-size: .8125rem; font-weight: 600; color: #334155; }
+.field input, .field p-multiselect, .field p-select, .field p-inputnumber { width: 100%; }
+.toggle { display: inline-flex; align-items: center; gap: .5rem; font-size: .875rem; cursor: pointer; padding-bottom: .5rem; }
+.summary { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: .875rem; color: #475569; }

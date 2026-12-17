@@ -1,147 +1,134 @@
-import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { LucideArrowLeft as ArrowLeft, LucideFileText as FileText, LucideDynamicIcon } from "@lucide/angular";
+import type { MenuItem } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { Menu } from 'primeng/menu';
+import { Message } from 'primeng/message';
+import { Skeleton } from 'primeng/skeleton';
+import { TableModule } from 'primeng/table';
+import { Tag } from 'primeng/tag';
 
-import type {
-  RentalBillingPeriod,
-  RentalContract,
-  RentalContractStatus,
-  RentalFinancialStatus,
-  RentalOperationalCode,
-  RentalPaymentMethod,
-} from '../../interfaces/rental-contract';
-import { RentalContractService } from '../../services/rental-contract.service';
-import { formatCurrencyCents } from '../../../../../../packages/catalogo/prices';
+import type { RentalPaymentMethod } from '../../interfaces/rental-contract';
+import {
+  RentalContractService, type ContractReceivable, type RentalContractDetail,
+} from '../../services/rental-contract.service';
+import { GestorApiService } from '../../services/gestor-api.service';
+import { StaffAccessService } from '../../services/staff-access.service';
+import { SettleDialog, methodLabel, type DayReceivable } from '../../components/settle-dialog/settle-dialog';
+import { ContractDocuments, type ContractDocument } from '../gestor-contratos/contract-documents';
+import { ContractInvoiceDialog } from '../gestor-contratos/contract-invoice-dialog';
+import {
+  FINANCIAL_LABELS, OPERATIONAL_LABELS, STATUS_LABELS, STATUS_SEVERITY, durationLabel, effectiveFinancial, formatDate,
+  isLate, todayIso,
+} from '../gestor-contratos/contract-view';
 
-const PERIOD_LABELS: Record<RentalBillingPeriod, string> = {
-  daily: 'Diária',
-  weekly: 'Semanal',
-  fortnightly: 'Quinzenal',
-  monthly: 'Mensal',
-};
-const STATUS_LABELS: Record<RentalContractStatus, string> = {
-  draft: 'Rascunho',
-  active: 'Ativo',
-  closed: 'Encerrado',
-  returned: 'Devolvido',
-  cancelled: 'Cancelado',
-};
-const FINANCIAL_STATUS_LABELS: Record<RentalFinancialStatus, string> = {
-  pending: 'Pendente',
-  paid: 'Pago',
-  overdue: 'Atrasado',
-  partial: 'Parcial',
-  cancelled: 'Cancelado',
-};
 const PAYMENT_METHOD_LABELS: Record<RentalPaymentMethod, string> = {
-  not_defined: 'Não definido',
-  pix: 'Pix',
-  cash: 'Dinheiro',
-  credit_card: 'Cartão de crédito',
-  debit_card: 'Cartão de débito',
-  bank_transfer: 'Transferência',
-  boleto: 'Boleto',
-  courtesy: 'Cortesia',
-  other: 'Outro',
-};
-const OPERATIONAL_CODE_LABELS: Record<RentalOperationalCode, string> = {
-  CR: 'Contrato renovado',
-  SR: 'Sem renovação',
-  'SR/C': 'Sem renovação/coletado',
+  not_defined: 'Não definido', pix: 'PIX', cash: 'Dinheiro', credit_card: 'Cartão de crédito', debit_card: 'Cartão de débito',
+  bank_transfer: 'Transferência', boleto: 'Boleto', courtesy: 'Cortesia', other: 'Outro',
 };
 
 @Component({
   selector: 'app-gestor-contrato-detalhe',
-  standalone: true,
-  imports: [CommonModule, RouterLink, LucideDynamicIcon],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CurrencyPipe, DatePipe, RouterLink, ButtonModule, Menu, Message, Skeleton, TableModule, Tag, SettleDialog,
+    ContractInvoiceDialog],
   templateUrl: './gestor-contrato-detalhe.html',
+  styleUrl: './gestor-contrato-detalhe.css',
 })
 export class GestorContratoDetalhePage implements OnInit {
-  protected readonly ArrowLeft = ArrowLeft;
-  protected readonly FileText = FileText;
+  private readonly service = inject(RentalContractService);
+  private readonly api = inject(GestorApiService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly documents = inject(ContractDocuments);
+  protected readonly access = inject(StaffAccessService);
 
-  protected contract: RentalContract | null = null;
-  protected loading = true;
-  protected errorMessage = '';
+  protected readonly detail = signal<RentalContractDetail | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly error = signal('');
+  protected readonly exporting = signal(false);
+  protected readonly invoice = signal(false);
+  protected readonly settling = signal<DayReceivable | null>(null);
+  protected readonly busyReceivable = signal<number | null>(null);
+  protected readonly today = todayIso();
 
-  constructor(
-    private readonly changeDetector: ChangeDetectorRef,
-    private readonly rentalContractService: RentalContractService,
-    private readonly route: ActivatedRoute
-  ) {}
+  protected readonly formatDate = formatDate;
+  protected readonly durationLabel = durationLabel;
+  protected readonly methodLabel = methodLabel;
+  protected readonly statusLabels = STATUS_LABELS;
+  protected readonly operationalLabels = OPERATIONAL_LABELS;
+  protected readonly paymentLabels = PAYMENT_METHOD_LABELS;
 
-  async ngOnInit() {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
+  protected readonly contract = computed(() => this.detail()?.contract ?? null);
+  protected readonly severity = computed(() => STATUS_SEVERITY[this.contract()?.status ?? 'draft']);
+  protected readonly late = computed(() => { const c = this.contract(); return !!c && isLate(c, this.today); });
+  protected readonly financial = computed(() => { const c = this.contract(); return c ? FINANCIAL_LABELS[effectiveFinancial(c, this.today)] : ''; });
+  protected readonly openCents = computed(() =>
+    (this.detail()?.receivables ?? []).filter((r) => !r.paid).reduce((sum, r) => sum + r.cents, 0));
+  protected readonly documentItems = computed<MenuItem[]>(() => {
+    const doc = (label: string, kind: ContractDocument): MenuItem => ({ label, command: () => void this.export(kind) });
+    return [
+      doc('Contrato em PDF', 'contract'), doc('Orçamento em PDF', 'quote'),
+      doc('Comprovante de entrega', 'delivery'), doc('Comprovante de devolução', 'return'),
+      ...(this.access.can('finance.read') ? [{ label: 'Fatura e PIX', command: () => this.invoice.set(true) }] : []),
+    ];
+  });
 
+  ngOnInit() {
+    void this.load(Number(this.route.snapshot.paramMap.get('id')));
+  }
+
+  protected settle(r: ContractReceivable) {
+    const c = this.contract();
+    if (!c) return;
+    this.settling.set({ id: r.id, contract: c.contractNumber, customerId: c.customerId, customer: c.customerName,
+      dueDate: r.dueDate, cents: r.cents });
+  }
+
+  protected settled(r: DayReceivable) {
+    this.settling.set(null);
+    this.patchReceivable(r.id, { paid: true, paidOn: r.paidOn ?? null, paidCents: r.paidCents ?? null, paymentMethod: r.paymentMethod ?? null });
+  }
+
+  protected async undo(r: ContractReceivable) {
+    this.busyReceivable.set(r.id);
+    this.error.set('');
     try {
-      const contracts = await this.rentalContractService.listContracts();
-      this.contract = contracts.find((item) => item.id === id) ?? null;
-
-      if (!this.contract) {
-        this.errorMessage = 'Contrato não encontrado.';
-      }
-    } catch (error) {
-      this.errorMessage =
-        error instanceof Error && error.message ? error.message : 'Não foi possível carregar o contrato.';
+      await this.api.request(`/receivables/${r.id}/settle`, { method: 'POST', body: { undo: true } });
+      this.patchReceivable(r.id, { paid: false, paidOn: null, paidCents: null, paymentMethod: null });
+    } catch (e) {
+      this.error.set(e instanceof Error && e.message ? e.message : 'Não foi possível desfazer a baixa.');
     } finally {
-      this.loading = false;
-      this.changeDetector.detectChanges();
+      this.busyReceivable.set(null);
     }
   }
 
-  protected formatMoney(value: number): string {
-    return formatCurrencyCents(value);
+  private patchReceivable(id: number, change: Partial<ContractReceivable>) {
+    const d = this.detail();
+    if (d?.receivables) this.detail.set({ ...d, receivables: d.receivables.map((r) => (r.id === id ? { ...r, ...change } : r)) });
   }
 
-  protected periodLabel(period: RentalBillingPeriod): string {
-    return PERIOD_LABELS[period];
-  }
-
-  protected rentalDurationLabel(contract: RentalContract): string {
-    return formatRentalDuration(contract.billingPeriod, contract.rentalPeriodCount);
-  }
-
-  protected statusLabel(status: RentalContractStatus): string {
-    return STATUS_LABELS[status];
-  }
-
-  protected financialStatusLabel(status: RentalFinancialStatus): string {
-    return FINANCIAL_STATUS_LABELS[status];
-  }
-
-  protected paymentMethodLabel(method: RentalPaymentMethod): string {
-    return PAYMENT_METHOD_LABELS[method];
-  }
-
-  protected operationalCodeLabel(code: RentalOperationalCode): string {
-    return OPERATIONAL_CODE_LABELS[code];
-  }
-
-  protected formatDate(value?: string): string {
-    if (!value) {
-      return '-';
+  private async export(kind: ContractDocument) {
+    const c = this.contract();
+    if (!c) return;
+    this.exporting.set(true);
+    try {
+      await this.documents.export(kind, c);
+    } catch (e) {
+      this.error.set(e instanceof Error && e.message ? e.message : 'Não foi possível gerar o PDF.');
+    } finally {
+      this.exporting.set(false);
     }
-
-    const [year, month, day] = value.split('-');
-    return year && month && day ? `${day}/${month}/${year}` : value;
   }
-}
 
-function formatRentalDuration(period: RentalBillingPeriod, countValue: unknown): string {
-  const count = normalizeRentalPeriodCount(countValue);
-  const units: Record<RentalBillingPeriod, [string, string]> = {
-    daily: ['diária', 'diárias'],
-    weekly: ['semana', 'semanas'],
-    fortnightly: ['quinzena', 'quinzenas'],
-    monthly: ['mês', 'meses'],
-  };
-  const [singular, plural] = units[period];
-
-  return `${count} ${count === 1 ? singular : plural}`;
-}
-
-function normalizeRentalPeriodCount(value: unknown): number {
-  const numberValue = Number(value);
-  return Number.isFinite(numberValue) ? Math.max(1, Math.trunc(numberValue)) : 1;
+  private async load(id: number) {
+    this.loading.set(true);
+    try {
+      this.detail.set(await this.service.getContract(id));
+    } catch (e) {
+      this.error.set(e instanceof Error && e.message ? e.message : 'Não foi possível carregar o contrato.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
 }

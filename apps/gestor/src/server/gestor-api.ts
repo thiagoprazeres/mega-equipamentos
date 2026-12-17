@@ -148,7 +148,7 @@ export const handler = async (event: HandlerEvent): Promise<ResponseShape> => {
       case 'company-profile':
         return await handleCompanyProfile(event);
       case 'rental-contracts':
-        return await handleRentalContracts(event, id, action);
+        return await handleRentalContracts(event, id, action, roleCan(actor.role, 'finance.read'));
       case 'rental-quotes':
         return await handleRentalQuotes(event);
       case 'invoice-charges':
@@ -159,6 +159,7 @@ export const handler = async (event: HandlerEvent): Promise<ResponseShape> => {
         if (id === 'count') return await requireMethod(event, 'GET', () => listReceivables(true));
         if (id === 'options') return await requireMethod(event, 'GET', receivableOptions);
         if (id === 'resolve') return await requireMethod(event, 'POST', () => resolveReceivable(event, actor.userId));
+        if (id && action === 'settle') return await requireMethod(event, 'POST', () => settleReceivable(event, id, actor.userId));
         if (id) throw httpError(404, 'Recurso não encontrado.');
         return await requireMethod(event, 'GET', listReceivables);
       case 'today':
@@ -409,7 +410,7 @@ async function handleCompanyProfile(event: HandlerEvent) {
   return json({ error: 'Operação de empresa não suportada.' }, 405);
 }
 
-async function handleRentalContracts(event: HandlerEvent, id?: string, action?: string) {
+async function handleRentalContracts(event: HandlerEvent, id?: string, action?: string, canReadFinance = false) {
   if (id === 'late' && !action && event.httpMethod === 'GET') return json(await listLateReturns());
   if (id === 'late' && action === 'resolve' && event.httpMethod === 'POST') return json(await resolveLateReturns(await readJson(event)));
   if (id && action === 'delivered' && event.httpMethod === 'POST') return json(await markDelivered(Number(id), await readJson(event)));
@@ -418,6 +419,10 @@ async function handleRentalContracts(event: HandlerEvent, id?: string, action?: 
     const body = await readJson(event);
     await updateRentalContractStatus(Number(id), normalizeContractStatus(body.status));
     return json({ ok: true });
+  }
+
+  if (id && /^\d+$/.test(id) && !action && event.httpMethod === 'GET') {
+    return json(await rentalContractDetail(Number(id), canReadFinance));
   }
 
   if (event.httpMethod === 'GET') {
@@ -524,9 +529,36 @@ async function resolveReceivable(event: HandlerEvent, actor: string) {
   return json({ ok: true });
 }
 
+const SETTLE_METHODS = ['pix', 'cash', 'credit_card', 'debit_card', 'bank_transfer', 'boleto', 'other'];
+
+/** Baixa (ou desfaz a baixa) de uma parcela conciliada, usada pela Logística. */
+async function settleReceivable(event: HandlerEvent, rawId: string, actor: string) {
+  const id = Number(rawId);
+  if (!Number.isSafeInteger(id) || id < 1) throw httpError(400, 'Parcela inválida.');
+  const input = await readJson(event);
+  if (input.undo === true) {
+    const [result] = await getDb().execute(sql`
+      select reconciliation.unsettle_receivable(${id}, ${actor}::uuid) as error`);
+    if (result['error']) throw httpError(409, String(result['error']));
+    return json({ paid: false });
+  }
+  const paidOn = typeof input.paidOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.paidOn) ? input.paidOn : '';
+  const cents = input.cents;
+  const method = String(input.method ?? '');
+  const note = textInput(input.note);
+  if (!paidOn || typeof cents !== 'number' || !Number.isSafeInteger(cents) || cents < 1 || cents > 2147483647
+    || !SETTLE_METHODS.includes(method) || note.length > 500) {
+    throw httpError(400, 'Confira a data, o valor e a forma de pagamento.');
+  }
+  const [result] = await getDb().execute(sql`
+    select reconciliation.settle_receivable(${id}, ${paidOn}::date, ${cents}, ${method}, ${actor}::uuid, ${note}) as error`);
+  if (result['error']) throw httpError(409, String(result['error']));
+  return json({ paid: true, paidOn, cents, method });
+}
+
 async function listReceivables(countOnly = false) {
   const query = sql`
-    select case when a.paid then 'paid' else 'open' end as kind, c.nome as customer, a.customer_id as "customerId",
+    select a.id, case when a.paid then 'paid' else 'open' end as kind, c.nome as customer, a.customer_id as "customerId",
       a.contract_number as contract, a.due_date::text as "dueDate",
       a.original_amount_cents::text as "amountCents",
       case when a.arrears_row is null then 'ENTRADAS' else 'ATRASADOS' end as source,
@@ -537,7 +569,7 @@ async function listReceivables(countOnly = false) {
     from reconciliation.open_receivables a
     join public.customers c on c.id = a.customer_id
     union all
-    select case when r.paid then 'paid' else 'review' end, r.customer_name, null,
+    select null::bigint, case when r.paid then 'paid' else 'review' end, r.customer_name, null,
       r.contract_number, r.due_date::text, r.original_amount_cents::text,
       r.source_sheet, r.source_row, r.related_entries, r.reason, r.details, r.spreadsheet_id,
       case when not r.paid and s.source_row is not null then jsonb_build_object(
@@ -561,7 +593,7 @@ async function listReceivables(countOnly = false) {
     return json(result['n']);
   }
   const rows = await getDb().execute(sql`${query} order by "dueDate" desc, "sourceRow" desc`);
-  return json(rows.map(row => ({ ...row, amountCents: Number(row['amountCents']) })));
+  return json(rows.map(row => ({ ...row, id: row['id'] == null ? null : Number(row['id']), amountCents: Number(row['amountCents']) })));
 }
 
 async function dashboardSummary() {
@@ -1634,9 +1666,12 @@ async function operationsToday(event: HandlerEvent) {
     contract(sql`c.end_date = ${day}::date and (c.status = 'active' or (c.status in ('returned', 'closed') and c.returned_at is not null and c.end_date = ${day}::date))`),
     db.execute(sql`
       select a.id, a.contract_number::text as contract, a.customer_id as "customerId", p.nome as customer,
-        a.due_date::text as "dueDate", a.original_amount_cents::bigint as cents
+        a.due_date::text as "dueDate", a.original_amount_cents::bigint as cents,
+        c.id as "contractId", a.paid, a.paid_on::text as "paidOn", a.paid_cents::bigint as "paidCents",
+        a.payment_method as "paymentMethod"
       from reconciliation.open_receivables a left join public.customers p on p.id = a.customer_id
-      where not a.paid and a.due_date = ${day}::date order by p.nome`),
+        left join public.rental_contracts c on replace(c.contract_number, '.', '') = replace(a.contract_number, '.', '')
+      where a.due_date = ${day}::date and (not a.paid or a.paid_on is not null) order by p.nome, a.id`),
     db.execute(sql`
       select
         (select count(*) from public.rental_contracts where status = 'active' and end_date < ${String(today['d'])}::date)::int as "lateReturns",
@@ -1661,6 +1696,10 @@ async function operationsToday(event: HandlerEvent) {
     receivables: receivables.map(r => ({
       id: Number(r['id']), contract: String(r['contract'] ?? ''), customerId: r['customerId'] == null ? null : Number(r['customerId']),
       customer: String(r['customer'] ?? ''), dueDate: String(r['dueDate']), cents: Number(r['cents'] ?? 0),
+      contractId: r['contractId'] == null ? null : Number(r['contractId']),
+      paid: r['paid'] === true, paidOn: r['paidOn'] ? String(r['paidOn']) : null,
+      paidCents: r['paidCents'] == null ? null : Number(r['paidCents']),
+      paymentMethod: r['paymentMethod'] ? String(r['paymentMethod']) : null,
     })),
     lateReturns: Number(counts['lateReturns']), overdueCount: Number(counts['overdueCount']),
     overdueCents: Number(counts['overdueCents']), followUps: Number(counts['followUps']),
@@ -2564,6 +2603,43 @@ async function loadCategories(includeArchived: boolean): Promise<CategoryRow[]> 
     .from(categories)
     .where(includeArchived ? undefined : eq(categories.status, 'active'))
     .orderBy(categoryCodeOrderSql(), asc(categories.categoryCode), asc(categories.sortOrder), asc(categories.nome));
+}
+
+/** Contrato com o ciclo completo: entrega, devolução, renovações e parcelas. */
+async function rentalContractDetail(id: number, canReadFinance: boolean) {
+  const contract = await loadRentalContractById(id);
+  const db = getDb();
+  const [cycle] = await db.execute(sql`
+    select c.delivered_at::text as "deliveredAt", c.returned_at::text as "returnedAt",
+      prev.id as "renewedFromId", prev.contract_number::text as "renewedFrom",
+      next.id as "renewedById", next.contract_number::text as "renewedBy"
+    from public.rental_contracts c
+      left join public.rental_contracts prev on prev.id = c.renewed_from_id
+      left join lateral (select n.id, n.contract_number from public.rental_contracts n
+        where n.renewed_from_id = c.id and n.status <> 'cancelled' order by n.start_date, n.id limit 1) next on true
+    where c.id = ${id}`);
+  const receivables = canReadFinance ? await db.execute(sql`
+    select a.id, a.due_date::text as "dueDate", a.original_amount_cents::bigint as cents, a.paid,
+      a.paid_on::text as "paidOn", a.paid_cents::bigint as "paidCents", a.payment_method as "paymentMethod"
+    from reconciliation.open_receivables a
+    where replace(a.contract_number, '.', '') = replace(${contract.contractNumber}, '.', '')
+    order by a.due_date, a.id`) : null;
+  const text = (v: unknown) => (v == null ? null : String(v));
+  return {
+    contract,
+    cycle: {
+      deliveredAt: text(cycle?.['deliveredAt']), returnedAt: text(cycle?.['returnedAt']),
+      renewedFromId: cycle?.['renewedFromId'] == null ? null : Number(cycle['renewedFromId']),
+      renewedFrom: text(cycle?.['renewedFrom']),
+      renewedById: cycle?.['renewedById'] == null ? null : Number(cycle['renewedById']),
+      renewedBy: text(cycle?.['renewedBy']),
+    },
+    receivables: receivables?.map((r) => ({
+      id: Number(r['id']), dueDate: String(r['dueDate']), cents: Number(r['cents']), paid: r['paid'] === true,
+      paidOn: text(r['paidOn']), paidCents: r['paidCents'] == null ? null : Number(r['paidCents']),
+      paymentMethod: text(r['paymentMethod']),
+    })) ?? null,
+  };
 }
 
 async function loadRentalContractById(id: number) {
