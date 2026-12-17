@@ -162,3 +162,4 @@ h1 {
 .due-chip[data-tone=muted] { background: #f1f5f9; color: #64748b; font-weight: 500; }
 .card-step { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; margin: 0; }
 .card-step .due-chip { margin-top: 0; }
+.move-fields .hint { font-size: .8125rem; color: #5b6b78; margin: 0; }
