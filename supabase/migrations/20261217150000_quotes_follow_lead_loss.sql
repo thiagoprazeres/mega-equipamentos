@@ -41,3 +41,10 @@ end $$;
 create trigger sync_quotes_from_lead_stage after update of stage on public.leads
 for each row when (old.stage is distinct from new.stage and 'Perdido' in (old.stage, new.stage))
 execute function public.sync_quotes_from_lead_stage();
+
+-- Correção dos dados: orçamentos que ficaram em aberto em atendimentos já
+-- perdidos antes desta regra. Também voltam se o atendimento for reaberto.
+update public.rental_quotes q
+set lead_lost_status = q.status, status = 'rejected'
+from public.leads l
+where l.id = q.lead_id and l.stage = 'Perdido' and q.status in ('draft', 'sent');
