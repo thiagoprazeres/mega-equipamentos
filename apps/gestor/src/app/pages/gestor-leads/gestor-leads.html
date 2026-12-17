@@ -230,6 +230,7 @@
       @if (draftStage === 'Perdido') {
         <label for="move-reason">Motivo da perda</label>
         <p-select inputId="move-reason" [options]="reasons" [(ngModel)]="draftReason" placeholder="Selecione o motivo" fluid appendTo="body" />
+        <p class="hint" role="status">Os orçamentos em aberto deste atendimento passam para Recusado.</p>
       }
       @if (!isClosed(draftStage)) { <label>Próximo retorno *<input pInputText type="date" [(ngModel)]="draftReturn" required/></label> }
       @if (moveError) { <p-message severity="error">{{moveError}}</p-message> }
@@ -261,7 +262,7 @@
 <p-dialog header="Encerrar atendimentos parados" [modal]="true" [visible]="closeStaleOpen()" [closable]="!updating()"
   (visibleChange)="!$event && closeStaleOpen.set(false)" [style]="{ width: '30rem', maxWidth: 'calc(100vw - 2rem)' }">
   <p>Os <strong>{{ staleCount() }}</strong> atendimentos em aberto sem movimento há mais de {{ staleDays }} dias
-    passam para <strong>Perdido</strong>, com o motivo "Sem retorno". Eles continuam no funil completo e podem ser reabertos.</p>
+    passam para <strong>Perdido</strong>, com o motivo "Sem retorno". Eles continuam no funil completo e podem ser reabertos. Os orçamentos em aberto deles passam para Recusado e voltam se o atendimento for reaberto.</p>
   <ng-template #footer>
     <p-button label="Cancelar" severity="secondary" [disabled]="updating()" (onClick)="closeStaleOpen.set(false)" />
     <p-button [label]="'Encerrar ' + staleCount()" [loading]="updating()" (onClick)="closeStale()" />

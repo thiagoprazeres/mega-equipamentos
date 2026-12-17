@@ -52,6 +52,7 @@
 }
 @if (form.controls.stage.value === 'Perdido') {
   <div class="field"><label for="lossReason">Motivo da perda</label><p-select inputId="lossReason" formControlName="lossReason" [options]="lossReasons" placeholder="Selecione o motivo" fluid appendTo="body"/></div>
+  <p class="hint wide" role="status">Ao salvar como perdido, os orçamentos em aberto deste atendimento passam para Recusado.</p>
 }
 <div class="field"><label for="ownerId">Responsável</label><p-select inputId="ownerId" formControlName="ownerId" [options]="owners" optionLabel="nome" optionValue="id" [filter]="true" [showClear]="true" placeholder="Não atribuído" fluid appendTo="body"/></div>
 <label class="wide">Observações<textarea pTextarea rows="3" formControlName="notes"></textarea></label></div></fieldset>
