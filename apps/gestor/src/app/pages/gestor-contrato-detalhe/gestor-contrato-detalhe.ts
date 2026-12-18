@@ -17,6 +17,7 @@ import { GestorApiService } from '../../services/gestor-api.service';
 import { StaffAccessService } from '../../services/staff-access.service';
 import { SettleDialog, methodLabel, type DayReceivable } from '../../components/settle-dialog/settle-dialog';
 import { ContractDocuments, type ContractDocument } from '../gestor-contratos/contract-documents';
+import { ContractUnits } from './contract-units';
 import { ContractInvoiceDialog } from '../gestor-contratos/contract-invoice-dialog';
 import {
   FINANCIAL_LABELS, OPERATIONAL_LABELS, STATUS_LABELS, STATUS_SEVERITY, durationLabel, effectiveFinancial, formatDate,
@@ -32,7 +33,7 @@ const PAYMENT_METHOD_LABELS: Record<RentalPaymentMethod, string> = {
   selector: 'app-gestor-contrato-detalhe',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CurrencyPipe, DatePipe, RouterLink, ButtonModule, Menu, Message, Skeleton, TableModule, Tag, SettleDialog,
-    ContractInvoiceDialog],
+    ContractInvoiceDialog, ContractUnits],
   templateUrl: './gestor-contrato-detalhe.html',
   styleUrl: './gestor-contrato-detalhe.css',
 })

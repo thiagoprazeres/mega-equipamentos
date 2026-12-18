@@ -116,7 +116,7 @@ export class GestorNavComponent {
   private readonly allGroups: NavGroup[] = [
     { label: 'Comercial', links: [link('Atendimentos', '/atendimentos', LucideMessagesSquare, 'leads.read'), link('Clientes', '/clientes', LucideUsersRound, 'customers.read'),
       link('Orçamentos', '/orcamentos', LucideClipboardList, 'quotes.read')] },
-    { label: 'Operacional', links: [link('Logística', '/logistica', LucideTruck, 'contracts.read'), link('Contratos', '/contratos', LucideFileText, 'contracts.read', true), link('Estoque', '/equipamentos', LucidePackage, 'catalog.read')] },
+    { label: 'Operacional', links: [link('Logística', '/logistica', LucideTruck, 'contracts.read'), link('Contratos', '/contratos', LucideFileText, 'contracts.read', true), link('Equipamentos', '/equipamentos', LucidePackage, 'catalog.read')] },
     { label: 'Financeiro', links: [link('Visão geral', '/financeiro', LucideBanknote, 'finance.read', true),
       link('Contas a receber', '/financeiro/contas-a-receber', LucideHandCoins, 'finance.read'),
       link('Contas a pagar', '/financeiro/contas-a-pagar', LucideReceipt, 'finance.read'), link('Lançamentos', '/financeiro/lancamentos', LucideList, 'finance.read'),

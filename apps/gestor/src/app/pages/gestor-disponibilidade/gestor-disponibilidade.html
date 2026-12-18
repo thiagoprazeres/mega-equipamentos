@@ -1,7 +1,7 @@
 <section class="page">
   <header class="head">
     <div>
-      <p class="eyebrow"><a routerLink="/equipamentos">Estoque</a></p>
+      <p class="eyebrow">Equipamentos</p>
       <h1>Disponibilidade</h1>
       <p class="sub">Total menos o que está em obra menos o que está em manutenção.</p>
     </div>
@@ -9,6 +9,8 @@
       <input type="date" [value]="data()?.date ?? ''" (change)="changeDate($any($event.target).value)" />
     </label>
   </header>
+
+  <app-equipamentos-tabs />
 
   @if (error()) { <p-message severity="error">{{ error() }}</p-message> }
   @if (saved()) { <p-message severity="success">{{ saved() }}</p-message> }
@@ -69,7 +71,13 @@
                   [severity]="t === 'Faltam peças' ? 'danger' : t === 'Sem valor patrimonial' || t === 'Sem preço' ? 'secondary' : 'warn'" />
               }
             </div></td>
-            <td class="actions"><button pButton type="button" size="small" variant="text" (click)="edit(i)"><span pButtonLabel>Corrigir</span></button></td>
+            <td class="actions">
+              @if (i.tracking === 'unit') {
+                <a pButton size="small" variant="text" routerLink="/equipamentos/unidades" [queryParams]="{ equipamento: i.id }"><span pButtonLabel>Unidades</span></a>
+              } @else {
+                <button pButton type="button" size="small" variant="text" (click)="edit(i)"><span pButtonLabel>Corrigir</span></button>
+              }
+            </td>
           }
         </tr>
       </ng-template>

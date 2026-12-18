@@ -1,0 +1,33 @@
+.page { display: grid; gap: 1rem; padding: 1.5rem; max-width: 90rem; margin: 0 auto; }
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+.eyebrow { font-size: .8125rem; font-weight: 600; color: #004aad; }
+h1 { font-size: 1.75rem; font-weight: 800; color: #0f172a; }
+.sub { color: #475569; font-size: .9375rem; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; }
+.kpis > div { background: #fff; border: 1px solid #e2e8f0; border-radius: .75rem; padding: .875rem 1rem; display: grid; gap: .125rem; }
+.kpis b { font-size: 1.75rem; font-weight: 800; color: #0f172a; }
+.kpis span { font-size: .8125rem; color: #64748b; }
+.kpis .warn { border-color: #fde68a; background: #fffbeb; }
+.kpis a { font-size: .8125rem; font-weight: 600; color: #004aad; }
+.filters { display: flex; flex-wrap: wrap; gap: .5rem; }
+.search { flex: 1 1 16rem; font: inherit; font-size: 1rem; padding: .5rem .75rem; border: 1px solid #cbd5e1; border-radius: .5rem; }
+.name { font-weight: 700; color: #0f172a; display: block; }
+.name:hover { color: #004aad; }
+td small { display: block; font-size: .75rem; color: #64748b; }
+.num { text-align: right; white-space: nowrap; }
+.actions { white-space: nowrap; text-align: right; }
+.empty { text-align: center; color: #94a3b8; padding: 2rem; }
+.note { font-size: .8125rem; color: #64748b; }
+.model { background: #fff; border: 1px solid #e2e8f0; border-radius: .75rem; padding: .875rem 1rem; display: grid; gap: .625rem; }
+.model p { color: #334155; }
+.model-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.tag-cell { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; white-space: nowrap; }
+.fields { display: grid; gap: .25rem; margin-top: .5rem; }
+.fields label { font-size: .8125rem; font-weight: 600; color: #334155; margin-top: .5rem; }
+.fields input, .fields p-select, .fields p-inputnumber, .fields textarea { width: 100%; }
+.hint { font-size: .75rem; color: #64748b; }
+.left { margin-right: auto; }
+.history { display: grid; gap: .75rem; }
+.history li { display: grid; gap: .125rem; border-bottom: 1px solid #f1f5f9; padding-bottom: .5rem; }
+.history span { color: #334155; }
+.history small { color: #64748b; font-size: .8125rem; }
