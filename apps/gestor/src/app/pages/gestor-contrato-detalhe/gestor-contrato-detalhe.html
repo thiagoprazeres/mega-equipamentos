@@ -135,6 +135,9 @@
       </p-table>
     </section>
 
+    <app-contract-units [contractId]="c.id"
+      [editable]="(c.status === 'active' || c.status === 'draft') && access.can('contracts.write')" />
+
     <app-contract-invoice-dialog [contract]="invoice() ? c : null" (closed)="invoice.set(false)" />
     <app-settle-dialog [receivable]="settling()" [today]="today" (closed)="settling.set(null)" (settled)="settled($event)" />
   } @else if (loading()) {

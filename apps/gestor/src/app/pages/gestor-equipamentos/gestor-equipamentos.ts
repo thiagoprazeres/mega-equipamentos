@@ -14,6 +14,7 @@ import {
 
 import type { CatalogStatus, Equipamento } from '../../../../../../packages/catalogo/equipamento';
 import type { EquipamentoCategoria } from '../../../../../../packages/catalogo/equipamento-categoria';
+import { EquipamentosTabs } from '../../components/equipamentos-tabs/equipamentos-tabs';
 import { AuthService } from '../../services/auth.service';
 import { CatalogService } from '../../services/catalog.service';
 import { StaffAccessService } from '../../services/staff-access.service';
@@ -39,7 +40,7 @@ type EquipmentSortKey =
 @Component({
   selector: 'app-gestor-equipamentos',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideDynamicIcon],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon, EquipamentosTabs],
   templateUrl: './gestor-equipamentos.html',
 })
 export class GestorEquipamentosPage implements OnInit {

@@ -15,6 +15,9 @@ import {
 
 import { DEFAULT_SHIPPING_CENTS } from '../../../../packages/catalogo/prices';
 import { getDb } from './db/client';
+import {
+  assignContractUnits, contractUnits, createUnit, deleteUnit, listUnits, setTracking, unitHistory, updateUnit,
+} from './equipment-units';
 import { isClosedLead, isLeadStage, LEAD_LOSS_REASONS } from '../app/interfaces/lead';
 import {
   categories,
@@ -275,6 +278,26 @@ async function handleEquipments(event: HandlerEvent, id?: string, action?: strin
     return json(await equipmentAvailability(event));
   }
 
+  if (id === 'units') {
+    const unitId = routeSegments(event)[2];
+    if (!unitId && event.httpMethod === 'GET') {
+      const equipmentId = queryValue(event, 'equipmentId');
+      return json(await listUnits(equipmentId ? Number(equipmentId) : undefined));
+    }
+    if (unitId && event.httpMethod === 'GET') return json(await unitHistory(Number(unitId)));
+    if (unitId && event.httpMethod === 'PATCH') return json(await updateUnit(Number(unitId), await readJson(event)));
+    if (unitId && event.httpMethod === 'DELETE') return json(await deleteUnit(Number(unitId)));
+    return json({ error: 'Operação de unidade não suportada.' }, 405);
+  }
+
+  if (id && action === 'units' && event.httpMethod === 'POST') {
+    return json(await createUnit(Number(id), await readJson(event)));
+  }
+
+  if (id && action === 'tracking' && event.httpMethod === 'PATCH') {
+    return json(await setTracking(Number(id), await readJson(event)));
+  }
+
   if (id && action === 'stock' && event.httpMethod === 'PATCH') {
     return json(await updateEquipmentStock(Number(id), await readJson(event)));
   }
@@ -413,6 +436,8 @@ async function handleCompanyProfile(event: HandlerEvent) {
 async function handleRentalContracts(event: HandlerEvent, id?: string, action?: string, canReadFinance = false) {
   if (id === 'late' && !action && event.httpMethod === 'GET') return json(await listLateReturns());
   if (id === 'late' && action === 'resolve' && event.httpMethod === 'POST') return json(await resolveLateReturns(await readJson(event)));
+  if (id && action === 'units' && event.httpMethod === 'GET') return json(await contractUnits(Number(id)));
+  if (id && action === 'units' && event.httpMethod === 'POST') return json(await assignContractUnits(Number(id), await readJson(event)));
   if (id && action === 'delivered' && event.httpMethod === 'POST') return json(await markDelivered(Number(id), await readJson(event)));
 
   if (id && action === 'status' && event.httpMethod === 'PATCH') {
@@ -753,7 +778,7 @@ async function equipmentAvailability(event: HandlerEvent) {
   // Com `end`, conta o que está em obra em qualquer dia do período (visão conservadora para orçamento).
   const end = /^\d{4}-\d{2}-\d{2}$/.test(requestedEnd) && requestedEnd >= day ? requestedEnd : day;
   const rows = await db.execute(sql`
-    select e.id, e.nome, e.status, coalesce(cat.nome, '') as category, e.stock_quantity::int as total,
+    select e.id, e.nome, e.status, e.tracking, coalesce(cat.nome, '') as category, e.stock_quantity::int as total,
       e.maintenance_quantity::int as maintenance, e.asset_value_cents::bigint as "assetCents",
       coalesce(p.daily_price_cents + p.weekly_price_cents + p.fortnightly_price_cents + p.monthly_price_cents, 0)::bigint as "priceSum",
       coalesce(sum(i.quantity) filter (where c.start_date <= ${end}::date and c.end_date >= ${day}::date), 0)::int as "inUse",
@@ -773,7 +798,7 @@ async function equipmentAvailability(event: HandlerEvent) {
     items: rows.map(r => {
       const total = Number(r['total']), inUse = Number(r['inUse']), maintenance = Number(r['maintenance']);
       return {
-        id: Number(r['id']), nome: String(r['nome']), category: String(r['category']),
+        id: Number(r['id']), nome: String(r['nome']), category: String(r['category']), tracking: String(r['tracking']),
         total, maintenance, inUse, inUseContracts: Number(r['inUseContracts']),
         late: Number(r['late']), lateContracts: Number(r['lateContracts']),
         available: total - inUse - maintenance,
@@ -792,6 +817,10 @@ async function updateEquipmentStock(id: number, input: Record<string, unknown>) 
     throw httpError(400, 'Informe quantidades inteiras entre 0 e 1.000.000.');
   }
   if (maintenance > total) throw httpError(400, 'A manutenção não pode passar do total.');
+  const [current] = await getDb().select({ tracking: equipments.tracking }).from(equipments).where(eq(equipments.id, id));
+  if (current?.tracking === 'unit') {
+    throw httpError(409, 'Este equipamento é controlado por unidade: ajuste as unidades na aba Unidades.');
+  }
   const rows = await getDb().update(equipments).set({ stockQuantity: total, maintenanceQuantity: maintenance })
     .where(eq(equipments.id, id)).returning({ id: equipments.id });
   if (!rows.length) throw httpError(404, 'Equipamento não encontrado.');
@@ -1608,7 +1637,14 @@ async function saveRentalContract(input: Record<string, unknown>) {
       throw httpError(500, 'Não foi possível salvar o contrato.');
     }
 
+    let unitLinks: Record<string, unknown>[] = [];
     if (id) {
+      // Os itens são recriados: guarda as unidades indicadas para religar ao item do mesmo equipamento.
+      unitLinks = await tx.execute(sql`
+        select i.equipment_id as "equipmentId", iu.unit_id as "unitId", iu.out_at::text as "outAt", iu.returned_at::text as "returnedAt"
+        from public.rental_contract_item_units iu
+        join public.rental_contract_items i on i.id = iu.contract_item_id
+        where i.contract_id = ${contract.id}`);
       await tx.delete(rentalContractItems).where(eq(rentalContractItems.contractId, contract.id));
     }
 
@@ -1618,6 +1654,15 @@ async function saveRentalContract(input: Record<string, unknown>) {
           .values(items.map((item) => ({ ...item, contractId: contract.id })))
           .returning()
       : [];
+
+    for (const link of unitLinks) {
+      const target = savedItems.find((item) => item.equipmentId === Number(link['equipmentId']));
+      // Equipamento retirado do contrato: o vínculo da unidade com este contrato deixa de existir.
+      if (!target) continue;
+      await tx.execute(sql`
+        insert into public.rental_contract_item_units (contract_item_id, unit_id, out_at, returned_at)
+        values (${target.id}, ${Number(link['unitId'])}, ${link['outAt'] as string}::timestamptz, ${(link['returnedAt'] as string | null) ?? null}::timestamptz)`);
+    }
 
     return { contract, items: savedItems };
   });
@@ -2939,6 +2984,7 @@ function mapEquipmentRow(
     totalInvestedCents: row.totalInvestedCents,
     notes: row.notes,
     stockQuantity: row.stockQuantity,
+    tracking: row.tracking,
     status: row.status,
     sortOrder: row.sortOrder,
     createdAt: row.createdAt,

@@ -8,10 +8,11 @@ import { Select } from 'primeng/select';
 import { Skeleton } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
+import { EquipamentosTabs } from '../../components/equipamentos-tabs/equipamentos-tabs';
 import { GestorApiService } from '../../services/gestor-api.service';
 
 export interface AvailabilityItem {
-  id: number; nome: string; category: string; total: number; maintenance: number;
+  id: number; nome: string; category: string; tracking?: 'quantity' | 'unit'; total: number; maintenance: number;
   inUse: number; inUseContracts: number; late: number; lateContracts: number; available: number;
   missingPrice: boolean; missingAsset: boolean; suspectTotal: boolean;
 }
@@ -33,7 +34,7 @@ type Filter = 'all' | 'issues' | 'available' | 'short';
 @Component({
   selector: 'app-gestor-disponibilidade',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, ButtonModule, InputNumber, Message, Select, Skeleton, TableModule, Tag],
+  imports: [EquipamentosTabs, FormsModule, RouterLink, ButtonModule, InputNumber, Message, Select, Skeleton, TableModule, Tag],
   templateUrl: './gestor-disponibilidade.html',
   styleUrl: './gestor-disponibilidade.css',
 })

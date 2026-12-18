@@ -36,7 +36,14 @@ export const routes: Routes = [
     canActivate: [gestorAuthGuard],
     data: allow('catalog.read'),
     loadComponent: () => import('./pages/gestor-equipamentos/gestor-equipamentos').then(m => m.GestorEquipamentosPage),
-    title: 'Estoque | Área Gestora Mega Equipamentos',
+    title: 'Equipamentos | Área Gestora Mega Equipamentos',
+  },
+  {
+    path: 'equipamentos/unidades',
+    canActivate: [gestorAuthGuard],
+    data: allow('catalog.read'),
+    loadComponent: () => import('./pages/gestor-unidades/gestor-unidades').then(m => m.GestorUnidadesPage),
+    title: 'Unidades | Área Gestora Mega Equipamentos',
   },
   {
     path: 'equipamentos/disponibilidade',

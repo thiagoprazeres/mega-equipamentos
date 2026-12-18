@@ -30,6 +30,8 @@ export interface Equipamento {
   totalInvestedCents?: number;
   notes?: string;
   stockQuantity?: number;
+  /** Controle de estoque: por quantidade digitada ou por unidades com patrimônio. */
+  tracking?: 'quantity' | 'unit';
   status?: CatalogStatus;
   sortOrder?: number;
   createdAt?: string;

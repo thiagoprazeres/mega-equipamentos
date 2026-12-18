@@ -1,0 +1,149 @@
+<section class="page">
+  <header class="head">
+    <div>
+      <p class="eyebrow">Equipamentos</p>
+      <h1>Unidades</h1>
+      <p class="sub">Cada máquina com patrimônio, nº de série, situação e o contrato em que está.</p>
+    </div>
+  </header>
+
+  <app-equipamentos-tabs />
+
+  @if (error()) { <p-message severity="error">{{ error() }}</p-message> }
+  @if (notice()) { <p-message severity="success">{{ notice() }}</p-message> }
+
+  @if (!loading()) {
+    <div class="filters">
+      <input class="search" type="search" placeholder="Buscar patrimônio, nº de série, equipamento ou cliente"
+        aria-label="Buscar unidade" [value]="query()" (input)="query.set($any($event.target).value)" />
+      <p-select [options]="equipmentOptions()" optionLabel="label" optionValue="value" [ngModel]="equipmentId()"
+        (ngModelChange)="selectEquipment($event)" [filter]="true" filterBy="label" aria-label="Equipamento" />
+      <p-select [options]="situationOptions" optionLabel="label" optionValue="value" [ngModel]="situation()"
+        (ngModelChange)="situation.set($event)" aria-label="Situação" />
+    </div>
+
+    @if (selected(); as eq) {
+      <div class="model">
+        @if (eq.tracking === 'unit') {
+          <p><strong>{{ eq.nome }}</strong> é controlado por unidade. O total e a manutenção são contados a partir das unidades abaixo.</p>
+          @if (access.can('catalog.write')) {
+            <div class="model-actions">
+              <button pButton type="button" size="small" (click)="newUnit()"><span pButtonLabel>Nova unidade</span></button>
+              <button pButton type="button" size="small" variant="text" severity="secondary" [loading]="switching()"
+                (click)="switchTracking('quantity')"><span pButtonLabel>Voltar a controlar por quantidade</span></button>
+            </div>
+          }
+        } @else {
+          <p><strong>{{ eq.nome }}</strong> é controlado por quantidade ({{ eq.stockQuantity ?? 0 }} peças).
+            Para máquinas com patrimônio, controle por unidade: cada peça vira uma unidade com patrimônio sugerido
+            ({{ eq.codigoInterno || 'código' }}-01, -02…), que você pode ajustar.</p>
+          @if (access.can('catalog.write')) {
+            <div class="model-actions">
+              <button pButton type="button" size="small" [loading]="switching()" (click)="switchTracking('unit')">
+                <span pButtonLabel>Controlar por unidade</span></button>
+            </div>
+          }
+        }
+      </div>
+    } @else if (!unitModels()) {
+      <p-message severity="info">Nenhum equipamento é controlado por unidade ainda. Escolha um equipamento no filtro acima para começar.</p-message>
+    }
+
+    <div class="kpis">
+      <div><b>{{ summary().total }}</b><span>unidades ativas</span></div>
+      <div><b>{{ summary().available }}</b><span>disponíveis</span></div>
+      <div><b>{{ summary().rented }}</b><span>locadas</span></div>
+      <div [class.warn]="summary().maintenance"><b>{{ summary().maintenance }}</b><span>em manutenção</span></div>
+    </div>
+
+    <p-table [value]="rows()" dataKey="id" [tableStyle]="{ 'min-width': '52rem' }" size="small" [paginator]="rows().length > 50" [rows]="50">
+      <ng-template #header>
+        <tr>
+          <th pSortableColumn="assetTag">Patrimônio <p-sort-icon field="assetTag" /></th>
+          <th pSortableColumn="equipmentName">Equipamento <p-sort-icon field="equipmentName" /></th>
+          <th>Nº de série</th>
+          <th pSortableColumn="situation">Situação <p-sort-icon field="situation" /></th>
+          <th>Contrato atual</th>
+          <th class="num">Valor</th>
+          <th></th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-u>
+        <tr>
+          <td class="tag-cell">{{ u.assetTag }}</td>
+          <td><a class="name" [routerLink]="['/equipamentos', u.equipmentId]">{{ u.equipmentName }}</a><small>{{ u.category }}</small></td>
+          <td>{{ u.serialNumber || '-' }}</td>
+          <td><p-tag [value]="situationOf(u).label" [severity]="situationOf(u).severity" /></td>
+          <td>
+            @if (u.contract; as c) {
+              <a class="name" [routerLink]="['/contratos', c.id]">{{ c.number }}</a>
+              <small>{{ c.customer }} · desde {{ c.outAt | date: 'dd/MM/yyyy' }} · fim {{ c.endDate | date: 'dd/MM/yyyy' }}</small>
+            } @else { - }
+          </td>
+          <td class="num">{{ u.assetValueCents ? (u.assetValueCents / 100 | currency: 'BRL') : '-' }}</td>
+          <td class="actions">
+            <button pButton type="button" size="small" variant="text" (click)="openHistory(u)"><span pButtonLabel>Histórico</span></button>
+            @if (access.can('catalog.write')) {
+              <button pButton type="button" size="small" variant="text" (click)="editUnit(u)"><span pButtonLabel>Editar</span></button>
+            }
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage><tr><td colspan="7" class="empty">Nenhuma unidade com esse filtro.</td></tr></ng-template>
+    </p-table>
+  } @else {
+    <p-skeleton height="4rem" /><p-skeleton height="24rem" />
+  }
+</section>
+
+<p-dialog [header]="draft()?.id ? 'Editar unidade' : 'Nova unidade'" [modal]="true" [visible]="!!draft()"
+  (visibleChange)="!$event && draft.set(null)" [closable]="!saving()" [style]="{ width: '32rem', maxWidth: 'calc(100vw - 2rem)' }">
+  @if (draft(); as d) {
+    @if (dialogError()) { <p-message severity="error">{{ dialogError() }}</p-message> }
+    <div class="fields">
+      <label for="unit-tag">Patrimônio</label>
+      <input pInputText id="unit-tag" maxlength="40" [ngModel]="d.assetTag" (ngModelChange)="patch({ assetTag: $event })" />
+      <label for="unit-serial">Nº de série</label>
+      <input pInputText id="unit-serial" maxlength="80" [ngModel]="d.serialNumber" (ngModelChange)="patch({ serialNumber: $event })" placeholder="Opcional" />
+      <label for="unit-status">Situação</label>
+      <p-select inputId="unit-status" [options]="statusOptions" optionLabel="label" optionValue="value"
+        [ngModel]="d.status" (ngModelChange)="patch({ status: $event })" />
+      <small class="hint">"Locada" é automática: vem do contrato em que a unidade saiu.</small>
+      <label for="unit-acquired">Data de aquisição</label>
+      <input pInputText id="unit-acquired" type="date" [ngModel]="d.acquiredOn" (ngModelChange)="patch({ acquiredOn: $event })" />
+      <label for="unit-value">Valor patrimonial</label>
+      <p-inputnumber inputId="unit-value" mode="currency" currency="BRL" locale="pt-BR" [min]="0"
+        [ngModel]="d.assetValue" (ngModelChange)="patch({ assetValue: $event })" />
+      <label for="unit-notes">Observações</label>
+      <textarea pTextarea id="unit-notes" rows="3" maxlength="2000" [ngModel]="d.notes" (ngModelChange)="patch({ notes: $event })"></textarea>
+    </div>
+  }
+  <ng-template #footer>
+    @if (draft()?.id) {
+      <p-button label="Excluir" severity="danger" variant="text" [disabled]="saving()" (onClick)="deleteUnit()" class="left" />
+    }
+    <p-button label="Cancelar" severity="secondary" [disabled]="saving()" (onClick)="draft.set(null)" />
+    <p-button label="Salvar" [loading]="saving()" [disabled]="!draft()?.assetTag?.trim()" (onClick)="saveUnit()" />
+  </ng-template>
+</p-dialog>
+
+<p-dialog [header]="'Histórico de ' + (history()?.unit?.assetTag ?? '')" [modal]="true" [visible]="!!history()"
+  (visibleChange)="!$event && history.set(null)" [style]="{ width: '36rem', maxWidth: 'calc(100vw - 2rem)' }">
+  @if (history(); as h) {
+    @if (h.entries === null) {
+      <p-skeleton height="6rem" />
+    } @else if (!h.entries.length) {
+      <p class="empty">Esta unidade ainda não saiu em nenhum contrato.</p>
+    } @else {
+      <ul class="history">
+        @for (e of h.entries; track e.contractId + e.outAt) {
+          <li>
+            <a class="name" [routerLink]="['/contratos', e.contractId]">{{ e.contractNumber }}</a>
+            <span>{{ e.customer }}</span>
+            <small>Saiu {{ e.outAt | date: 'dd/MM/yyyy' }} · {{ e.returnedAt ? 'voltou ' + (e.returnedAt | date: 'dd/MM/yyyy') : 'ainda com o cliente' }}</small>
+          </li>
+        }
+      </ul>
+    }
+  }
+</p-dialog>
