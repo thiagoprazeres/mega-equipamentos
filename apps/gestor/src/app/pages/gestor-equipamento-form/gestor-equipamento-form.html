@@ -1,286 +1,124 @@
-<section class="min-h-[80vh] bg-base-200 px-3 py-8">
-  <div class="mx-auto max-w-6xl space-y-6">
-    <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-      <div class="space-y-3">
-        <a class="btn btn-ghost w-fit" routerLink="/equipamentos">
-          <svg [lucideIcon]="ArrowLeft" class="h-4 w-4"></svg>
-          Equipamentos
-        </a>
-        <div>
-          <p class="text-sm uppercase tracking-[0.2em] text-primary/70">Área gestora</p>
-          <h1 class="text-3xl font-extrabold text-primary md:text-4xl">{{ pageTitle }}</h1>
-          <p class="mt-1 text-sm text-base-content/65">
-            Os dados salvos aqui alimentam o catálogo público.
-          </p>
+<main class="editor">
+  <a routerLink="/equipamentos" class="back"><svg [lucideIcon]="ArrowLeft" class="size-4"></svg> Catálogo</a>
+  <h1>{{ pageTitle }}</h1>
+  <p class="sub">Os dados salvos aqui alimentam o catálogo público.</p>
+
+  @if (errorMessage) { <p-message severity="error">{{ errorMessage }}</p-message> }
+  @if (successMessage) { <p-message severity="success">{{ successMessage }}</p-message> }
+
+  @if (loading) {
+    <p-skeleton height="12rem" /><p-skeleton height="16rem" />
+  } @else if (loadFailed) {
+    <a pButton routerLink="/equipamentos"><span pButtonLabel>Voltar para o catálogo</span></a>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="saveEquipment()" novalidate>
+      <fieldset><legend>Identificação</legend>
+        <div class="fields">
+          <label>Nome comercial *
+            <input pInputText formControlName="nome" (input)="syncSlugFromName()" required /></label>
+          <label>Nome técnico
+            <input pInputText formControlName="nomeTecnico" /></label>
+          <div class="field"><label for="categoryId">Categoria *</label>
+            <p-select inputId="categoryId" formControlName="categoryId" [options]="categoryOptions" optionLabel="label"
+              optionValue="id" [filter]="true" filterBy="label" fluid appendTo="body" /></div>
+          <label>Código interno
+            <input pInputText class="mono" [value]="internalCodePreview()" readonly />
+            <span class="hint">Gerado pela ordem alfabética dentro da categoria.</span></label>
+          <label class="wide">Endereço no site (slug) *
+            <input pInputText formControlName="slug" (input)="markSlugTouched()" required />
+            <span class="hint">Preenchido a partir do nome. Mudar o slug muda o link do equipamento no site.</span></label>
         </div>
-      </div>
-    </div>
-    @if (errorMessage) {
-      <div class="alert alert-error">{{ errorMessage }}</div>
-    }
+      </fieldset>
 
-    @if (successMessage) {
-      <div class="alert alert-success">{{ successMessage }}</div>
-    }
-
-    @if (loading) {
-      <div class="flex justify-center py-16">
-        <span class="loading loading-spinner loading-lg text-primary"></span>
-      </div>
-    } @else if (loadFailed) {
-      <div class="rounded-box border border-base-300 bg-base-100 p-6">
-        <a class="btn btn-primary" routerLink="/equipamentos">Voltar para estoque</a>
-      </div>
-    } @else {
-      <form class="space-y-6 rounded-box border border-base-300 bg-base-100 p-5" [formGroup]="form" (submit)="saveEquipment()">
-        <div class="grid gap-4 md:grid-cols-2">
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold text-base-content/80">Código interno</span>
-            <input class="input input-bordered w-full font-mono" [value]="internalCodePreview()" readonly />
-            <span class="text-xs text-base-content/60">
-              Gerado pela ordem alfabética dentro da categoria.
-            </span>
-          </label>
-
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold text-base-content/80">Nome comercial</span>
-            <input
-              class="input input-bordered w-full"
-              formControlName="nome"
-              (input)="syncSlugFromName()"
-            />
-          </label>
-
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold text-base-content/80">Nome técnico</span>
-            <input class="input input-bordered w-full" formControlName="nomeTecnico" />
-          </label>
-
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold text-base-content/80">Slug</span>
-            <input class="input input-bordered w-full" formControlName="slug" (input)="markSlugTouched()" />
-          </label>
-
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold text-base-content/80">Categoria</span>
-            <select class="select select-bordered w-full" formControlName="categoryId">
-              @for (category of categories; track category.id) {
-                <option [value]="category.id">{{ category.codigo }} - {{ category.nome }}</option>
-              }
-            </select>
-          </label>
-
-          <div class="flex flex-col gap-1.5 md:col-span-2">
-            <span class="text-sm font-semibold text-base-content/80">Imagem</span>
-            <div class="grid gap-3 md:grid-cols-[7rem_minmax(0,1fr)] md:items-start">
-              <div class="flex h-28 w-28 items-center justify-center overflow-hidden rounded-box border border-base-300 bg-base-200">
-                @if (imagePreviewUrl) {
-                  <img class="h-full w-full object-cover" [src]="imagePreviewUrl" alt="" />
-                } @else {
-                  <svg [lucideIcon]="ImageUp" class="h-8 w-8 text-base-content/35"></svg>
-                }
-              </div>
-              <div class="space-y-3">
-                <input
-                  class="input input-bordered w-full"
-                  formControlName="avatar"
-                  placeholder="URL da imagem"
-                  (input)="onAvatarInput()"
-                />
-                <div class="flex flex-wrap items-center gap-2">
-                  <label class="btn btn-outline btn-sm" [class.btn-disabled]="uploadingImage">
-                    <svg [lucideIcon]="ImageUp" class="h-4 w-4"></svg>
-                    Upload
-                    <input
-                      class="sr-only"
-                      type="file"
-                      accept="image/*"
-                      [disabled]="uploadingImage"
-                      (change)="handleImageSelected($event)"
-                    />
-                  </label>
-                  <button
-                    class="btn btn-outline btn-sm"
-                    type="button"
-                    [disabled]="uploadingImage || cameraStarting"
-                    (click)="openCamera()"
-                  >
-                    <svg [lucideIcon]="Camera" class="h-4 w-4"></svg>
-                    Câmera
-                  </button>
-                  @if (uploadingImage) {
-                    <span class="loading loading-spinner loading-sm text-primary"></span>
-                  }
-                </div>
-                @if (cameraOpen) {
-                  <div class="rounded-box border border-base-300 bg-base-200 p-3">
-                    <div class="relative overflow-hidden rounded-box bg-black">
-                      <video
-                        #cameraVideo
-                        class="aspect-video w-full object-cover"
-                        autoplay
-                        muted
-                        playsinline
-                      ></video>
-                      @if (cameraStarting) {
-                        <div class="absolute inset-0 grid place-items-center bg-black/50">
-                          <span class="loading loading-spinner loading-md text-primary"></span>
-                        </div>
-                      }
-                    </div>
-                    @if (cameraErrorMessage) {
-                      <p class="mt-2 text-sm text-error">{{ cameraErrorMessage }}</p>
-                    }
-                    <div class="mt-3 flex flex-wrap gap-2">
-                      <button
-                        class="btn btn-primary btn-sm"
-                        type="button"
-                        [disabled]="cameraStarting || uploadingImage"
-                        (click)="captureCameraPhoto()"
-                      >
-                        <svg [lucideIcon]="Camera" class="h-4 w-4"></svg>
-                        Capturar foto
-                      </button>
-                      <button class="btn btn-ghost btn-sm" type="button" (click)="closeCamera()">
-                        <svg [lucideIcon]="X" class="h-4 w-4"></svg>
-                        Cancelar
-                      </button>
-                    </div>
-                  </div>
-                }
-              </div>
+      <fieldset><legend>Imagem e vídeo</legend>
+        <div class="media">
+          <div class="preview">
+            @if (imagePreviewUrl) { <img [src]="imagePreviewUrl" alt="Foto atual do equipamento" /> }
+            @else { <span>Sem foto</span> }
+          </div>
+          <div class="media-fields">
+            <label>URL da imagem
+              <input pInputText formControlName="avatar" (input)="onAvatarInput()" /></label>
+            <div class="media-actions">
+              <label class="upload" [class.disabled]="uploadingImage">
+                <input class="sr-only" type="file" accept="image/*" [disabled]="uploadingImage"
+                  (change)="handleImageSelected($event)" />
+                <span>Enviar foto</span>
+              </label>
+              <button pButton type="button" size="small" variant="outlined" [disabled]="uploadingImage || cameraStarting"
+                (click)="openCamera()"><span pButtonLabel>Usar câmera</span></button>
+              @if (uploadingImage) { <span class="hint" role="status">Enviando foto…</span> }
             </div>
-          </div>
-
-          <label class="flex flex-col gap-1.5 md:col-span-2">
-            <span class="text-sm font-semibold text-base-content/80">Vídeo</span>
-            <input class="input input-bordered w-full" formControlName="video" />
-          </label>
-        </div>
-
-        <div class="grid gap-4 md:grid-cols-2">
-          <label class="flex flex-col gap-1.5 md:col-span-2">
-            <span class="text-sm font-semibold text-base-content/80">Descrição</span>
-            <textarea class="textarea textarea-bordered h-24 w-full" formControlName="descricao"></textarea>
-          </label>
-
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold text-base-content/80">Aplicação</span>
-            <textarea class="textarea textarea-bordered h-24 w-full" formControlName="aplicacao"></textarea>
-          </label>
-
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold text-base-content/80">Tipo de serviço</span>
-            <textarea class="textarea textarea-bordered h-24 w-full" formControlName="tipoDeServico"></textarea>
-          </label>
-
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold text-base-content/80">Período de locação</span>
-            <input class="input input-bordered w-full" formControlName="periodoDeLocacao" />
-          </label>
-
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold text-base-content/80">Diferenciais</span>
-            <input class="input input-bordered w-full" formControlName="diferenciais" />
-          </label>
-
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold text-base-content/80">Quantidade em estoque</span>
-            <input
-              class="input input-bordered w-full"
-              type="number"
-              inputmode="numeric"
-              min="0"
-              step="1"
-              formControlName="stockQuantity"
-            />
-          </label>
-        </div>
-
-        <section>
-          <h2 class="text-lg font-bold text-primary">Preços</h2>
-          <div class="mt-3 grid gap-4 md:grid-cols-2">
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold text-base-content/80">Diária</span>
-              <input
-                class="input input-bordered w-full"
-                inputmode="decimal"
-                formControlName="dailyPrice"
-                [maskito]="currencyMask"
-              />
-            </label>
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold text-base-content/80">Semanal</span>
-              <input
-                class="input input-bordered w-full"
-                inputmode="decimal"
-                formControlName="weeklyPrice"
-                [maskito]="currencyMask"
-              />
-            </label>
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold text-base-content/80">Quinzenal</span>
-              <input
-                class="input input-bordered w-full"
-                inputmode="decimal"
-                formControlName="fortnightlyPrice"
-                [maskito]="currencyMask"
-              />
-            </label>
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold text-base-content/80">Mensal</span>
-              <input
-                class="input input-bordered w-full"
-                inputmode="decimal"
-                formControlName="monthlyPrice"
-                [maskito]="currencyMask"
-              />
-            </label>
-          </div>
-        </section>
-
-        <section>
-          <h2 class="text-lg font-bold text-primary">Dados comerciais</h2>
-          <div class="mt-3 grid gap-4 md:grid-cols-4">
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold text-base-content/80">Valor do bem</span>
-              <input
-                class="input input-bordered w-full"
-                inputmode="decimal"
-                formControlName="assetValue"
-                [maskito]="currencyMask"
-              />
-            </label>
-
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold text-base-content/80">Total investido</span>
-              <input
-                class="input input-bordered w-full"
-                inputmode="decimal"
-                formControlName="totalInvested"
-                [maskito]="currencyMask"
-              />
-            </label>
-
-            <label class="flex flex-col gap-1.5 md:col-span-2">
-              <span class="text-sm font-semibold text-base-content/80">Observação</span>
-              <textarea class="textarea textarea-bordered h-20 w-full" formControlName="notes"></textarea>
-            </label>
-          </div>
-        </section>
-
-        <div class="flex flex-wrap justify-end gap-2">
-          <a class="btn btn-ghost" routerLink="/equipamentos">Cancelar</a>
-          <button class="btn btn-primary" type="submit" [disabled]="saving || uploadingImage">
-            @if (saving) {
-              <span class="loading loading-spinner loading-sm"></span>
-            } @else {
-              <svg [lucideIcon]="Save" class="h-4 w-4"></svg>
+            @if (cameraOpen) {
+              <div class="camera">
+                <video #cameraVideo autoplay muted playsinline></video>
+                @if (cameraStarting) { <p class="hint" role="status">Abrindo a câmera…</p> }
+                @if (cameraErrorMessage) { <p-message severity="error" size="small">{{ cameraErrorMessage }}</p-message> }
+                <div class="media-actions">
+                  <button pButton type="button" size="small" [disabled]="cameraStarting || uploadingImage"
+                    (click)="captureCameraPhoto()"><span pButtonLabel>Capturar foto</span></button>
+                  <button pButton type="button" size="small" variant="text" severity="secondary"
+                    (click)="closeCamera()"><span pButtonLabel>Cancelar</span></button>
+                </div>
+              </div>
             }
-            Salvar
-          </button>
+            <label>Vídeo
+              <input pInputText formControlName="video" placeholder="Link do vídeo, opcional" /></label>
+          </div>
         </div>
-      </form>
-    }
-  </div>
-</section>
+      </fieldset>
+
+      <fieldset><legend>Texto do site</legend>
+        <div class="fields">
+          <label class="wide">Descrição *
+            <textarea pTextarea rows="3" formControlName="descricao" required></textarea></label>
+          <label>Aplicação *
+            <textarea pTextarea rows="3" formControlName="aplicacao" required></textarea></label>
+          <label>Tipo de serviço *
+            <textarea pTextarea rows="3" formControlName="tipoDeServico" required></textarea></label>
+          <label>Período de locação *
+            <input pInputText formControlName="periodoDeLocacao" required /></label>
+          <label>Diferenciais *
+            <input pInputText formControlName="diferenciais" required /></label>
+        </div>
+      </fieldset>
+
+      <fieldset><legend>Preços de locação</legend>
+        <div class="fields four">
+          @for (price of priceFields; track price.control) {
+            <div class="field"><label [for]="price.control">{{ price.label }}</label>
+              <p-inputnumber [inputId]="price.control" [formControlName]="price.control" mode="currency" currency="BRL"
+                locale="pt-BR" [min]="0" placeholder="Sob consulta" fluid /></div>
+          }
+        </div>
+        <p class="hint">Deixe em branco o período que não é oferecido. Sem nenhum preço, o site mostra "Sob consulta".</p>
+      </fieldset>
+
+      <fieldset><legend>Estoque e patrimônio</legend>
+        <div class="fields four">
+          <div class="field"><label for="stockQuantity">Quantidade em estoque</label>
+            <p-inputnumber inputId="stockQuantity" formControlName="stockQuantity" [min]="0" [useGrouping]="false"
+              [showButtons]="!unitTracked" fluid />
+            @if (unitTracked) {
+              <span class="hint">Controlado por unidade. <a [routerLink]="['/equipamentos/unidades']"
+                [queryParams]="{ equipamento: editingEquipment?.id }">Ajuste nas Unidades</a>.</span>
+            }
+          </div>
+          <div class="field"><label for="assetValue">Valor do bem</label>
+            <p-inputnumber inputId="assetValue" formControlName="assetValue" mode="currency" currency="BRL" locale="pt-BR"
+              [min]="0" fluid /></div>
+          <div class="field"><label for="totalInvested">Total investido</label>
+            <p-inputnumber inputId="totalInvested" formControlName="totalInvested" mode="currency" currency="BRL"
+              locale="pt-BR" [min]="0" fluid /></div>
+          <label class="wide">Observação interna
+            <textarea pTextarea rows="2" formControlName="notes"></textarea></label>
+        </div>
+      </fieldset>
+
+      <footer>
+        <a pButton variant="text" severity="secondary" routerLink="/equipamentos"><span pButtonLabel>Cancelar</span></a>
+        <button pButton type="submit" [loading]="saving" [disabled]="uploadingImage"><span pButtonLabel>Salvar</span></button>
+      </footer>
+    </form>
+  }
+</main>
