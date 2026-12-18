@@ -1,0 +1,33 @@
+.editor { display: grid; gap: 1rem; max-width: 64rem; margin: auto; padding: 1.5rem 1.25rem 2rem; color: #0f172a; }
+.back { display: flex; align-items: center; gap: .5rem; width: fit-content; color: #004aad; font-weight: 600; }
+h1 { font-size: 1.75rem; font-weight: 800; overflow-wrap: anywhere; }
+.sub { color: #475569; font-size: .9375rem; margin-top: -.5rem; }
+form { display: grid; gap: 1.5rem; }
+fieldset { border: 0; border-bottom: 1px solid #e2e8f0; padding: 0 0 1.5rem; margin: 0; min-width: 0; }
+legend { font-weight: 700; font-size: 1.125rem; margin-bottom: 1rem; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.5rem; align-items: start; }
+.fields.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+label, .field { display: grid; gap: .35rem; min-width: 0; font-size: .875rem; font-weight: 600; color: #334155; }
+.wide { grid-column: 1 / -1; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.hint { font-size: .8125rem; font-weight: 400; color: #64748b; }
+.hint a { color: #004aad; font-weight: 600; }
+fieldset > .hint { margin-top: .75rem; }
+.media { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.preview { width: 8rem; height: 8rem; border-radius: .75rem; border: 1px solid #e2e8f0; background: #f8fafc; overflow: hidden;
+  display: grid; place-items: center; color: #64748b; font-size: .8125rem; }
+.preview img { width: 100%; height: 100%; object-fit: cover; }
+.media-fields { display: grid; gap: .75rem; }
+.media-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.upload { display: inline-flex; align-items: center; padding: .25rem .625rem; font-size: .875rem; border: 1px solid #004aad; border-radius: .5rem;
+  color: #004aad; font-weight: 600; cursor: pointer; }
+.upload:focus-within { outline: 2px solid #004aad; outline-offset: 2px; }
+.upload.disabled { opacity: .6; cursor: not-allowed; }
+.camera { display: grid; gap: .5rem; padding: .75rem; border: 1px solid #e2e8f0; border-radius: .75rem; background: #f8fafc; }
+.camera video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .5rem; background: #000; }
+footer { display: flex; justify-content: flex-end; gap: .5rem; }
+@media (max-width: 48rem) { .fields.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 40rem) {
+  .fields, .fields.four { grid-template-columns: minmax(0, 1fr); }
+  .media { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import {
   ChangeDetectorRef,
   Component,
@@ -10,28 +9,18 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { MaskitoDirective } from '@maskito/angular';
-import { maskitoUpdateElement, type MaskitoElement, type MaskitoOptions } from '@maskito/core';
-import { maskitoEventHandler } from '@maskito/kit';
-import {
-  LucideArrowLeft as ArrowLeft,
-  LucideCamera as Camera,
-  LucideImageUp as ImageUp,
-  LucideLogOut as LogOut,
-  LucideSave as Save,
-  LucideX as X,
-  LucideDynamicIcon,
-} from "@lucide/angular";
+import { LucideArrowLeft as ArrowLeft, LucideDynamicIcon } from '@lucide/angular';
+import { ButtonModule } from 'primeng/button';
+import { InputNumber } from 'primeng/inputnumber';
+import { InputText } from 'primeng/inputtext';
+import { Message } from 'primeng/message';
+import { Select } from 'primeng/select';
+import { Skeleton } from 'primeng/skeleton';
+import { Textarea } from 'primeng/textarea';
 
 import type { Equipamento } from '../../../../../../packages/catalogo/equipamento';
 import type { EquipamentoCategoria } from '../../../../../../packages/catalogo/equipamento-categoria';
-import { AuthService } from '../../services/auth.service';
 import { CatalogService, EquipmentEditorInput } from '../../services/catalog.service';
-import {
-  centsToDecimalInput,
-  digitsToCurrencyInput,
-  parseCurrencyToCents,
-} from '../../../../../../packages/catalogo/prices';
 
 const CATALOG_FORM_LOAD_TIMEOUT_MS = 6500;
 const MAX_EQUIPMENT_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -42,65 +31,51 @@ const ACCEPTED_EQUIPMENT_IMAGE_TYPES = new Set([
   'image/heic',
   'image/heif',
 ]);
-const EMPTY_PRICE_INPUT = centsToDecimalInput(0);
-const formattingCurrencyElements = new WeakSet<MaskitoElement>();
-const CURRENCY_CENTS_MASK: MaskitoOptions = {
-  mask: /^.*$/,
-  plugins: [
-    maskitoEventHandler('input', normalizeCurrencyCentsInput),
-    maskitoEventHandler('blur', normalizeCurrencyCentsInput),
-    maskitoEventHandler('focus', normalizeCurrencyCentsInput),
-  ],
-};
 
-function normalizeCurrencyCentsInput(element: MaskitoElement): void {
-  if (formattingCurrencyElements.has(element)) {
-    return;
-  }
+/** Campos de preço em reais, na ordem do formulário. */
+export const PRICE_FIELDS = [
+  { control: 'dailyPrice', key: 'dailyPriceCents', label: 'Diária' },
+  { control: 'weeklyPrice', key: 'weeklyPriceCents', label: 'Semanal' },
+  { control: 'fortnightlyPrice', key: 'fortnightlyPriceCents', label: 'Quinzenal' },
+  { control: 'monthlyPrice', key: 'monthlyPriceCents', label: 'Mensal' },
+] as const;
 
-  const formatted = digitsToCurrencyInput(element.value);
+/** Centavos do banco para o valor em reais do campo; zero vira campo vazio. */
+export function centsToReais(cents: number | null | undefined): number | null {
+  return cents ? cents / 100 : null;
+}
 
-  if (element.value === formatted) {
-    return;
-  }
-
-  formattingCurrencyElements.add(element);
-
-  try {
-    maskitoUpdateElement(element, {
-      value: formatted,
-      selection: [formatted.length, formatted.length],
-    });
-  } finally {
-    formattingCurrencyElements.delete(element);
-  }
+/** Valor em reais do campo para centavos inteiros. */
+export function reaisToCents(value: number | null | undefined): number {
+  return value && value > 0 ? Math.round(value * 100) : 0;
 }
 
 @Component({
   selector: 'app-gestor-equipamento-form',
-  standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     RouterLink,
     LucideDynamicIcon,
-    MaskitoDirective,
+    ButtonModule,
+    InputNumber,
+    InputText,
+    Message,
+    Select,
+    Skeleton,
+    Textarea,
   ],
   templateUrl: './gestor-equipamento-form.html',
+  styleUrl: './gestor-equipamento-form.css',
 })
 export class GestorEquipamentoFormPage implements OnInit, OnDestroy {
   private readonly formBuilder = inject(FormBuilder);
   @ViewChild('cameraVideo') private cameraVideo?: ElementRef<HTMLVideoElement>;
 
   protected readonly ArrowLeft = ArrowLeft;
-  protected readonly Camera = Camera;
-  protected readonly ImageUp = ImageUp;
-  protected readonly LogOut = LogOut;
-  protected readonly Save = Save;
-  protected readonly X = X;
-  protected readonly currencyMask: MaskitoOptions = CURRENCY_CENTS_MASK;
+  protected readonly priceFields = PRICE_FIELDS;
 
   protected categories: EquipamentoCategoria[] = [];
+  protected categoryOptions: { id: number; label: string }[] = [];
   protected equipments: Equipamento[] = [];
   protected loading = true;
   protected loadFailed = false;
@@ -129,18 +104,17 @@ export class GestorEquipamentoFormPage implements OnInit, OnDestroy {
     tipoDeServico: ['', Validators.required],
     periodoDeLocacao: ['Diária, Semanal, Quinzenal e Mensal.', Validators.required],
     diferenciais: ['', Validators.required],
-    assetValue: [EMPTY_PRICE_INPUT],
-    totalInvested: [EMPTY_PRICE_INPUT],
+    assetValue: [null as number | null],
+    totalInvested: [null as number | null],
     notes: [''],
     stockQuantity: [0, [Validators.required, Validators.min(0)]],
-    dailyPrice: [EMPTY_PRICE_INPUT],
-    weeklyPrice: [EMPTY_PRICE_INPUT],
-    fortnightlyPrice: [EMPTY_PRICE_INPUT],
-    monthlyPrice: [EMPTY_PRICE_INPUT],
+    dailyPrice: [null as number | null],
+    weeklyPrice: [null as number | null],
+    fortnightlyPrice: [null as number | null],
+    monthlyPrice: [null as number | null],
   });
 
   constructor(
-    private readonly authService: AuthService,
     private readonly catalogService: CatalogService,
     private readonly changeDetector: ChangeDetectorRef,
     private readonly route: ActivatedRoute,
@@ -155,6 +129,11 @@ export class GestorEquipamentoFormPage implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.closeCamera();
+  }
+
+  /** Modelo controlado por unidade: o estoque vem das unidades cadastradas. */
+  protected get unitTracked(): boolean {
+    return this.editingEquipment?.tracking === 'unit';
   }
 
   protected get pageTitle(): string {
@@ -328,8 +307,13 @@ export class GestorEquipamentoFormPage implements OnInit, OnDestroy {
   }
 
   protected async saveEquipment() {
-    if (this.form.invalid || this.saving) {
+    if (this.saving) {
+      return;
+    }
+
+    if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.errorMessage = 'Preencha os campos marcados como obrigatórios.';
       return;
     }
 
@@ -358,17 +342,17 @@ export class GestorEquipamentoFormPage implements OnInit, OnDestroy {
         periodoDeLocacao: value.periodoDeLocacao,
         diferenciais: value.diferenciais,
         codigo: this.previewEquipmentCode(),
-        assetValueCents: parseCurrencyToCents(value.assetValue),
-        totalInvestedCents: parseCurrencyToCents(value.totalInvested),
+        assetValueCents: reaisToCents(value.assetValue),
+        totalInvestedCents: reaisToCents(value.totalInvested),
         notes: value.notes,
         stockQuantity: Number(value.stockQuantity),
         status: this.editingEquipment?.status ?? 'active',
         sortOrder: this.editingEquipment?.sortOrder ?? this.equipments.length + 1,
         precos: {
-          dailyPriceCents: parseCurrencyToCents(value.dailyPrice),
-          weeklyPriceCents: parseCurrencyToCents(value.weeklyPrice),
-          fortnightlyPriceCents: parseCurrencyToCents(value.fortnightlyPrice),
-          monthlyPriceCents: parseCurrencyToCents(value.monthlyPrice),
+          dailyPriceCents: reaisToCents(value.dailyPrice),
+          weeklyPriceCents: reaisToCents(value.weeklyPrice),
+          fortnightlyPriceCents: reaisToCents(value.fortnightlyPrice),
+          monthlyPriceCents: reaisToCents(value.monthlyPrice),
           currency: 'BRL',
         },
       };
@@ -387,11 +371,6 @@ export class GestorEquipamentoFormPage implements OnInit, OnDestroy {
     }
   }
 
-  protected async signOut() {
-    await this.authService.signOut();
-    void this.router.navigateByUrl('/login');
-  }
-
   private async loadPageData() {
     this.loading = true;
     this.loadFailed = false;
@@ -406,6 +385,7 @@ export class GestorEquipamentoFormPage implements OnInit, OnDestroy {
         CATALOG_FORM_LOAD_TIMEOUT_MS
       );
 
+      this.setCategoryOptions();
       const editingId = this.editingEquipmentId();
 
       if (editingId) {
@@ -425,6 +405,7 @@ export class GestorEquipamentoFormPage implements OnInit, OnDestroy {
       console.error('equipment form load failed', error);
       this.categories = this.catalogService.getLocalCategories({ includeArchived: true });
       this.equipments = this.catalogService.getLocalEquipments({ includeArchived: true });
+      this.setCategoryOptions();
 
       const editingId = this.editingEquipmentId();
 
@@ -448,6 +429,13 @@ export class GestorEquipamentoFormPage implements OnInit, OnDestroy {
     }
   }
 
+  private setCategoryOptions() {
+    this.categoryOptions = this.categories.map((category) => ({
+      id: category.id,
+      label: `${category.codigo} - ${category.nome}`,
+    }));
+  }
+
   private editingEquipmentId(): number | null {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     return Number.isFinite(id) && id > 0 ? id : null;
@@ -455,6 +443,7 @@ export class GestorEquipamentoFormPage implements OnInit, OnDestroy {
 
   private populateCreateForm() {
     this.editingEquipment = null;
+    this.form.controls.stockQuantity.enable();
     this.slugTouched = false;
     this.imagePreviewUrl = '';
     this.form.reset({
@@ -470,14 +459,14 @@ export class GestorEquipamentoFormPage implements OnInit, OnDestroy {
       tipoDeServico: '',
       periodoDeLocacao: 'Diária, Semanal, Quinzenal e Mensal.',
       diferenciais: '',
-      assetValue: EMPTY_PRICE_INPUT,
-      totalInvested: EMPTY_PRICE_INPUT,
+      assetValue: null,
+      totalInvested: null,
       notes: '',
       stockQuantity: 0,
-      dailyPrice: EMPTY_PRICE_INPUT,
-      weeklyPrice: EMPTY_PRICE_INPUT,
-      fortnightlyPrice: EMPTY_PRICE_INPUT,
-      monthlyPrice: EMPTY_PRICE_INPUT,
+      dailyPrice: null,
+      weeklyPrice: null,
+      fortnightlyPrice: null,
+      monthlyPrice: null,
     });
   }
 
@@ -499,15 +488,21 @@ export class GestorEquipamentoFormPage implements OnInit, OnDestroy {
       tipoDeServico: equipment.tipoDeServico,
       periodoDeLocacao: equipment.periodoDeLocacao,
       diferenciais: equipment.diferenciais,
-      assetValue: centsToDecimalInput(equipment.assetValueCents ?? 0),
-      totalInvested: centsToDecimalInput(equipment.totalInvestedCents ?? 0),
+      assetValue: centsToReais(equipment.assetValueCents),
+      totalInvested: centsToReais(equipment.totalInvestedCents),
       notes: equipment.notes ?? '',
       stockQuantity: equipment.stockQuantity ?? 0,
-      dailyPrice: centsToDecimalInput(prices?.dailyPriceCents ?? 0),
-      weeklyPrice: centsToDecimalInput(prices?.weeklyPriceCents ?? 0),
-      fortnightlyPrice: centsToDecimalInput(prices?.fortnightlyPriceCents ?? 0),
-      monthlyPrice: centsToDecimalInput(prices?.monthlyPriceCents ?? 0),
+      dailyPrice: centsToReais(prices?.dailyPriceCents),
+      weeklyPrice: centsToReais(prices?.weeklyPriceCents),
+      fortnightlyPrice: centsToReais(prices?.fortnightlyPriceCents),
+      monthlyPrice: centsToReais(prices?.monthlyPriceCents),
     });
+
+    if (this.unitTracked) {
+      this.form.controls.stockQuantity.disable();
+    } else {
+      this.form.controls.stockQuantity.enable();
+    }
   }
 
   private async uploadEquipmentImageFile(file: File) {
