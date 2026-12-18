@@ -23,8 +23,8 @@
   @if (selected.length) {
     <div class="bulk" role="region" aria-label="Ações em lote">
       <span>{{ selected.length }} selecionado(s)</span>
-      <button pButton size="small" type="button" (click)="ask('returned', selected)"><span pButtonLabel>Marcar como coletados</span></button>
-      <button pButton size="small" type="button" severity="secondary" variant="outlined" (click)="ask('renewed', selected)"><span pButtonLabel>Marcar como renovados</span></button>
+      <button pButton size="small" type="button" [disabled]="!canAct()" (click)="ask('returned', selected)"><span pButtonLabel>Marcar como coletados</span></button>
+      <button pButton size="small" type="button" severity="secondary" variant="outlined" [disabled]="!canAct()" (click)="ask('renewed', selected)"><span pButtonLabel>Marcar como renovados</span></button>
       <button pButton size="small" type="button" variant="text" severity="secondary" (click)="selected = []"><span pButtonLabel>Limpar</span></button>
     </div>
   }
@@ -45,12 +45,13 @@
       <tr>
         <td><p-table-checkbox [value]="r" /></td>
         <td class="who">
-          @if (r.customerId) { <a [routerLink]="['/clientes', r.customerId]">{{ r.customer || 'Cliente' }}</a> }
+          @if (r.customerId && access.can('customers.read')) { <a [routerLink]="['/clientes', r.customerId]">{{ r.customer || 'Cliente' }}</a> }
           @else { <strong>{{ r.customer || 'Cliente' }}</strong> }
           <small>{{ r.address || r.phone || '' }}</small>
         </td>
         <td class="what">
-          <a [routerLink]="['/contratos', r.id]">Contrato {{ r.number }}</a> · {{ r.totalCents / 100 | currency:'BRL' }}
+          @if (access.can('contracts.read')) { <a [routerLink]="['/contratos', r.id]">Contrato {{ r.number }}</a> } @else { <span>Contrato {{ r.number }}</span> }
+          @if (r.totalCents !== null) { · {{ r.totalCents / 100 | currency:'BRL' }} }
           <small [title]="r.items">{{ r.items || 'Sem itens' }}</small>
         </td>
         <td>
@@ -66,9 +67,9 @@
             @if (whatsapp(r.phone); as url) {
               <a pButton size="small" variant="text" [href]="url" target="_blank" rel="noopener" [attr.aria-label]="'WhatsApp de ' + r.customer"><span pButtonLabel>WhatsApp</span></a>
             }
-            <button pButton size="small" type="button" variant="outlined" (click)="ask('returned', [r])"
+            <button pButton size="small" type="button" variant="outlined" [disabled]="!canAct()" (click)="ask('returned', [r])"
               [attr.aria-label]="'Coletado: contrato ' + r.number"><span pButtonLabel>Coletado</span></button>
-            <button pButton size="small" type="button" variant="text" severity="secondary" (click)="ask('renewed', [r])"
+            <button pButton size="small" type="button" variant="text" severity="secondary" [disabled]="!canAct()" (click)="ask('renewed', [r])"
               [attr.aria-label]="'Renovado: contrato ' + r.number"><span pButtonLabel>Renovado</span></button>
           </div>
         </td>

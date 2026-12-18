@@ -48,6 +48,7 @@ export const routes: Routes = [
   {
     path: 'equipamentos/disponibilidade',
     canActivate: [gestorAuthGuard],
+    data: allow('catalog.read'),
     loadComponent: () => import('./pages/gestor-disponibilidade/gestor-disponibilidade').then(m => m.GestorDisponibilidadePage),
     title: 'Disponibilidade | Área Gestora Mega Equipamentos',
   },
@@ -180,12 +181,14 @@ export const routes: Routes = [
   {
     path: 'logistica',
     canActivate: [gestorAuthGuard],
+    data: allow('logistics.read'),
     loadComponent: () => import('./pages/gestor-hoje/gestor-hoje').then(m => m.GestorHojePage),
     title: 'Logística | Área Gestora Mega Equipamentos',
   },
   {
     path: 'contratos/devolucoes-atrasadas',
     canActivate: [gestorAuthGuard],
+    data: allow('logistics.read'),
     loadComponent: () => import('./pages/gestor-devolucoes/gestor-devolucoes').then(m => m.GestorDevolucoesPage),
     title: 'Devoluções atrasadas | Área Gestora Mega Equipamentos',
   },

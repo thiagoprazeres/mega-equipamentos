@@ -12,8 +12,15 @@ describe('permissões do Gestor', () => {
     expect(roleCan('vendedor', 'leads.write')).toBeTrue();
     expect(roleCan('vendedor', 'finance.read')).toBeFalse();
     expect(roleCan('vendedor', 'staff.write')).toBeFalse();
-    expect(roleCan('operador', 'catalog.write')).toBeTrue();
+    expect(roleCan('operador', 'logistics.write')).toBeTrue();
+    expect(roleCan('operador', 'catalog.read')).toBeTrue();
+    expect(roleCan('operador', 'catalog.write')).toBeFalse();
+    expect(roleCan('operador', 'contracts.read')).toBeFalse();
+    expect(roleCan('operador', 'customers.read')).toBeFalse();
     expect(roleCan('operador', 'leads.read')).toBeFalse();
+    expect(roleCan('financeiro', 'logistics.read')).toBeTrue();
+    expect(roleCan('financeiro', 'logistics.write')).toBeFalse();
+    expect(roleCan('vendedor', 'logistics.write')).toBeTrue();
     expect(roleCan('operador', 'finance.read')).toBeFalse();
     expect(roleCan('financeiro', 'finance.write')).toBeTrue();
     expect(roleCan('financeiro', 'contracts.write')).toBeFalse();
@@ -33,11 +40,20 @@ describe('permissões do Gestor', () => {
     expect(permissionForRequest('financial-transactions', 'GET')).toBe('finance.read');
     expect(permissionForRequest('receivables', 'POST')).toBe('finance.write');
     expect(permissionForRequest('desconhecido', 'GET')).toBeNull();
+    expect(permissionForRequest('today', 'GET')).toBe('logistics.read');
+  });
+
+  it('trata entrega, coleta e devoluções atrasadas como Logística', () => {
+    expect(permissionForRequest('rental-contracts', 'POST', '12', 'delivered')).toBe('logistics.write');
+    expect(permissionForRequest('rental-contracts', 'GET', 'late')).toBe('logistics.read');
+    expect(permissionForRequest('rental-contracts', 'POST', 'late', 'resolve')).toBe('logistics.write');
+    expect(permissionForRequest('rental-contracts', 'GET', '12')).toBe('contracts.read');
+    expect(permissionForRequest('rental-contracts', 'POST', '12', 'units')).toBe('contracts.write');
   });
 
   it('define a rota inicial de cada papel', () => {
     expect(homeRouteForRole('vendedor')).toBe('/leads');
-    expect(homeRouteForRole('operador')).toBe('/contratos');
+    expect(homeRouteForRole('operador')).toBe('/logistica');
     expect(homeRouteForRole('financeiro')).toBe('/');
     expect(homeRouteForRole('admin')).toBe('/');
   });

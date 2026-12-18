@@ -11,6 +11,8 @@ export const GESTOR_PERMISSIONS = [
   'quotes.write',
   'contracts.read',
   'contracts.write',
+  'logistics.read',
+  'logistics.write',
   'finance.read',
   'finance.write',
   'staff.read',
@@ -39,18 +41,21 @@ export const ROLE_PERMISSIONS: Record<GestorRole, readonly GestorPermission[]> =
     'quotes.write',
     'contracts.read',
     'contracts.write',
+    'logistics.read',
+    'logistics.write',
   ],
+  // O operador trabalha pela Logística (entregas e coletas), sem contrato,
+  // cliente ou valores.
   operador: [
     ...BASE_READ_PERMISSIONS,
-    'catalog.write',
-    'customers.read',
-    'contracts.read',
-    'contracts.write',
+    'logistics.read',
+    'logistics.write',
   ],
   financeiro: [
     ...BASE_READ_PERMISSIONS,
     'customers.read',
     'contracts.read',
+    'logistics.read',
     'finance.read',
     'finance.write',
   ],
@@ -69,7 +74,11 @@ const RESOURCE_PERMISSIONS: Record<string, { read: GestorPermission; write: Gest
   'financial-transactions': { read: 'finance.read', write: 'finance.write' },
   receivables: { read: 'finance.read', write: 'finance.write' },
   'financial-categories': { read: 'finance.read', write: 'finance.write' },
+  today: { read: 'logistics.read', write: 'logistics.write' },
 };
+
+/** Ações de contrato que são da Logística: confirmar entrega, coleta e renovação. */
+const LOGISTICS_CONTRACT_ACTIONS = new Set(['late', 'late/resolve', ':id/delivered']);
 
 export function permissionsForRole(role: GestorRole): readonly GestorPermission[] {
   return ROLE_PERMISSIONS[role] ?? [];
@@ -81,15 +90,26 @@ export function roleCan(role: GestorRole, permission: GestorPermission): boolean
 
 export function permissionForRequest(
   resource: string,
-  httpMethod: string
+  httpMethod: string,
+  id?: string,
+  action?: string
 ): GestorPermission | null {
+  const read = httpMethod === 'GET' || httpMethod === 'HEAD';
+
+  if (resource === 'rental-contracts' && id) {
+    const key = /^\d+$/.test(id) ? ':id' : id;
+    if (LOGISTICS_CONTRACT_ACTIONS.has(action ? `${key}/${action}` : key)) {
+      return read ? 'logistics.read' : 'logistics.write';
+    }
+  }
+
   const permissions = RESOURCE_PERMISSIONS[resource];
 
   if (!permissions) {
     return null;
   }
 
-  return httpMethod === 'GET' || httpMethod === 'HEAD' ? permissions.read : permissions.write;
+  return read ? permissions.read : permissions.write;
 }
 
 export function homeRouteForRole(role: GestorRole): string {
@@ -97,7 +117,7 @@ export function homeRouteForRole(role: GestorRole): string {
     case 'vendedor':
       return '/leads';
     case 'operador':
-      return '/contratos';
+      return '/logistica';
     case 'financeiro':
     case 'admin':
       return '/';

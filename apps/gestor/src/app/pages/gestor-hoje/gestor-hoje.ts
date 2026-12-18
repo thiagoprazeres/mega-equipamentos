@@ -52,6 +52,8 @@ export class GestorHojePage implements OnInit {
   private readonly router = inject(Router);
   protected readonly whatsapp = whatsappLink;
   protected readonly access = inject(StaffAccessService);
+  /** Quem só consulta a Logística (financeiro) não confirma entrega nem coleta. */
+  protected readonly canAct = computed(() => this.access.can('logistics.write'));
   protected readonly methodLabel = methodLabel;
   protected readonly settling = signal<DayReceivable | null>(null);
 
