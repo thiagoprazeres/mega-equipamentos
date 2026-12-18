@@ -1,6 +1,6 @@
 {
   "name": "mega-gestor-rental",
-  "version": "0.2.84",
+  "version": "0.2.85",
   "scripts": {
     "start": "npm run build && wrangler pages dev",
     "preview:local": "node scripts/preview.mjs",
