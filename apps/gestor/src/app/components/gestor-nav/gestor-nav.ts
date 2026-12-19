@@ -3,22 +3,14 @@ import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Badge } from 'primeng/badge';
 import { Tooltip } from 'primeng/tooltip';
-import { LucideDynamicIcon, LucideBanknote, LucideChevronDown, LucideClipboardList,
-  LucideFileText, LucideTruck, LucideHandCoins, LucideLayoutDashboard, LucidePackage, LucideSettings,
-  LucideMessagesSquare, LucideUsersRound, LucideReceipt, LucideTags, LucideList,
-  LucideListChecks, LucidePanelLeftClose, LucideExternalLink, type LucideIcon } from '@lucide/angular';
+import { LucideDynamicIcon, LucideChevronDown, LucidePanelLeftClose, LucideExternalLink } from '@lucide/angular';
 import { AuthService } from '../../services/auth.service';
 import { LeadAttentionCount, ReviewCount } from '../../services/review-count';
 import { StaffAccessService } from '../../services/staff-access.service';
-import type { GestorPermission } from '../../../gestor-permissions';
+import { navMenuForRole, type NavGroup } from './nav-menu';
 
 declare const MEGA_VERSION: string;
 
-interface NavLink { label: string; path: string; icon: LucideIcon; permission: GestorPermission; exact?: boolean }
-interface NavGroup { label: string; links: NavLink[] }
-
-const link = (label: string, path: string, icon: LucideIcon, permission: GestorPermission, exact = false): NavLink =>
-  ({ label, path, icon, permission, exact });
 const STORAGE = 'mega.nav.closed';
 
 @Component({
@@ -38,10 +30,17 @@ const STORAGE = 'mega.nav.closed';
       </button>
 
       <div class="scroll">
-        @if (canSeeDashboard()) {
+        @if (menu().home; as home) {
           <ng-container *ngTemplateOutlet="entry; context: { $implicit: home }" />
         }
         @for (group of groups(); track group.label) {
+          @if (!group.label) {
+            <ul>
+              @for (item of group.links; track item.path) {
+                <li><ng-container *ngTemplateOutlet="entry; context: { $implicit: item }" /></li>
+              }
+            </ul>
+          } @else {
           <section>
             <button type="button" class="heading" [attr.aria-expanded]="isOpen(group)" (click)="toggleGroup(group)">
               <span class="nav-text">{{ group.label }}</span>
@@ -55,6 +54,7 @@ const STORAGE = 'mega.nav.closed';
               </ul>
             }
           </section>
+          }
         }
       </div>
 
@@ -112,22 +112,9 @@ export class GestorNavComponent {
     return ((parts[0]?.[0] ?? '?') + (parts.length > 1 && !name.includes('@') ? parts[parts.length - 1][0] : '')).toUpperCase();
   });
   protected readonly version = typeof MEGA_VERSION === 'string' ? 'v' + MEGA_VERSION : '';
-  protected readonly home = link('Dashboard', '/', LucideLayoutDashboard, 'finance.read', true);
-  private readonly allGroups: NavGroup[] = [
-    { label: 'Comercial', links: [link('Atendimentos', '/atendimentos', LucideMessagesSquare, 'leads.read'), link('Clientes', '/clientes', LucideUsersRound, 'customers.read'),
-      link('Orçamentos', '/orcamentos', LucideClipboardList, 'quotes.read')] },
-    { label: 'Operacional', links: [link('Logística', '/logistica', LucideTruck, 'contracts.read'), link('Contratos', '/contratos', LucideFileText, 'contracts.read', true), link('Equipamentos', '/equipamentos', LucidePackage, 'catalog.read')] },
-    { label: 'Financeiro', links: [link('Visão geral', '/financeiro', LucideBanknote, 'finance.read', true),
-      link('Contas a receber', '/financeiro/contas-a-receber', LucideHandCoins, 'finance.read'),
-      link('Contas a pagar', '/financeiro/contas-a-pagar', LucideReceipt, 'finance.read'), link('Lançamentos', '/financeiro/lancamentos', LucideList, 'finance.read'),
-      link('Categorias', '/financeiro/categorias', LucideTags, 'finance.read'), link('Conciliação', '/recebimentos', LucideListChecks, 'finance.read')] },
-    { label: 'Administração', links: [link('Usuários', '/usuarios', LucideUsersRound, 'staff.read'), link('Configurações', '/configuracoes', LucideSettings, 'company.write')] }
-  ];
   protected readonly access = inject(StaffAccessService);
-  protected readonly groups = computed(() => this.allGroups
-    .map(group => ({ ...group, links: group.links.filter(item => this.access.can(item.permission)) }))
-    .filter(group => group.links.length > 0));
-  protected readonly canSeeDashboard = computed(() => this.access.can('finance.read'));
+  protected readonly menu = computed(() => navMenuForRole(this.access.role()));
+  protected readonly groups = computed(() => this.menu().groups);
   private readonly closedGroups = signal<string[]>(readClosed());
 
   constructor() {
@@ -144,11 +131,13 @@ export class GestorNavComponent {
   }
 
   protected isOpen(group: NavGroup): boolean {
-    return !this.closedGroups().includes(group.label);
+    return !group.label || !this.closedGroups().includes(group.label);
   }
 
   protected toggleGroup(group: NavGroup): void {
-    this.closedGroups.update(list => list.includes(group.label) ? list.filter(l => l !== group.label) : [...list, group.label]);
+    const label = group.label;
+    if (!label) return;
+    this.closedGroups.update(list => list.includes(label) ? list.filter(l => l !== label) : [...list, label]);
     try { localStorage.setItem(STORAGE, JSON.stringify(this.closedGroups())); } catch {}
   }
 }

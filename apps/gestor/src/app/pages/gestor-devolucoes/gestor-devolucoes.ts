@@ -12,12 +12,14 @@ import { Tag } from 'primeng/tag';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { Tooltip } from 'primeng/tooltip';
 import { GestorApiService } from '../../services/gestor-api.service';
+import { StaffAccessService } from '../../services/staff-access.service';
 import { whatsappLink } from '../gestor-leads/lead-attention';
 import { matchesSearchQuery } from '../../utils/search';
 
 export interface LateReturn {
   id: number; number: string; customerId: number | null; customer: string; endDate: string; daysLate: number;
-  totalCents: number; phone: string | null; address: string; items: string; laterContract: string | null;
+  /** Nulo quando o perfil não pode ver o financeiro. */
+  totalCents: number | null; phone: string | null; address: string; items: string; laterContract: string | null;
 }
 type Age = 'todos' | 'semana' | 'mes' | 'trimestre' | 'antigos';
 type Outcome = 'returned' | 'renewed';
@@ -41,6 +43,8 @@ const AGES: { value: Age; label: string; min: number; max: number }[] = [
 export class GestorDevolucoesPage implements OnInit {
   private readonly api = inject(GestorApiService);
   protected readonly whatsapp = whatsappLink;
+  protected readonly access = inject(StaffAccessService);
+  protected readonly canAct = computed(() => this.access.can('logistics.write'));
 
   protected readonly rows = signal<LateReturn[]>([]);
   protected readonly loading = signal(true);

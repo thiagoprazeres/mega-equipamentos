@@ -134,7 +134,7 @@ export const handler = async (event: HandlerEvent): Promise<ResponseShape> => {
       );
     }
 
-    const permission = permissionForRequest(resource, event.httpMethod);
+    const permission = permissionForRequest(resource, event.httpMethod, id, action);
     if (permission) requirePermission(actor, permission);
 
     switch (resource) {
@@ -166,7 +166,7 @@ export const handler = async (event: HandlerEvent): Promise<ResponseShape> => {
         if (id) throw httpError(404, 'Recurso não encontrado.');
         return await requireMethod(event, 'GET', listReceivables);
       case 'today':
-        return await requireMethod(event, 'GET', async () => json(await operationsToday(event)));
+        return await requireMethod(event, 'GET', async () => json(await operationsToday(event, actor.role)));
       case 'dashboard':
         return await requireMethod(event, 'GET', dashboardSummary);
       case 'financial-categories':
@@ -434,7 +434,7 @@ async function handleCompanyProfile(event: HandlerEvent) {
 }
 
 async function handleRentalContracts(event: HandlerEvent, id?: string, action?: string, canReadFinance = false) {
-  if (id === 'late' && !action && event.httpMethod === 'GET') return json(await listLateReturns());
+  if (id === 'late' && !action && event.httpMethod === 'GET') return json(await listLateReturns(canReadFinance));
   if (id === 'late' && action === 'resolve' && event.httpMethod === 'POST') return json(await resolveLateReturns(await readJson(event)));
   if (id && action === 'units' && event.httpMethod === 'GET') return json(await contractUnits(Number(id)));
   if (id && action === 'units' && event.httpMethod === 'POST') return json(await assignContractUnits(Number(id), await readJson(event)));
@@ -1684,8 +1684,20 @@ async function markDelivered(id: number, input: Record<string, unknown>) {
   return { deliveredAt: rows[0]['deliveredAt'] ? String(rows[0]['deliveredAt']) : null, status: String(rows[0]['status']) };
 }
 
-/** Tudo o que a operação precisa fazer num dia: entregas, coletas, cobranças e retornos. */
-async function operationsToday(event: HandlerEvent) {
+/** Itens do contrato com as unidades (patrimônio) indicadas, ex.: "2× Betoneira (B-01, B-02)". */
+const contractItemsWithUnits = sql`(select string_agg(i.quantity || '× ' || i.equipment_name || coalesce(' (' || (
+    select string_agg(u.asset_tag, ', ' order by u.asset_tag)
+    from public.rental_contract_item_units iu join public.equipment_units u on u.id = iu.unit_id
+    where iu.contract_item_id = i.id) || ')', ''), ', ' order by i.id)
+  from public.rental_contract_items i where i.contract_id = c.id)`;
+
+/**
+ * Tudo o que a operação precisa fazer num dia: entregas, coletas, cobranças e retornos.
+ * Valores, cobranças e atendimentos só vão para quem pode vê-los (o operador não vê).
+ */
+async function operationsToday(event: HandlerEvent, role: GestorRole) {
+  const canReadFinance = roleCan(role, 'finance.read');
+  const canReadLeads = roleCan(role, 'leads.read');
   const db = getDb();
   const [today] = await db.execute(sql`select (now() at time zone 'America/Recife')::date::text as d`);
   const requested = queryValue(event, 'date');
@@ -1696,8 +1708,7 @@ async function operationsToday(event: HandlerEvent) {
       c.delivered_at::text as "deliveredAt", c.returned_at::text as "returnedAt", c.total_cents::bigint as "totalCents",
       coalesce(nullif(p.whatsapp, ''), nullif(p.phone, ''), nullif(c.customer_phone, '')) as phone,
       nullif(coalesce(nullif(c.worksite_address, ''), c.delivery_address), '') as address,
-      (select string_agg(i.quantity || '× ' || i.equipment_name, ', ' order by i.id)
-         from public.rental_contract_items i where i.contract_id = c.id) as items,
+      ${contractItemsWithUnits} as items,
       prev.contract_number::text as "renewedFrom",
       (select n.contract_number::text from public.rental_contracts n
          where n.customer_id = c.customer_id and n.id <> c.id and n.status <> 'cancelled'
@@ -1709,7 +1720,7 @@ async function operationsToday(event: HandlerEvent) {
   const [deliveries, pickups, receivables, [counts]] = await Promise.all([
     contract(sql`c.start_date = ${day}::date and c.status in ('active', 'draft')`),
     contract(sql`c.end_date = ${day}::date and (c.status = 'active' or (c.status in ('returned', 'closed') and c.returned_at is not null and c.end_date = ${day}::date))`),
-    db.execute(sql`
+    !canReadFinance ? Promise.resolve([] as Record<string, unknown>[]) : db.execute(sql`
       select a.id, a.contract_number::text as contract, a.customer_id as "customerId", p.nome as customer,
         a.due_date::text as "dueDate", a.original_amount_cents::bigint as cents,
         c.id as "contractId", a.paid, a.paid_on::text as "paidOn", a.paid_cents::bigint as "paidCents",
@@ -1729,7 +1740,7 @@ async function operationsToday(event: HandlerEvent) {
     id: Number(r['id']), number: String(r['number']), customerId: r['customerId'] == null ? null : Number(r['customerId']),
     customer: String(r['customer'] ?? ''), status: String(r['status']), startDate: String(r['startDate']), endDate: String(r['endDate']),
     deliveredAt: r['deliveredAt'] ? String(r['deliveredAt']) : null, returnedAt: r['returnedAt'] ? String(r['returnedAt']) : null,
-    totalCents: Number(r['totalCents'] ?? 0), phone: r['phone'] ? String(r['phone']) : null,
+    totalCents: canReadFinance ? Number(r['totalCents'] ?? 0) : 0, phone: r['phone'] ? String(r['phone']) : null,
     address: r['address'] ? String(r['address']) : '', items: r['items'] ? String(r['items']) : '',
     renewedFrom: r['renewedFrom'] ? String(r['renewedFrom']) : null,
     nextContract: r['nextContract'] ? String(r['nextContract']) : null,
@@ -1746,13 +1757,15 @@ async function operationsToday(event: HandlerEvent) {
       paidCents: r['paidCents'] == null ? null : Number(r['paidCents']),
       paymentMethod: r['paymentMethod'] ? String(r['paymentMethod']) : null,
     })),
-    lateReturns: Number(counts['lateReturns']), overdueCount: Number(counts['overdueCount']),
-    overdueCents: Number(counts['overdueCents']), followUps: Number(counts['followUps']),
+    lateReturns: Number(counts['lateReturns']),
+    overdueCount: canReadFinance ? Number(counts['overdueCount']) : 0,
+    overdueCents: canReadFinance ? Number(counts['overdueCents']) : 0,
+    followUps: canReadLeads ? Number(counts['followUps']) : 0,
   };
 }
 
 /** Contratos ativos que passaram da data de fim sem baixa (devolução atrasada). */
-async function listLateReturns() {
+async function listLateReturns(canReadFinance: boolean) {
   const rows = await getDb().execute(sql`
     select c.id, c.contract_number::text as number, c.customer_id as "customerId",
       coalesce(p.nome, c.customer_name) as customer, c.end_date::text as "endDate",
@@ -1760,8 +1773,7 @@ async function listLateReturns() {
       c.total_cents::bigint as "totalCents",
       coalesce(nullif(p.whatsapp, ''), nullif(p.phone, ''), nullif(c.customer_phone, '')) as phone,
       nullif(coalesce(nullif(c.worksite_address, ''), c.delivery_address), '') as address,
-      (select string_agg(i.quantity || '× ' || i.equipment_name, ', ' order by i.id)
-         from public.rental_contract_items i where i.contract_id = c.id) as items,
+      ${contractItemsWithUnits} as items,
       (select n.contract_number::text from public.rental_contracts n
          where n.customer_id = c.customer_id and n.id <> c.id and n.status <> 'cancelled' and n.start_date >= c.end_date
          order by n.start_date limit 1) as "laterContract"
@@ -1771,7 +1783,7 @@ async function listLateReturns() {
   return rows.map(r => ({
     id: Number(r['id']), number: String(r['number']), customerId: r['customerId'] == null ? null : Number(r['customerId']),
     customer: String(r['customer'] ?? ''), endDate: String(r['endDate']), daysLate: Number(r['daysLate']),
-    totalCents: Number(r['totalCents'] ?? 0), phone: r['phone'] ? String(r['phone']) : null,
+    totalCents: canReadFinance ? Number(r['totalCents'] ?? 0) : null, phone: r['phone'] ? String(r['phone']) : null,
     address: r['address'] ? String(r['address']) : '', items: r['items'] ? String(r['items']) : '',
     laterContract: r['laterContract'] ? String(r['laterContract']) : null,
   }));
